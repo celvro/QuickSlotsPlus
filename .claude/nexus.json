@@ -1,0 +1,47 @@
+{
+  "versionFiles": [
+    { "path": "QuickSlotsPlus.cs", "pattern": "versionString\\s*=\\s*\"([^\"]+)\"" },
+    { "path": "release/manifest.json", "pattern": "\"version_number\"\\s*:\\s*\"([^\"]+)\"" }
+  ],
+  "changelog": {
+    "path": "README.md",
+    "heading": "###",
+    "unreleased": "Unreleased",
+    "mirror": { "path": "release/README.md", "after": "## Changes" }
+  },
+  "targets": {
+    "Subnautica": {
+      "gameDomain": "subnautica",
+      "modId": "984",
+      "fileId": "1909582",
+      "displayName": "Quick Slots Plus (BepInEx)",
+      "category": "main",
+      "archiveExisting": true,
+      "updateModVersion": true,
+      "package": ".\\tools\\Package-Release.ps1 -Configuration Subnautica",
+      "zip": "release/Subnautica/QuickSlotsPlus-{version}.zip"
+    },
+    "BelowZero": {
+      "gameDomain": "subnauticabelowzero",
+      "modId": "",
+      "fileId": "",
+      "displayName": "QuickSlotsPlus (Below Zero)",
+      "category": "main",
+      "archiveExisting": true,
+      "updateModVersion": true,
+      "package": ".\\tools\\Package-Release.ps1 -Configuration BelowZero",
+      "zip": "release/BelowZero/QuickSlotsPlus-BelowZero-{version}.zip"
+    }
+  },
+  "github": {
+    "repo": "celvro/QuickSlotsPlus",
+    "tag": "v{version}",
+    "title": "Release {version}"
+  },
+  "notes": [
+    "The Nexus description is not kept in the repo: edit it in place on the page, following README.md.",
+    "release/README.md is the shorter store readme. It is gitignored and hand-maintained; never copy README.md over it.",
+    "The build installs into the game folder as a side effect, and skips that while the game runs.",
+    "CS0117 in LabelUtil.cs is a stale NuGet restore for the other game, not a missing API; see CLAUDE.md."
+  ]
+}

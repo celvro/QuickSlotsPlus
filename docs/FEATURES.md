@@ -68,6 +68,7 @@ README's Unreleased changes. **In progress** works but has a known hole. **Idea*
 | Release checks | `tools/Test-Release.ps1`, `tools/Package-Release.ps1` | Unit tests, version sync, localization, code rules, release folder and zip; `-InGame` runs the self-test and the tour in both games. | |
 | Game control | `tools/Game.ps1`, `tools/GamePaths.ps1`, `tools/Wait-World.ps1`, `tools/Run-SelfTest.ps1`, `tools/Reset-GameConfig.ps1`, `tools/Press-Pad.py` | Start / stop the game, find its folders (QSP_SUBNAUTICA_DIR / QSP_BELOWZERO_DIR), wait for the world, run tests, set the config aside. | |
 | Dependencies | `tools/Update-Deps.ps1` | Shows and installs the newest Nautilus from GitHub into both games (and restores Vortex's copy); fetches the newest Nitrox. | |
+| Nautilus | `tools/Build-Nautilus.ps1` | Builds a local Nautilus checkout with dotnet (C# 14) and installs it into the game, or restores the stock DLL. | |
 | Pictures | `tools/Compose-Hero.ps1`, `tools/Make-TourSheet.ps1` | Builds the README's main picture and the tour contact sheet. | |
 
 Other source files: `Properties/AssemblyInfo.cs` (version from `versionString`), `Core/RunTimeout.cs`

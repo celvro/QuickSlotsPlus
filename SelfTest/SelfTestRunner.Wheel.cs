@@ -806,6 +806,135 @@ namespace QuickSlotsPlus.SelfTest
         }
 
         /*
+         * A player reported Seamoth upgrades (sonar, the defence system) not working. The game reads a
+         * vehicle's slot keys in uGUI_QuickSlots.Update, after it rebuilds the bar for the vehicle, so an
+         * exception there, or anything that keeps the keys from it, breaks every upgrade. Fits a sonar
+         * module to a spawned Seamoth, gets in and presses the real Slot 1 key (a keyboard event through
+         * the Input System, so the game's own input path runs), then checks the sonar fired.
+         */
+        private IEnumerator VehicleUpgrades()
+        {
+#if SUBNAUTICA
+            string binding = GameInput.GetBinding(GameInput.Device.Keyboard, GameInput.Button.Slot1, GameInput.BindingSet.Primary);
+            var keyControl = UnityEngine.InputSystem.InputSystem.FindControl(binding ?? "") as UnityEngine.InputSystem.Controls.KeyControl;
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyControl == null || keyboard == null)
+            {
+                Skip($"Slot 1 is not bound to a keyboard key ({binding}), so it can't be pressed.");
+                yield break;
+            }
+            AllowMore(60);
+            yield return ToOpenWater();
+
+            // Control: the same key press on foot equips slot 1, so a failure in the Seamoth is not the test's key press.
+            Options.slotCount = 12;
+            Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+            QuickSlotsPlus.RedrawQuickSlots();
+            InventoryItem tool = Inventory.main.container.FirstOrDefault(item => item.item != null && IsEquippable(item));
+            if (tool != null)
+            {
+                QuickSlots.DeselectImmediate();
+                QuickSlots.Bind(0, tool);
+                yield return Frames(3);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(keyControl.keyCode));
+                yield return Frames(3);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return Frames(3);
+                Check(QuickSlots.activeSlot == 0, $"control: on foot, pressing {binding} equips slot 1 (active slot {QuickSlots.activeSlot + 1}, key held now {keyControl.isPressed})");
+                QuickSlots.DeselectImmediate();
+                yield return Frames(10);
+            }
+
+            var cases = new (Core.QuickbarStyle style, bool pilotLabels)[]
+            {
+                (Core.QuickbarStyle.Classic, true), (Core.QuickbarStyle.Classic, false), (Core.QuickbarStyle.ItemWheel, false),
+            };
+            foreach (var (style, pilotLabels) in cases)
+            {
+                string name = $"{style}, labels while piloting {(pilotLabels ? "on" : "off")}";
+                Options.slotCount = 12;
+                Options.quickbarStyle = (int)style;
+                Options.showLabels = true;
+                Options.showLabelsWhilePiloting = pilotLabels;
+                QuickSlotsPlus.RedrawQuickSlots();
+
+                DevConsole.SendConsoleCommand("item seamothsonarmodule");
+                InventoryItem module = null;
+                for (float waited = 0f; waited < 5f && module == null; waited += 0.25f)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    module = Inventory.main.container.GetItems(TechType.SeamothSonarModule)?.FirstOrDefault();
+                }
+                var before = new HashSet<Vehicle>(Object.FindObjectsOfType<Vehicle>());
+                DevConsole.SendConsoleCommand("spawn seamoth");
+                Vehicle vehicle = null;
+                for (float waited = 0f; waited < 10f && vehicle == null; waited += 0.25f)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    vehicle = Object.FindObjectsOfType<Vehicle>().FirstOrDefault(v => !before.Contains(v));
+                }
+                if (!Check(module != null && vehicle != null, $"{name}: a sonar module and a Seamoth (module {module != null}, Seamoth {vehicle != null})"))
+                {
+                    if (vehicle != null) Object.Destroy(vehicle.gameObject);
+                    continue;
+                }
+                yield return new WaitForSecondsRealtime(1f);
+                Inventory.main.container.RemoveItem(module.item, true);
+                Check(vehicle.modules.AddItem("SeamothModule1", module, true), $"{name}: the sonar goes in the Seamoth's first upgrade slot");
+                vehicle.OnHandClick(Player.main.guiHand);
+                for (float waited = 0f; waited < 6f && Player.main.GetVehicle() != vehicle; waited += 0.25f)
+                {
+                    yield return new WaitForSecondsRealtime(0.25f);
+                }
+                yield return new WaitForSecondsRealtime(1.5f);
+                if (Check(Player.main.GetVehicle() == vehicle, $"{name}: the player gets in"))
+                {
+                    uGUI_QuickSlots bar = Hud;
+                    Check(bar != null && ReferenceEquals(bar.target, vehicle) && bar.icons != null && bar.icons.Length == 4,
+                        $"{name}: the bar shows the Seamoth's 4 upgrade slots (target is the Seamoth {ReferenceEquals(bar?.target, vehicle)}, icons {bar?.icons?.Length})");
+                    float usedBefore = vehicle.quickSlotTimeUsed[0];
+                    QuickSlotType type = vehicle.GetQuickSlotType(0, out TechType inSlot);
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(keyControl.keyCode));
+                    bool sawDown = false;
+                    for (int f = 0; f < 3; f++)
+                    {
+                        yield return null;
+                        sawDown |= GameInput.GetButtonDown(GameInput.Button.Slot1);
+                    }
+                    UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                    yield return Frames(3);
+                    // The sonar is a Selectable module: its key selects it and the left mouse button fires it.
+                    Check(vehicle.activeSlot == 0, $"{name}: pressing {binding} selects the sonar (active slot {vehicle.activeSlot + 1}, slot 1 holds {inSlot} ({type}), "
+                        + $"the game saw Slot1 down {sawDown}, can use items {Player.main.GetCanItemBeUsed()}, focused {Application.isFocused})");
+                    var mouse = UnityEngine.InputSystem.Mouse.current;
+                    if (mouse != null)
+                    {
+                        Vector2 at = mouse.position.ReadValue();
+                        UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+                        yield return Frames(3);
+                        UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = at });
+                        yield return Frames(3);
+                        Check(vehicle.quickSlotTimeUsed[0] != usedBefore && vehicle.GetQuickSlotCooldown(0) < 1f,
+                            $"{name}: and the left mouse button fires it (used at {usedBefore:0.00} -> {vehicle.quickSlotTimeUsed[0]:0.00}, cooldown {vehicle.GetQuickSlotCooldown(0):0.00}, "
+                            + $"avatar input on {AvatarInputHandler.main != null && AvatarInputHandler.main.IsEnabled()}, powered {vehicle.IsPowered()})");
+                    }
+                    Player.main.TryEject();
+                    for (float waited = 0f; waited < 6f && Player.main.GetMode() != Player.Mode.Normal; waited += 0.25f)
+                    {
+                        yield return new WaitForSecondsRealtime(0.25f);
+                    }
+                    yield return new WaitForSecondsRealtime(1f);
+                }
+                Object.Destroy(vehicle.gameObject);
+                yield return Frames(2);
+            }
+#else
+            Skip("Below Zero has no Seamoth.");
+            yield break;
+#endif
+        }
+
+        /*
          * Somewhere a vehicle can be spawned and driven: a player in a base or a sub (the test saves'
          * usual spot) is moved out into open water first. Below Zero: beside the Seatruck, which is in
          * water; else above the drop pod. Subnautica: under the lifepod. The save was made before the

@@ -217,6 +217,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: PDA hides the bar and binds through the wheel", WheelPdaAssign);
             yield return ("Item wheel: edge cases: no slots, nothing bound, one item, slots removed while open", WheelEdgeCases);
             yield return ("Item wheel: vehicles: in and out of a Seamoth, a Prawn Suit and the Snowfox", WheelVehicles);
+            yield return ("Vehicles: the Slot 1 key selects a Seamoth's sonar and a click fires it, with the classic bar and the wheel", VehicleUpgrades);
             yield return ("Item wheel: teleporting (Below Zero's Seatruck teleportation tool) and the hotkeys the game turns off", WheelTeleport);
             yield return ("Languages: German (long words), Japanese, then English: every string, the wheel, overlay and options fit", Languages);
             yield return ("Resolutions: 1280x720, 1920x1080 and 3840x2160 keep the wheel, overlay, HUD, popup and options the same size on screen", Resolutions);

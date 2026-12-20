@@ -22,6 +22,11 @@
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <LangVersion>11</LangVersion>
     <Optimize>true</Optimize>
+    <!-- Needed, though there are no unsafe blocks: it makes the compiler mark the module unverifiable,
+         and only then does Mono let the mod use the private game members the publicized GameLibs
+         expose (QuickSlots.binding, uGUI_QuickSlots.icons...). Without it every such access throws
+         FieldAccessException / MethodAccessException in game. Test-Release checks it is set. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
     <RestoreAdditionalProjectSources>https://api.nuget.org/v3/index.json;https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
@@ -82,7 +87,16 @@
     <Compile Include="Utility\WheelRing.cs" />
     <Compile Include="Utility\WheelInput.cs" />
     <Compile Include="Patches\ItemWheel_Patches.cs" />
-    <Compile Include="Core\ItemWheel.cs" />
+    <Compile Include="Core\SlotCycle.cs" />
+    <Compile Include="Core\WheelGeometry.cs" />
+    <Compile Include="Core\HudLayout.cs" />
+    <Compile Include="Core\Popup.cs" />
+    <Compile Include="Core\WheelRules.cs" />
+    <Compile Include="Core\Options.cs" />
+    <Compile Include="Core\Stick.cs" />
+    <Compile Include="Core\Overlay.cs" />
+    <Compile Include="Core\InputGlyphs.cs" />
+    <Compile Include="Core\NitroxButtons.cs" />
     <Compile Include="Core\RunTimeout.cs" />
     <Compile Include="Core\WheelLook.cs" />
     <!-- Core\ uses no Unity or game types; Tests\ compiles the same files to unit test them. -->

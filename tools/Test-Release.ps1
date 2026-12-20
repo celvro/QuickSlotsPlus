@@ -21,7 +21,7 @@
 
     -InGame adds the in-game release checks for each game: it builds the self-test, runs the full
     qsp_selftest regression and the screenshot tour (tools\Run-SelfTest.ps1 -Tour, which closes and
-    starts the game and loads the save from a virtual pad, or asks you to in Below Zero), then installs the normal build again.
+    starts the game, and the self-test build loads the newest save itself), then installs the normal build again.
     While working on something, run single tests with Run-SelfTest.ps1 -Only <name> instead.
 
     tools\Package-Release.ps1 runs this (without -InGame) for each game before it keeps a zip. The
@@ -154,6 +154,14 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') { Add-Failure "version $Version is not
 
 Write-Section 'Code'
 $allCode = ($SourceFiles | ForEach-Object { Read-Utf8 $_.FullName }) -join "`n"
+
+# Without it Mono refuses the private game members the publicized GameLibs let the mod use
+# (FieldAccessException in game), though everything compiles. It was once removed as "unused".
+if ((Read-Utf8 (Join-Path $RepoRoot 'QuickSlotsPlus.csproj')) -match '<AllowUnsafeBlocks>true</AllowUnsafeBlocks>') {
+    Write-Pass 'AllowUnsafeBlocks is on (needed for the publicized game members)'
+} else {
+    Add-Failure 'QuickSlotsPlus.csproj must keep <AllowUnsafeBlocks>true</AllowUnsafeBlocks>: without it the game throws FieldAccessException'
+}
 
 foreach ($file in $SourceFiles) {
     $relative = $file.FullName.Substring($RepoRoot.Length + 1)

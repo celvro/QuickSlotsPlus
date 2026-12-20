@@ -12,6 +12,8 @@
 .EXAMPLE
     .\tools\Package-Release.ps1 -Configuration Subnautica
     .\tools\Package-Release.ps1 -Configuration BelowZero -SkipBuild
+
+    After zipping it runs tools\Test-Release.ps1 for that game and deletes the zip if a check fails.
 #>
 param(
     [Parameter(Mandatory)]
@@ -19,7 +21,10 @@ param(
     [string]$Configuration,
 
     # Zip whatever is already in release\<Configuration>\ instead of rebuilding.
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+
+    # Keep the zip even if tools\Test-Release.ps1 fails. Only for a deliberate emergency release.
+    [switch]$SkipChecks
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,3 +81,15 @@ try {
     $zip.Dispose()
 }
 Write-Host "Wrote $zipPath ($($files.Count) files)"
+
+# The automated release checks (unit tests, localization, code rules, zip layout). A zip that fails
+# them is deleted, so deploy-nexus cannot upload it.
+if ($SkipChecks) {
+    Write-Warning 'Skipped tools\Test-Release.ps1 (-SkipChecks).'
+} else {
+    & (Join-Path $PSScriptRoot 'Test-Release.ps1') -Configuration $Configuration -ZipPath $zipPath
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item $zipPath
+        throw "Release checks failed for $Configuration; deleted $zipPath. Fix them, or pass -SkipChecks."
+    }
+}

@@ -41,6 +41,9 @@ Manual:
 1. In VS select Build -> Build Solution (or `msbuild QuickSlotsPlus.csproj /p:Configuration=Subnautica` / `BelowZero`), it will copy the files into your BepInEx folder. The copy into the game folder is skipped while the game is running, because it keeps the DLL locked; close the game and build again.
 1. Launch Subnautica.
 
+Before a release, run `.\tools\Test-Release.ps1 -Build` and the in-game checklist in [TESTING.md](TESTING.md).
+The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
+
 ## Controller Support
 
 Now supports Controller icons on hotbar!
@@ -63,7 +66,7 @@ but can't be changed in the options menu.
 
 ### Reserve Item Slots
 
-You can add a file named `BepInEx\plugins\QuickSlotsPlus\allowItems.json` to allow/reserve items to auto equip to specific slots.
+You can add a file named `BepInEx\plugins\QuickSlotsPlus\allowItems.json` (`QuickSlotsPlus_BZ` on Below Zero) to allow/reserve items to auto equip to specific slots.
 The first value is the TechType, and the second is the slot number to reserve. Use -1 to equip to the first empty non-reserved slot.
 
 For example to reserve slot 5 for Knife and choose the first empty slot for Flares:
@@ -105,6 +108,18 @@ a key falls back to English. Option labels switch as soon as you change the lang
 menu. Tooltips switch the next time the options panel is opened.
 
 ## Changes
+
+### Unreleased
+
+* Fixed picking up items and drawing labels breaking when `allowItems.json` or `customLabels.json` was empty or entirely commented out
+* A malformed `allowItems.json` now shows its error once instead of on every pickup, and deleting the file while playing clears its reservations
+* `allowItems.json` and `customLabels.json` are only re-read when they change, instead of on every pickup and redraw
+* Error messages are translated
+* Below Zero: the Slot 6-20 key binding rows and Label Color are translated, and the tooltip names the right folder (`QuickSlotsPlus_BZ`)
+* Below Zero: slots 6-20 match the game's own wording in Chinese (Simplified), Hungarian, Norwegian, Serbian and Thai
+* Below Zero: less work per frame for the slot 6-20 hotkeys
+* Subnautica: fixed a typo in the Chinese (Simplified) slot names
+* A slot count above 20 in a hand-edited config is capped at 20
 
 ### 3.2.0 (Translations)
 

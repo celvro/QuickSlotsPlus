@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Поново покрени игру ако смањиш ову вредност испод 5.",
 	"DisableBindToEmpty": "Не додавај нове предмете у празне слотове",
 	"DisableBindToEmpty_Tooltip": "За појединачне слотове ово можеш променити у BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Мешовити режим управљања",
-	"MixedInputMode_Tooltip": "Спречава да се предмети одлажу и да се ознаке мењају када истовремено користиш тастатуру и контролер.",
 	"ShowHotkeyLabels": "Прикажи ознаке тастера",
 	"ShowLabelsWhilePiloting": "Прикажи ознаке током управљања возилима",
 	"ShowLabelsWhilePiloting_Tooltip": "Изађи из возила да би промена ступила на снагу",
 	"LabelSize": "Величина ознаке",
 	"LabelHorizontal": "Водоравни положај",
 	"LabelVertical": "Вертикални положај",
+	"LabelColor": "Боја ознака",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Грешка при читању датотеке {0}"
 }

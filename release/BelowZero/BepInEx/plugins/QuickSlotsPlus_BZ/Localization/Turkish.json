@@ -2,15 +2,14 @@
 	"SlotCount": "Yuva sayısı",
 	"SlotCount_Tooltip": "Bu değeri 5'in altına düşürürsen oyunu yeniden başlat.",
 	"DisableBindToEmpty": "Yeni eşyaları boş yuvalara ekleme",
-	"DisableBindToEmpty_Tooltip": "Bunu tek tek yuvalar için BepInEx/plugins/QuickSlotsPlus/allowItems.json dosyasından değiştirebilirsin",
-	"MixedInputMode": "Karışık giriş modu",
-	"MixedInputMode_Tooltip": "Klavye ve oyun kumandasını aynı anda kullanırken eşyaların elden bırakılmasını ve etiketlerin değişmesini engeller.",
+	"DisableBindToEmpty_Tooltip": "Bunu tek tek yuvalar için BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json dosyasından değiştirebilirsin",
 	"ShowHotkeyLabels": "Kısayol tuşu etiketlerini göster",
 	"ShowLabelsWhilePiloting": "Araç kullanırken etiketleri göster",
 	"ShowLabelsWhilePiloting_Tooltip": "Etkili olması için araçtan çık",
 	"LabelSize": "Etiket boyutu",
 	"LabelHorizontal": "Yatay konum",
 	"LabelVertical": "Dikey konum",
+	"LabelColor": "Etiket rengi",
 	"OptionSlot6": "6.Yuva",
 	"OptionSlot7": "7.Yuva",
 	"OptionSlot8": "8.Yuva",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "17.Yuva",
 	"OptionSlot18": "18.Yuva",
 	"OptionSlot19": "19.Yuva",
-	"OptionSlot20": "20.Yuva"
+	"OptionSlot20": "20.Yuva",
+	"ErrorReadingFile": "{0} okunurken hata oluştu"
 }

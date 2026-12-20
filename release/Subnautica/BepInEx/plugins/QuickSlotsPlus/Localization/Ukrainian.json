@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Перезапустіть гру, якщо зменшите це значення менше ніж 5.",
 	"DisableBindToEmpty": "Не додавати нові предмети до порожніх комірок",
 	"DisableBindToEmpty_Tooltip": "Для окремих комірок це можна змінити у BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Змішаний режим керування",
-	"MixedInputMode_Tooltip": "Запобігає тому, щоб предмети прибиралися з рук, а підписи перемикалися, коли ви одночасно користуєтеся клавіатурою та контролером.",
 	"ShowHotkeyLabels": "Показувати підписи гарячих клавіш",
 	"ShowLabelsWhilePiloting": "Показувати підписи під час керування транспортом",
 	"ShowLabelsWhilePiloting_Tooltip": "Набуде чинності після виходу з транспорту",
 	"LabelSize": "Розмір підпису",
 	"LabelHorizontal": "Положення по горизонталі",
 	"LabelVertical": "Положення по вертикалі",
+	"LabelColor": "Колір підписів",
 	"OptionSlot6": "Комірка 6",
 	"OptionSlot7": "Комірка 7",
 	"OptionSlot8": "Комірка 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Комірка 17",
 	"OptionSlot18": "Комірка 18",
 	"OptionSlot19": "Комірка 19",
-	"OptionSlot20": "Комірка 20"
+	"OptionSlot20": "Комірка 20",
+	"ErrorReadingFile": "Помилка читання {0}"
 }

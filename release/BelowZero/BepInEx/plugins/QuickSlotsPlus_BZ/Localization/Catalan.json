@@ -2,15 +2,14 @@
 	"SlotCount": "Nombre de ranures",
 	"SlotCount_Tooltip": "Reinicia el joc si ho redueixes per sota de 5.",
 	"DisableBindToEmpty": "No afegeixis objectes nous a les ranures buides",
-	"DisableBindToEmpty_Tooltip": "Pots canviar-ho per a ranures concretes a BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Mode d'entrada mixta",
-	"MixedInputMode_Tooltip": "Evita que els objectes es desequipin i que les etiquetes canviïn quan fas servir el teclat i el comandament alhora.",
+	"DisableBindToEmpty_Tooltip": "Pots canviar-ho per a ranures concretes a BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Mostra les etiquetes de les tecles ràpides",
 	"ShowLabelsWhilePiloting": "Mostra les etiquetes mentre pilotes vehicles",
 	"ShowLabelsWhilePiloting_Tooltip": "Surt del vehicle perquè tingui efecte",
 	"LabelSize": "Mida de l'etiqueta",
 	"LabelHorizontal": "Posició horitzontal",
 	"LabelVertical": "Posició vertical",
+	"LabelColor": "Color de les etiquetes",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Error en llegir {0}"
 }

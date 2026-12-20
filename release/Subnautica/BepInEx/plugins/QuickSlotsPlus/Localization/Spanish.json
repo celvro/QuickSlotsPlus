@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Reinicia el juego si reduces este valor por debajo de 5.",
 	"DisableBindToEmpty": "No añadir objetos nuevos a ranuras vacías",
 	"DisableBindToEmpty_Tooltip": "Puedes cambiar esto para ranuras concretas en BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Modo de entrada mixta",
-	"MixedInputMode_Tooltip": "Evita que los objetos se desequipen y que las etiquetas cambien al usar teclado y mando al mismo tiempo.",
 	"ShowHotkeyLabels": "Mostrar etiquetas de teclas rápidas",
 	"ShowLabelsWhilePiloting": "Mostrar etiquetas al pilotar vehículos",
 	"ShowLabelsWhilePiloting_Tooltip": "Sal del vehículo para que surta efecto",
 	"LabelSize": "Tamaño de la etiqueta",
 	"LabelHorizontal": "Posición horizontal",
 	"LabelVertical": "Posición vertical",
+	"LabelColor": "Color de las etiquetas",
 	"OptionSlot6": "Ranura 6",
 	"OptionSlot7": "Ranura 7",
 	"OptionSlot8": "Ranura 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Ranura 17",
 	"OptionSlot18": "Ranura 18",
 	"OptionSlot19": "Ranura 19",
-	"OptionSlot20": "Ranura 20"
+	"OptionSlot20": "Ranura 20",
+	"ErrorReadingFile": "Error al leer {0}"
 }

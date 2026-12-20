@@ -16,7 +16,6 @@ namespace QuickSlotsPlus.Patches
     {
         static void Postfix()
         {
-            QuickSlotsPlus.logger.LogDebug("Redraw quickslots after keybind change");
             QuickSlotsPlus.RedrawQuickSlots();
         }
     }

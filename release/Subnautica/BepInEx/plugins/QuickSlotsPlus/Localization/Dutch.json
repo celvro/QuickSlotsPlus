@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Herstart het spel als je dit onder 5 instelt.",
 	"DisableBindToEmpty": "Geen nieuwe items aan lege vakken toevoegen",
 	"DisableBindToEmpty_Tooltip": "Je kunt dit per vak aanpassen in BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Gemengde invoermodus",
-	"MixedInputMode_Tooltip": "Voorkomt dat items worden opgeborgen en dat labels wisselen als je toetsenbord en controller tegelijk gebruikt.",
 	"ShowHotkeyLabels": "Sneltoetslabels weergeven",
 	"ShowLabelsWhilePiloting": "Labels weergeven tijdens het besturen van voertuigen",
 	"ShowLabelsWhilePiloting_Tooltip": "Verlaat het voertuig om dit toe te passen",
 	"LabelSize": "Labelgrootte",
 	"LabelHorizontal": "Horizontale positie",
 	"LabelVertical": "Verticale positie",
+	"LabelColor": "Labelkleur",
 	"OptionSlot6": "Vak 6",
 	"OptionSlot7": "Vak 7",
 	"OptionSlot8": "Vak 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Vak 17",
 	"OptionSlot18": "Vak 18",
 	"OptionSlot19": "Vak 19",
-	"OptionSlot20": "Vak 20"
+	"OptionSlot20": "Vak 20",
+	"ErrorReadingFile": "Fout bij het lezen van {0}"
 }

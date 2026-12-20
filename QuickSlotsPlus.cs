@@ -3,6 +3,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using Nautilus.Handlers;
 using Newtonsoft.Json;
+using QuickSlotsPlus.Core;
 using QuickSlotsPlus.Patches;
 using QuickSlotsPlus.Utility;
 using System.Collections.Generic;
@@ -21,6 +22,7 @@ namespace QuickSlotsPlus
         private const string myGUID = "com.celvro.subnautica.quickslotsplus";
         private const string pluginName = "Quick Slots Plus";
         private const string versionString = "3.2.0";
+        internal const string Version = versionString;
 
         private Harmony harmony;
 
@@ -31,6 +33,9 @@ namespace QuickSlotsPlus
             RegisterLocalization();
             harmony = new Harmony(myGUID);
             harmony.PatchAll();
+#if SELFTEST
+            SelfTest.SelfTestCommands.Register();
+#endif
         }
 
         /*
@@ -72,10 +77,11 @@ namespace QuickSlotsPlus
 
                     LanguageHandler.RegisterLocalization(language, lines);
                 }
-                catch (JsonReaderException ex)
+                catch (JsonException ex)
                 {
-                    ErrorMessage.AddError($"Error reading Localization/{language}.json\n{ex.Message}");
-                    logger.LogError($"Error reading Localization/{language}.json\n{ex.Message}");
+                    string message = Translations.ErrorReadingFile($"Localization/{language}.json", ex.Message);
+                    ErrorMessage.AddError(message);
+                    logger.LogError(message);
                 }
             }
         }
@@ -216,13 +222,7 @@ namespace QuickSlotsPlus
             Inventory_Awake_Patch.Postfix(Inventory.main);
 
             // Restore QuickSlot selections so items don't get cleared off the bar
-            InventoryItem[] newBinding = new InventoryItem[Options.slotCount];
-            for (var i = 0; i < oldBinding.Length && i < Options.slotCount; i++)
-            {
-                newBinding[i] = oldBinding[i];
-            }
-
-            Inventory.main.quickSlots.binding = newBinding;
+            Inventory.main.quickSlots.binding = Bindings.Resize(oldBinding, Inventory.main.quickSlots.slotCount);
         }
     }
 }

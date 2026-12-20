@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Atosaigh an cluiche má laghdaíonn tú é seo faoi bhun 5.",
 	"DisableBindToEmpty": "Ná cuir míreanna nua i sliotáin fholmha",
 	"DisableBindToEmpty_Tooltip": "Is féidir é seo a athrú do shliotáin aonair i BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Mód ionchuir measctha",
-	"MixedInputMode_Tooltip": "Cuireann cosc ar mhíreanna a bhaint agus ar lipéid a athrú nuair a úsáideann tú méarchlár agus rialtán ag an am céanna.",
 	"ShowHotkeyLabels": "Taispeáin lipéid na n-aicearraí",
 	"ShowLabelsWhilePiloting": "Taispeáin lipéid agus feithiclí á stiúradh",
 	"ShowLabelsWhilePiloting_Tooltip": "Fág an fheithicil chun é a chur i bhfeidhm",
 	"LabelSize": "Méid na lipéad",
 	"LabelHorizontal": "Ionad cothrománach",
 	"LabelVertical": "Ionad ingearach",
+	"LabelColor": "Dath na lipéad",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Earráid agus {0} á léamh"
 }

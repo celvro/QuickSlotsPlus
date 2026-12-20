@@ -2,15 +2,14 @@
 	"SlotCount": "快捷欄位數量",
 	"SlotCount_Tooltip": "若將此值降至 5 以下，請重新啟動遊戲。",
 	"DisableBindToEmpty": "不要將新物品放入空的快捷欄位",
-	"DisableBindToEmpty_Tooltip": "可在 BepInEx/plugins/QuickSlotsPlus/allowItems.json 中針對個別欄位另行設定",
-	"MixedInputMode": "混合輸入模式",
-	"MixedInputMode_Tooltip": "同時使用鍵盤與控制器時，避免物品被卸下以及標籤切換。",
+	"DisableBindToEmpty_Tooltip": "可在 BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json 中針對個別欄位另行設定",
 	"ShowHotkeyLabels": "顯示快捷鍵標籤",
 	"ShowLabelsWhilePiloting": "駕駛載具時顯示標籤",
 	"ShowLabelsWhilePiloting_Tooltip": "離開載具後生效",
 	"LabelSize": "標籤大小",
 	"LabelHorizontal": "水平位置",
 	"LabelVertical": "垂直位置",
+	"LabelColor": "標籤顏色",
 	"OptionSlot6": "快捷欄位6",
 	"OptionSlot7": "快捷欄位7",
 	"OptionSlot8": "快捷欄位8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "快捷欄位17",
 	"OptionSlot18": "快捷欄位18",
 	"OptionSlot19": "快捷欄位19",
-	"OptionSlot20": "快捷欄位20"
+	"OptionSlot20": "快捷欄位20",
+	"ErrorReadingFile": "讀取 {0} 時發生錯誤"
 }

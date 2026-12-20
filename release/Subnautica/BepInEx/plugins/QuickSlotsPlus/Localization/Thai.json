@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "หากลดค่านี้ต่ํากว่า 5 ให้เริ่มเกมใหม่",
 	"DisableBindToEmpty": "ไม่ใส่ไอเท๊มใหม่ลงในช่องว่าง",
 	"DisableBindToEmpty_Tooltip": "คุณสามารถกําหนดแยกสําหรับแต่ละช่องได้ใน BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "โหมดอินพุตผสม",
-	"MixedInputMode_Tooltip": "ป้องกันไม่ให้ไอเท๊มถูกถอดออกและป้ายกํากับสลับไปมา เมื่อใช้คีย์บอร์ดและจอยพร้อมกัน",
 	"ShowHotkeyLabels": "แสดงป้ายกํากับปุ่มลัด",
 	"ShowLabelsWhilePiloting": "แสดงป้ายกํากับขณะขับยานพาหนะ",
 	"ShowLabelsWhilePiloting_Tooltip": "ออกจากยานพาหนะเพื่อให้มีผล",
 	"LabelSize": "ขนาดป้ายกํากับ",
 	"LabelHorizontal": "ตําแหน่งแนวนอน",
 	"LabelVertical": "ตําแหน่งแนวตั้ง",
+	"LabelColor": "สีของป้ายกำกับ",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "เกิดข้อผิดพลาดขณะอ่าน {0}"
 }

@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Če to vrednost zmanjšaš pod 5, znova zaženi igro.",
 	"DisableBindToEmpty": "Ne dodajaj novih predmetov v prazne slote",
 	"DisableBindToEmpty_Tooltip": "Za posamezne slote lahko to spremeniš v BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Mešani način upravljanja",
-	"MixedInputMode_Tooltip": "Prepreči, da bi se predmeti odložili in oznake preklapljale, ko hkrati uporabljaš tipkovnico in krmilnik.",
 	"ShowHotkeyLabels": "Prikaži oznake bližnjičnih tipk",
 	"ShowLabelsWhilePiloting": "Prikaži oznake med upravljanjem vozil",
 	"ShowLabelsWhilePiloting_Tooltip": "Izstopi iz vozila, da začne veljati",
 	"LabelSize": "Velikost oznake",
 	"LabelHorizontal": "Vodoravni položaj",
 	"LabelVertical": "Navpični položaj",
+	"LabelColor": "Barva oznak",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Napaka pri branju datoteke {0}"
 }

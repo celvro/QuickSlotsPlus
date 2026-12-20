@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Kui vähendad selle alla 5, taaskäivita mäng.",
 	"DisableBindToEmpty": "Ära lisa uusi esemeid tühjadesse pesadesse",
 	"DisableBindToEmpty_Tooltip": "Üksikute pesade puhul saad seda muuta failis BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Segasisestusrežiim",
-	"MixedInputMode_Tooltip": "Takistab esemete eemaldamist ja siltide vahetumist, kui kasutad korraga klaviatuuri ja mängupulti.",
 	"ShowHotkeyLabels": "Näita kiirklahvide silte",
 	"ShowLabelsWhilePiloting": "Näita silte sõidukit juhtides",
 	"ShowLabelsWhilePiloting_Tooltip": "Jõustub pärast sõidukist väljumist",
 	"LabelSize": "Sildi suurus",
 	"LabelHorizontal": "Horisontaalne asend",
 	"LabelVertical": "Vertikaalne asend",
+	"LabelColor": "Siltide värv",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Viga faili {0} lugemisel"
 }

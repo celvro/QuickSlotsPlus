@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Herbegin die spel as jy dit tot minder as 5 verlaag.",
 	"DisableBindToEmpty": "Moenie nuwe items by leë slots voeg nie",
 	"DisableBindToEmpty_Tooltip": "Jy kan dit vir afsonderlike slots verander in BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Gemengde toevoermodus",
-	"MixedInputMode_Tooltip": "Voorkom dat items afgehaal word en dat etikette wissel wanneer jy die sleutelbord en kontroleerder gelyktydig gebruik.",
 	"ShowHotkeyLabels": "Wys kortpadsleutel-etikette",
 	"ShowLabelsWhilePiloting": "Wys etikette terwyl jy voertuie bestuur",
 	"ShowLabelsWhilePiloting_Tooltip": "Verlaat die voertuig sodat dit in werking tree",
 	"LabelSize": "Etiketgrootte",
 	"LabelHorizontal": "Horisontale posisie",
 	"LabelVertical": "Vertikale posisie",
+	"LabelColor": "Etiketkleur",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Fout met die lees van {0}"
 }

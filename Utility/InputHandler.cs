@@ -27,7 +27,9 @@ namespace QuickSlotsPlus.Utility
                 return;
             }
 
-            for (var i = 6; i <= QuickSlotsPlus.Options.slotCount; i++)
+            // Never past slot 20: the slider allows no more, but a hand-edited config.json could.
+            int last = Mathf.Min(QuickSlotsPlus.Options.slotCount, quickSlots.slotCount, 20);
+            for (var i = 6; i <= last; i++)
             {
                 if (!GetKeyDownForSlot(i))
                 {
@@ -46,12 +48,8 @@ namespace QuickSlotsPlus.Utility
 #else
         public bool GetKeyDownForSlot(int slotId)
         {
-            return Input.GetKeyDown(GetSlotKey(slotId));
-        }
-
-        public static KeyCode GetSlotKey(int slotId)
-        {
-            return (KeyCode)QuickSlotsPlus.Options.GetType().GetField("HotKey" + slotId).GetValue(QuickSlotsPlus.Options);
+            KeyCode key = HotKeys.Get(slotId);
+            return key != KeyCode.None && Input.GetKeyDown(key);
         }
 #endif
     }

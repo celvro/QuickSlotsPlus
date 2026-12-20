@@ -2,15 +2,14 @@
 	"SlotCount": "Nombre d'emplacements",
 	"SlotCount_Tooltip": "Redémarrez le jeu si vous réduisez cette valeur en dessous de 5.",
 	"DisableBindToEmpty": "Ne pas ajouter de nouveaux objets aux emplacements vides",
-	"DisableBindToEmpty_Tooltip": "Vous pouvez modifier ce réglage emplacement par emplacement dans BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Mode de saisie mixte",
-	"MixedInputMode_Tooltip": "Empêche les objets d'être rangés et les étiquettes de changer lorsque vous utilisez le clavier et la manette en même temps.",
+	"DisableBindToEmpty_Tooltip": "Vous pouvez modifier ce réglage emplacement par emplacement dans BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Afficher les étiquettes des raccourcis",
 	"ShowLabelsWhilePiloting": "Afficher les étiquettes au pilotage des véhicules",
 	"ShowLabelsWhilePiloting_Tooltip": "Quittez le véhicule pour appliquer le changement",
 	"LabelSize": "Taille des étiquettes",
 	"LabelHorizontal": "Position horizontale",
 	"LabelVertical": "Position verticale",
+	"LabelColor": "Couleur des étiquettes",
 	"OptionSlot6": "Emplacement 6",
 	"OptionSlot7": "Emplacement 7",
 	"OptionSlot8": "Emplacement 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Emplacement 17",
 	"OptionSlot18": "Emplacement 18",
 	"OptionSlot19": "Emplacement 19",
-	"OptionSlot20": "Emplacement 20"
+	"OptionSlot20": "Emplacement 20",
+	"ErrorReadingFile": "Erreur lors de la lecture de {0}"
 }

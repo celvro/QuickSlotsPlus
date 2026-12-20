@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Hãy khởi động lại game nếu bạn giảm giá trị này xuống dưới 5.",
 	"DisableBindToEmpty": "Không thêm vật phẩm mới vào ô trống",
 	"DisableBindToEmpty_Tooltip": "Bạn có thể thay đổi riêng cho từng ô trong BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Chế độ nhập liệu kết hợp",
-	"MixedInputMode_Tooltip": "Ngăn vật phẩm bị tháo ra và nhãn bị đổi khi bạn dùng bàn phím và tay cầm cùng lúc.",
 	"ShowHotkeyLabels": "Hiện nhãn phím tắt",
 	"ShowLabelsWhilePiloting": "Hiện nhãn khi đang điều khiển phương tiện",
 	"ShowLabelsWhilePiloting_Tooltip": "Rời khỏi phương tiện để áp dụng",
 	"LabelSize": "Kích thước nhãn",
 	"LabelHorizontal": "Vị trí ngang",
 	"LabelVertical": "Vị trí dọc",
+	"LabelColor": "Màu nhãn",
 	"OptionSlot6": "Ô 6",
 	"OptionSlot7": "Ô 7",
 	"OptionSlot8": "Ô 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Ô 17",
 	"OptionSlot18": "Ô 18",
 	"OptionSlot19": "Ô 19",
-	"OptionSlot20": "Ô 20"
+	"OptionSlot20": "Ô 20",
+	"ErrorReadingFile": "Lỗi khi đọc {0}"
 }

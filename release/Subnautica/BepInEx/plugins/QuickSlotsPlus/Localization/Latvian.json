@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Ja samazini šo vērtību zem 5, pārstartē spēli.",
 	"DisableBindToEmpty": "Nepievienot jaunus priekšmetus tukšām pogām",
 	"DisableBindToEmpty_Tooltip": "Atsevišķām pogām to var mainīt failā BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Jauktās ievades režīms",
-	"MixedInputMode_Tooltip": "Neļauj priekšmetiem tikt noņemtiem un apzīmējumiem mainīties, kad vienlaikus lieto tastatūru un kontrolieri.",
 	"ShowHotkeyLabels": "Rādīt ātro taustiņu apzīmējumus",
 	"ShowLabelsWhilePiloting": "Rādīt apzīmējumus, vadot transportlīdzekļus",
 	"ShowLabelsWhilePiloting_Tooltip": "Izkāp no transportlīdzekļa, lai stātos spēkā",
 	"LabelSize": "Apzīmējuma izmērs",
 	"LabelHorizontal": "Horizontālais novietojums",
 	"LabelVertical": "Vertikālais novietojums",
+	"LabelColor": "Etiķešu krāsa",
 	"OptionSlot6": "Poga 6",
 	"OptionSlot7": "Poga 7",
 	"OptionSlot8": "Poga 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Poga 17",
 	"OptionSlot18": "Poga 18",
 	"OptionSlot19": "Poga 19",
-	"OptionSlot20": "Poga 20"
+	"OptionSlot20": "Poga 20",
+	"ErrorReadingFile": "Kļūda, nolasot {0}"
 }

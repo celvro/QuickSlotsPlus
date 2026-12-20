@@ -2,15 +2,14 @@
 	"SlotCount": "Počet slotů",
 	"SlotCount_Tooltip": "Pokud tuto hodnotu snížíš pod 5, restartuj hru.",
 	"DisableBindToEmpty": "Nepřidávat nové předměty do prázdných slotů",
-	"DisableBindToEmpty_Tooltip": "Pro jednotlivé sloty to můžeš změnit v BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Smíšený režim ovládání",
-	"MixedInputMode_Tooltip": "Zabrání odkládání předmětů a přepínání popisků při současném použití klávesnice a ovladače.",
+	"DisableBindToEmpty_Tooltip": "Pro jednotlivé sloty to můžeš změnit v BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Zobrazovat popisky klávesových zkratek",
 	"ShowLabelsWhilePiloting": "Zobrazovat popisky při řízení vozidel",
 	"ShowLabelsWhilePiloting_Tooltip": "Projeví se po opuštění vozidla",
 	"LabelSize": "Velikost popisku",
 	"LabelHorizontal": "Vodorovná poloha",
 	"LabelVertical": "Svislá poloha",
+	"LabelColor": "Barva popisků",
 	"OptionSlot6": "Slot 6",
 	"OptionSlot7": "Slot 7",
 	"OptionSlot8": "Slot 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Slot 17",
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
-	"OptionSlot20": "Slot 20"
+	"OptionSlot20": "Slot 20",
+	"ErrorReadingFile": "Chyba při čtení souboru {0}"
 }

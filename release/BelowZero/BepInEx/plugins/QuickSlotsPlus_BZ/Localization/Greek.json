@@ -2,15 +2,14 @@
 	"SlotCount": "Αριθμός υποδοχών",
 	"SlotCount_Tooltip": "Επανεκκινήστε το παιχνίδι αν μειώσετε αυτή την τιμή κάτω από 5.",
 	"DisableBindToEmpty": "Να μην προστίθενται νέα αντικείμενα σε κενές υποδοχές",
-	"DisableBindToEmpty_Tooltip": "Μπορείτε να το αλλάξετε για συγκεκριμένες υποδοχές στο BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Μικτή λειτουργία χειρισμού",
-	"MixedInputMode_Tooltip": "Αποτρέπει την αφαίρεση αντικειμένων και την αλλαγή των ετικετών όταν χρησιμοποιείτε πληκτρολόγιο και χειριστήριο ταυτόχρονα.",
+	"DisableBindToEmpty_Tooltip": "Μπορείτε να το αλλάξετε για συγκεκριμένες υποδοχές στο BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Εμφάνιση ετικετών συντομεύσεων",
 	"ShowLabelsWhilePiloting": "Εμφάνιση ετικετών κατά την οδήγηση οχημάτων",
 	"ShowLabelsWhilePiloting_Tooltip": "Βγείτε από το όχημα για να εφαρμοστεί",
 	"LabelSize": "Μέγεθος ετικέτας",
 	"LabelHorizontal": "Οριζόντια θέση",
 	"LabelVertical": "Κατακόρυφη θέση",
+	"LabelColor": "Χρώμα ετικετών",
 	"OptionSlot6": "Υποδοχή 6",
 	"OptionSlot7": "Υποδοχή 7",
 	"OptionSlot8": "Υποδοχή 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Υποδοχή 17",
 	"OptionSlot18": "Υποδοχή 18",
 	"OptionSlot19": "Υποδοχή 19",
-	"OptionSlot20": "Υποδοχή 20"
+	"OptionSlot20": "Υποδοχή 20",
+	"ErrorReadingFile": "Σφάλμα κατά την ανάγνωση του {0}"
 }

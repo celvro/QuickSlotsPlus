@@ -3,14 +3,13 @@
 	"SlotCount_Tooltip": "Indítsd újra a játékot, ha 5 alá csökkented ezt az értéket.",
 	"DisableBindToEmpty": "Ne kerüljenek új tárgyak az üres helyekre",
 	"DisableBindToEmpty_Tooltip": "Az egyes helyekre vonatkozóan ezt a BepInEx/plugins/QuickSlotsPlus/allowItems.json fájlban módosíthatod",
-	"MixedInputMode": "Vegyes beviteli mód",
-	"MixedInputMode_Tooltip": "Megakadályozza, hogy a tárgyak lekerüljenek és a feliratok átváltsanak, amikor egyszerre használsz billentyűzetet és kontrollert.",
 	"ShowHotkeyLabels": "Gyorsbillentyűk feliratainak megjelenítése",
 	"ShowLabelsWhilePiloting": "Feliratok megjelenítése járművezetés közben",
 	"ShowLabelsWhilePiloting_Tooltip": "Szállj ki a járműből, hogy érvénybe lépjen",
 	"LabelSize": "Feliratméret",
 	"LabelHorizontal": "Vízszintes pozíció",
 	"LabelVertical": "Függőleges pozíció",
+	"LabelColor": "Címkék színe",
 	"OptionSlot6": "6-os gyorslista",
 	"OptionSlot7": "7-es gyorslista",
 	"OptionSlot8": "8-as gyorslista",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "17-es gyorslista",
 	"OptionSlot18": "18-as gyorslista",
 	"OptionSlot19": "19-es gyorslista",
-	"OptionSlot20": "20-as gyorslista"
+	"OptionSlot20": "20-as gyorslista",
+	"ErrorReadingFile": "Hiba a(z) {0} olvasásakor"
 }

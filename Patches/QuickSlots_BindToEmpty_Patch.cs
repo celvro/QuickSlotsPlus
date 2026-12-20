@@ -1,10 +1,10 @@
 ﻿using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using HarmonyLib;
 using Nautilus.Utility;
-using Newtonsoft.Json;
+using QuickSlotsPlus.Core;
+using QuickSlotsPlus.Utility;
 using UnityEngine;
 
 namespace QuickSlotsPlus.Patches
@@ -18,112 +18,58 @@ namespace QuickSlotsPlus.Patches
     {
         static bool Prefix(InventoryItem item, ref int __result, QuickSlots __instance)
         {
-            QuickSlotsPlus.logger.LogDebug($"Picked up item, TechType: {item.techType}");
+            __result = PickSlot(item, __instance);
+            if (__result >= 0)
+            {
+                __instance.Bind(__result, item);
+            }
+            return false;
+        }
 
+        // Kept apart from the patch so the in-game self-test can time and check it.
+        internal static int PickSlot(InventoryItem item, QuickSlots quickSlots)
+        {
 #if SUBNAUTICA
             bool disabled = QuickSlotsPlus.Options.disableBindToEmpty && !IntroLifepodDirector.IsActive;
 #else
             bool disabled = QuickSlotsPlus.Options.disableBindToEmpty;
 #endif
-            if (!disabled || ItemHelper.AllowedTechType(item))
+            string techType = item.techType.ToString();
+            InventoryItem[] binding = quickSlots.binding;
+            var occupied = new bool[binding.Length];
+            for (int i = 0; i < binding.Length; i++)
             {
-                var reservedSlot = ItemHelper.ReservedSlot(item);
-                if (reservedSlot > 0 && reservedSlot <= __instance.binding.Length)
-                {
-                    // Mod.logger.LogDebug($"Reserved item: {item}, slot: {reservedSlot}");
-                    __instance.Bind(reservedSlot - 1, item);
-                    __result = reservedSlot - 1;
-                    return false;
-                }
-
-                int firstEmpty = FirstEmpty(__instance);
-                if (firstEmpty != -1)
-                {
-                    // Mod.logger.LogDebug($"Binding first empty: {item}, slot: {firstEmpty}");
-                    __instance.Bind(firstEmpty, item);
-                    __result = firstEmpty;
-                    return false;
-                }
+                occupied[i] = binding[i] != null;
             }
 
-            __result = -1; // Do nothing
-            return false;
-        }
-
-        static int FirstEmpty(QuickSlots slots)
-        {
-            var reserved = ItemHelper.ReservedSlots();
-
-            for (int i = 0; i < slots.binding.Length; i++)
-            {
-                if (slots.binding[i] == null && !reserved.Contains(i + 1))
-                {
-                    return i;
-                }
-            }
-            return -1;
+            int slot = SlotPicker.PickSlot(techType, disabled, ItemHelper.Allowed, occupied);
+            // Debug level: off by default. README tells players to read the TechType from here for allowItems.json.
+            QuickSlotsPlus.logger.LogDebug($"Picked up item, TechType: {techType}, slot: {(slot >= 0 ? (slot + 1).ToString() : "none")}");
+            return slot;
         }
     }
 
-    class ItemHelper
+    static class ItemHelper
     {
-        static Dictionary<string, int> allowedTechtypes = new Dictionary<string, int>();
+        public const string FileName = "allowItems.json";
 
-        // Override Mod.Options.disableBindToEmpty for individual slots, reads allowItems.json
-        public static bool AllowedTechType(InventoryItem item)
-        {
-            LoadAllowedTypes();
-            return allowedTechtypes.TryGetValue(item.techType.ToString(), out _);
-        }
-
-        public static int ReservedSlot(InventoryItem item)
-        {
-            LoadAllowedTypes();
-            if (allowedTechtypes.TryGetValue(item.techType.ToString(), out int slotNum))
+        private static readonly CachedJsonFile<Dictionary<string, int>> file = new(
+            Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), FileName),
+            AllowItems.Parse,
+            () => new Dictionary<string, int>(),
+            ex =>
             {
-                return slotNum;
-            }
-            else { return -1; }
-        }
+                string message = Translations.ErrorReadingFile(FileName, ex.Message);
+                QuickSlotsPlus.logger.LogError(message);
+                BasicText error = new(0, 100, 20, Color.red);
+                error.ShowMessage($"[QuickSlotsPlus] {message}", 15);
+            });
 
-        public static List<int> ReservedSlots()
-        {
-            LoadAllowedTypes();
-            return new List<int>(allowedTechtypes.Values);
-        }
+        // Override Options.disableBindToEmpty for individual items, read from allowItems.json
+        public static IReadOnlyDictionary<string, int> Allowed => file.Get();
 
-        static void LoadAllowedTypes()
-        {
-            string assemblyFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            var path = Path.Combine(assemblyFolder, "allowItems.json");
-            if (File.Exists(path))
-            {
-                var jsonString = File.ReadAllText(path);
-                try
-                {
-                    allowedTechtypes = JsonConvert.DeserializeObject<Dictionary<string, int>>(StripComments(jsonString));
-                }
-                catch (JsonReaderException ex)
-                {
-                    BasicText error = new(0, 100, 20, Color.red);
-                    error.ShowMessage($"[QuickSlotsPlus] Error reading allowItems.json\n{ex.Message}", 15);
-                }
-                // Mod.logger.LogDebug("Parsed allowedItems.json");
-            }
-            else
-            {
-                // Mod.logger.LogDebug($"File not found: {path}. Skipping.");
-            }
-        }
+        public static string FilePath => file.Path;
 
-        // Remove commented out techtypes before parsing json
-        // https://stackoverflow.com/a/31681009
-        private static string StripComments(string input)
-        {
-            input = Regex.Replace(input, @"^\s*//.*$", "", RegexOptions.Multiline);  // removes comments like this
-            input = Regex.Replace(input, @"^\s*/\*(\s|\S)*?\*/\s*$", "", RegexOptions.Multiline); /* comments like this */
-
-            return input;
-        }
+        internal static void Invalidate() => file.Invalidate();
     }
 }

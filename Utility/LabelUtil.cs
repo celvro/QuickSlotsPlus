@@ -2,7 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Newtonsoft.Json;
+using QuickSlotsPlus.Core;
 using TMPro;
 using UnityEngine;
 
@@ -11,8 +11,6 @@ namespace QuickSlotsPlus.Utility
     public static class LabelUtil
     {
         public static string[] slotNames = Enumerable.Range(1, 20).Select(n => "QuickSlot" + n).ToArray();
-
-        public static Dictionary<string, string> CustomLabels = new Dictionary<string, string>();
 
 #if SUBNAUTICA
         private static readonly Dictionary<int, GameInput.Button> buttonMap = new()
@@ -48,7 +46,7 @@ namespace QuickSlotsPlus.Utility
             bool exists = buttonMap.TryGetValue(slotId, out GameInput.Button button);
             if (!exists)
             {
-                ErrorMessage.AddDebug($"Missing button for slot id: {slotId}");
+                QuickSlotsPlus.logger.LogWarning($"Missing button for slot id: {slotId}");
                 return "";
             }
 
@@ -81,7 +79,7 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                KeyCode keyCode = (KeyCode)QuickSlotsPlus.Options.GetType().GetField("HotKey" + (slotId + 1)).GetValue(QuickSlotsPlus.Options);
+                KeyCode keyCode = HotKeys.Get(slotId + 1);
                 bindingName = GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(keyCode));
             }
 
@@ -90,140 +88,30 @@ namespace QuickSlotsPlus.Utility
 #endif
         }
 
-        public static void LoadCustomLabels()
-        {
-            string assemblyFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            var path = Path.Combine(assemblyFolder, "customLabels.json");
-            if (File.Exists(path))
-            {
-                var JsonConfig = File.ReadAllText(path);
-                // Mod.logger.LogDebug("Loaded hotkey label json: \n" + JsonConfig);
-                CustomLabels = CreateFromJSON(JsonConfig);
-            }
-            else
-            {
-                // Mod.logger.LogDebug("No custom labels found in: " + path + ". Skipping.");
-            }
-        }
+        public const string CustomLabelsFileName = "customLabels.json";
 
-        private static Dictionary<string, string> CreateFromJSON(string jsonString)
-        {
-            try
+        private static readonly CachedJsonFile<Dictionary<string, string>> customLabelsFile = new(
+            Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), CustomLabelsFileName),
+            LabelText.ParseCustomLabels,
+            () => new Dictionary<string, string>(),
+            ex =>
             {
-                return JsonConvert.DeserializeObject<Dictionary<string, string>>(jsonString);
-            }
-            catch (JsonReaderException ex)
-            {
-                ErrorMessage.AddError($"Error reading customLabels.json\n{ex.Message}");
-                QuickSlotsPlus.logger.LogError($"Error reading customLabels.json\n{ex.Message}");
-                return new Dictionary<string, string>();
-            }
-        }
+                string message = Translations.ErrorReadingFile(CustomLabelsFileName, ex.Message);
+                ErrorMessage.AddError(message);
+                QuickSlotsPlus.logger.LogError(message);
+            });
+
+        // customLabels.json, re-read only when the file changes.
+        public static IReadOnlyDictionary<string, string> CustomLabels => customLabelsFile.Get();
+
+        public static string CustomLabelsPath => customLabelsFile.Path;
+
+        internal static void InvalidateCustomLabels() => customLabelsFile.Invalidate();
 
         public static string KeyCodeToString(string keyCode)
         {
-            // Check custom label file for keycodes first
-            if (CustomLabels.TryGetValue(keyCode, out string label_1))
-            {
-                // Mod.logger.LogDebug($"Found custom label {label_1} for keycode {keyCode}");
-                return label_1;
-            }
-            else if (DefaultLabels.TryGetValue(keyCode, out char label_2))
-            {
-                return label_2.ToString();
-            }
-            return keyCode;
+            return LabelText.KeyCodeToString(keyCode, CustomLabels);
         }
-
-        /* https://gist.github.com/b-cancel/c516990b8b304d47188a7fa8be9a1ad9
-         * 
-         * You'd think a method exists for this...
-         */
-        public static readonly Dictionary<string, char> DefaultLabels = new Dictionary<string, char>()
-        {
-          //-------------------------LOGICAL mappings-------------------------
-          {"None", ' ' },
-  
-          //KeyPad Numbers
-          {"Keypad1", '1'},
-          {"Keypad2", '2'},
-          {"Keypad3", '3'},
-          {"Keypad4", '4'},
-          {"Keypad5", '5'},
-          {"Keypad6", '6'},
-          {"Keypad7", '7'},
-          {"Keypad8", '8'},
-          {"Keypad9", '9'},
-          {"Keypad0", '0'},
-  
-          //Other Symbols
-          {"Exclaim", '!'},
-          {"At", '@'},
-          {"Hash", '#'},
-          {"Dollar", '$'},
-          {"Caret", '^'},
-          {"Ampersand", '&'},
-          {"Asterisk", '*'},
-          {"LeftParen", '('},
-          {"RightParen", ')'},
-          {"Plus", '+'},
-          {"Comma", ','},
-          {"Minus", '-'},
-          {"Period", '.'},
-          {"Slash", '/'},
-          {"Colon", ':'},
-          {"Semicolon", ';'},
-          {"Less", '<'},
-          {"Equals", '='},
-          {"Greater", '>'},
-          {"Question", '?'},
-          {"LeftBracket", '['},
-          {"Backslash", '\\' },
-          {"RightBracket", ']'},
-          {"Underscore", '_'},
-          {"BackQuote", '`'},
-          {"Quote", '\'' },
-          {"DoubleQuote", '"'},
-          
-          //-------------------------NON-LOGICAL mappings-------------------------
-          
-          
-          //Alpha Numbers
-          {"Alpha1", '1'},
-          {"Alpha2", '2'},
-          {"Alpha3", '3'},
-          {"Alpha4", '4'},
-          {"Alpha5", '5'},
-          {"Alpha6", '6'},
-          {"Alpha7", '7'},
-          {"Alpha8", '8'},
-          {"Alpha9", '9'},
-          {"Alpha0", '0'},
-
-          {"KeypadPeriod", '.'},
-          {"KeypadDivide", '/'},
-          {"KeypadMultiply", '*'},
-          {"KeypadMinus", '-'},
-          {"KeypadPlus", '+'},
-          {"KeypadEquals", '='},
-
-  
-          //-------------------------KEYCODES with NO CHARACER KEY-------------------------
-  
-          //-----KeyCodes without Logical Mappings
-          //-Anything above "KeyCode.Space" in Unity's Documentation (9 KeyCodes)
-          //-Anything between "KeyCode.UpArrow" and "KeyCode.F15" in Unity's Documentation (24 KeyCodes)
-          //-Anything Below "KeyCode.Numlock" in Unity's Documentation [(28 KeyCodes) + (9 * 20 = 180 JoyStickCodes) = 208 KeyCodes]
-  
-          //-------------------------other-------------------------
-
-          //-----KeyCodes that are inaccesible for some reason
-          //{'~', KeyCode.tilde},
-          //{'{', KeyCode.LeftCurlyBrace}, 
-          //{'}', KeyCode.RightCurlyBrace}, 
-          //{'|', KeyCode.Line},   
-          //{'%', KeyCode.percent},
-        };
 
         public static void DrawLabels(uGUI_QuickSlots quickSlots)
         {
@@ -242,13 +130,10 @@ namespace QuickSlotsPlus.Utility
                 return;
             }
 
-            // Reading in "customLabels.json", keep it outside the loop
-            LoadCustomLabels();
-
             TextMeshProUGUI textPrefab = GetTextPrefab();
             if (textPrefab == null)
             {
-                QuickSlotsPlus.logger.LogDebug("Could not find text prefab.");
+                QuickSlotsPlus.logger.LogWarning("Could not find the HandReticle text to copy, so no hotkey labels were drawn.");
                 return;
             }
 

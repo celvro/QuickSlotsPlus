@@ -2,15 +2,14 @@
 	"SlotCount": "Numărul de compartimente",
 	"SlotCount_Tooltip": "Repornește jocul dacă reduci această valoare sub 5.",
 	"DisableBindToEmpty": "Nu adăuga obiecte noi în compartimentele goale",
-	"DisableBindToEmpty_Tooltip": "Poți schimba asta pentru compartimente individuale în BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Mod de control mixt",
-	"MixedInputMode_Tooltip": "Împiedică obiectele să fie dezechipate și etichetele să se schimbe când folosești simultan tastatura și controlerul.",
+	"DisableBindToEmpty_Tooltip": "Poți schimba asta pentru compartimente individuale în BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Afișează etichetele tastelor rapide",
 	"ShowLabelsWhilePiloting": "Afișează etichetele în timpul pilotării vehiculelor",
 	"ShowLabelsWhilePiloting_Tooltip": "Ieși din vehicul pentru a avea efect",
 	"LabelSize": "Dimensiunea etichetei",
 	"LabelHorizontal": "Poziție orizontală",
 	"LabelVertical": "Poziție verticală",
+	"LabelColor": "Culoarea etichetelor",
 	"OptionSlot6": "Compartiment 6",
 	"OptionSlot7": "Compartiment 7",
 	"OptionSlot8": "Compartiment 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Compartiment 17",
 	"OptionSlot18": "Compartiment 18",
 	"OptionSlot19": "Compartiment 19",
-	"OptionSlot20": "Compartiment 20"
+	"OptionSlot20": "Compartiment 20",
+	"ErrorReadingFile": "Eroare la citirea {0}"
 }

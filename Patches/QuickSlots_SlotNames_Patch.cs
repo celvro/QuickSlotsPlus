@@ -28,10 +28,12 @@ namespace QuickSlotsPlus.Patches
                 if (codes[i].opcode == OpCodes.Ldsfld)
                 {
                     codes[i].operand = AccessTools.Field(typeof(LabelUtil), "slotNames");
-                    QuickSlotsPlus.logger.LogInfo("Transpiled Update method with new slotnames.");
-                    break;
+                    QuickSlotsPlus.logger.LogInfo("Transpiled QuickSlots.Update with new slotnames.");
+                    return codes;
                 }
             }
+            // The game changed: selecting slots past the vanilla count may throw IndexOutOfRangeException.
+            QuickSlotsPlus.logger.LogWarning("Could not find slotNames in QuickSlots.Update; it was not patched.");
             return codes;
         }
     }
@@ -44,13 +46,15 @@ namespace QuickSlotsPlus.Patches
             var codes = new List<CodeInstruction>(instructions);
             for (var i = 0; i < codes.Count; i++)
             {
-                if (codes[i].opcode == OpCodes.Ldsfld && codes[i + 1].opcode == OpCodes.Ldarg_1)
+                if (codes[i].opcode == OpCodes.Ldsfld && i + 1 < codes.Count && codes[i + 1].opcode == OpCodes.Ldarg_1)
                 {
                     codes[i].operand = AccessTools.Field(typeof(LabelUtil), "slotNames");
-                    QuickSlotsPlus.logger.LogInfo("Transpiled SelectInternal method with new slotnames.");
-                    break;
+                    QuickSlotsPlus.logger.LogInfo("Transpiled QuickSlots.SelectInternal with new slotnames.");
+                    return codes;
                 }
             }
+            // The game changed: selecting slots past the vanilla count may throw IndexOutOfRangeException.
+            QuickSlotsPlus.logger.LogWarning("Could not find slotNames in QuickSlots.SelectInternal; it was not patched.");
             return codes;
         }
     }
@@ -63,13 +67,15 @@ namespace QuickSlotsPlus.Patches
             var codes = new List<CodeInstruction>(instructions);
             for (var i = 0; i < codes.Count; i++)
             {
-                if (codes[i].opcode == OpCodes.Ldsfld && codes[i + 1].opcode == OpCodes.Ldloc_1)
+                if (codes[i].opcode == OpCodes.Ldsfld && i + 1 < codes.Count && codes[i + 1].opcode == OpCodes.Ldloc_1)
                 {
                     codes[i].operand = AccessTools.Field(typeof(LabelUtil), "slotNames");
-                    QuickSlotsPlus.logger.LogInfo("Transpiled DeselectInternal method with new slotnames.");
-                    break;
+                    QuickSlotsPlus.logger.LogInfo("Transpiled QuickSlots.DeselectInternal with new slotnames.");
+                    return codes;
                 }
             }
+            // The game changed: selecting slots past the vanilla count may throw IndexOutOfRangeException.
+            QuickSlotsPlus.logger.LogWarning("Could not find slotNames in QuickSlots.DeselectInternal; it was not patched.");
             return codes;
         }
     }

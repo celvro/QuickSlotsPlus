@@ -2,15 +2,14 @@
 	"SlotCount": "Pikavalintojen määrä",
 	"SlotCount_Tooltip": "Käynnistä peli uudelleen, jos lasket tämän alle viiden.",
 	"DisableBindToEmpty": "Älä lisää uusia tavaroita tyhjiin pikavalintoihin",
-	"DisableBindToEmpty_Tooltip": "Voit muuttaa tätä yksittäisille pikavalinnoille tiedostossa BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Yhdistetty ohjaustila",
-	"MixedInputMode_Tooltip": "Estää tavaroiden poistamisen käytöstä ja merkintöjen vaihtumisen, kun käytät näppäimistöä ja ohjainta samanaikaisesti.",
+	"DisableBindToEmpty_Tooltip": "Voit muuttaa tätä yksittäisille pikavalinnoille tiedostossa BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Näytä pikanäppäinten merkinnät",
 	"ShowLabelsWhilePiloting": "Näytä merkinnät ajoneuvoa ohjatessa",
 	"ShowLabelsWhilePiloting_Tooltip": "Tulee voimaan, kun poistut ajoneuvosta",
 	"LabelSize": "Merkinnän koko",
 	"LabelHorizontal": "Vaakasijainti",
 	"LabelVertical": "Pystysijainti",
+	"LabelColor": "Tunnisteiden väri",
 	"OptionSlot6": "Pikavalinta 6",
 	"OptionSlot7": "Pikavalinta 7",
 	"OptionSlot8": "Pikavalinta 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Pikavalinta 17",
 	"OptionSlot18": "Pikavalinta 18",
 	"OptionSlot19": "Pikavalinta 19",
-	"OptionSlot20": "Pikavalinta 20"
+	"OptionSlot20": "Pikavalinta 20",
+	"ErrorReadingFile": "Virhe luettaessa tiedostoa {0}"
 }

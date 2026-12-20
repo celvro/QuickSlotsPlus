@@ -2,15 +2,14 @@
 	"SlotCount": "Número de espaços",
 	"SlotCount_Tooltip": "Reinicia o jogo se reduzires este valor para menos de 5.",
 	"DisableBindToEmpty": "Não adicionar novos itens a espaços vazios",
-	"DisableBindToEmpty_Tooltip": "Podes alterar isto para espaços específicos em BepInEx/plugins/QuickSlotsPlus/allowItems.json",
-	"MixedInputMode": "Modo de entrada mista",
-	"MixedInputMode_Tooltip": "Impede que os itens sejam guardados e que as etiquetas mudem quando usas o teclado e o controlador ao mesmo tempo.",
+	"DisableBindToEmpty_Tooltip": "Podes alterar isto para espaços específicos em BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Mostrar etiquetas das teclas de atalho",
 	"ShowLabelsWhilePiloting": "Mostrar etiquetas ao pilotar veículos",
 	"ShowLabelsWhilePiloting_Tooltip": "Sai do veículo para aplicar",
 	"LabelSize": "Tamanho da etiqueta",
 	"LabelHorizontal": "Posição horizontal",
 	"LabelVertical": "Posição vertical",
+	"LabelColor": "Cor das etiquetas",
 	"OptionSlot6": "Espaço 6",
 	"OptionSlot7": "Espaço 7",
 	"OptionSlot8": "Espaço 8",
@@ -25,5 +24,6 @@
 	"OptionSlot17": "Espaço 17",
 	"OptionSlot18": "Espaço 18",
 	"OptionSlot19": "Espaço 19",
-	"OptionSlot20": "Espaço 20"
+	"OptionSlot20": "Espaço 20",
+	"ErrorReadingFile": "Erro ao ler {0}"
 }

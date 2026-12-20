@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace QuickSlotsPlus
 {
     /*
-     * Labels are passed as Label = "<language id>", deliberately NOT as LabelLanguageId.
+     * TEMPORARY TEST (uncommitted): labels use LabelLanguageId to exercise the Nautilus fix; revert with git checkout StandardConfig.cs.
      *
      * The game never rebuilds the options panel when the language changes. Every row carries a
      * TranslationLiveUpdate component whose translationKey is the label string it was created with, and
@@ -21,76 +21,76 @@ namespace QuickSlotsPlus
     [Menu("QuickSlots+")]
     public class StandardConfig : ConfigFile
     {
-        [Slider(0, 20, DefaultValue = 10, Label = "SlotCount", TooltipLanguageId = "SlotCount_Tooltip"), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(0, 20, DefaultValue = 10, LabelLanguageId = "SlotCount", TooltipLanguageId = "SlotCount_Tooltip"), OnChange(nameof(RedrawQuickSlots))]
         public int slotCount = 10;
 
-        [Toggle(Label = "DisableBindToEmpty", TooltipLanguageId = "DisableBindToEmpty_Tooltip")]
+        [Toggle(LabelLanguageId = "DisableBindToEmpty", TooltipLanguageId = "DisableBindToEmpty_Tooltip")]
         public bool disableBindToEmpty = true;
 
-        [Toggle(Label = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
+        [Toggle(LabelLanguageId = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
         public bool showLabels = true;
 
-        [Toggle(Label = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
+        [Toggle(LabelLanguageId = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
         public bool showLabelsWhilePiloting = false;
 
 #if BELOWZERO
-        [ColorPicker("Label Color", Advanced = true), OnChange(nameof(RedrawQuickSlots))]
+        [ColorPicker(Label = "LabelColor", Advanced = true), OnChange(nameof(RedrawQuickSlots))]
         public Color color = Color.white;
 #endif
 
-        [Slider(10, 80, Label = "LabelSize", DefaultValue = 20), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(10, 80, LabelLanguageId = "LabelSize", DefaultValue = 20), OnChange(nameof(RedrawQuickSlots))]
         public float labelSize = 20;
 
-        [Slider(-30, 30, Label = "LabelHorizontal", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(-30, 30, LabelLanguageId = "LabelHorizontal", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
         public float labelXpos = 0;
 
-        [Slider(-20, 100, Label = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(-20, 100, LabelLanguageId = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
         public float labelYpos = 0;
 
 #if BELOWZERO
-        [Keybind("Slot 6"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot6"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey6 = KeyCode.Alpha6;
 
-        [Keybind("Slot 7"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot7"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey7 = KeyCode.Alpha7;
 
-        [Keybind("Slot 8"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot8"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey8 = KeyCode.Alpha8;
 
-        [Keybind("Slot 9"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot9"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey9 = KeyCode.Alpha9;
 
-        [Keybind("Slot 10"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot10"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey10 = KeyCode.Alpha0;
 
-        [Keybind("Slot 11"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot11"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey11 = KeyCode.Minus;
 
-        [Keybind("Slot 12"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot12"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey12 = KeyCode.Equals;
 
-        [Keybind("Slot 13"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot13"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey13;
 
-        [Keybind("Slot 14"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot14"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey14;
 
-        [Keybind("Slot 15"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot15"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey15;
 
-        [Keybind("Slot 16"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot16"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey16;
 
-        [Keybind("Slot 17"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot17"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey17;
 
-        [Keybind("Slot 18"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot18"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey18;
 
-        [Keybind("Slot 19"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot19"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey19;
 
-        [Keybind("Slot 20"), OnChange(nameof(RedrawQuickSlots))]
+        [Keybind(Label = "OptionSlot20"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey20;
 #endif
 
@@ -99,7 +99,6 @@ namespace QuickSlotsPlus
          */
         public static void RedrawQuickSlots()
         {
-            QuickSlotsPlus.logger.LogDebug("Redraw quick slots due to options change");
             QuickSlotsPlus.RedrawQuickSlots();
         }
     }

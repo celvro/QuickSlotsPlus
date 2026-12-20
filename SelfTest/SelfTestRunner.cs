@@ -1969,16 +1969,27 @@ namespace QuickSlotsPlus.SelfTest
             }
         }
 
-        // Bytes the managed heap grew by per call, over calls calls (0 if a collection ran meanwhile).
+        // Bytes the managed heap grew by per call, over calls calls. A collection in the middle spoils the
+        // difference, so a try that saw one is done again (up to five times).
         private static long BytesPerCall(int calls, Action action)
         {
             action();
-            long before = GC.GetTotalMemory(false);
-            for (int i = 0; i < calls; i++)
+            long result = 0;
+            for (int attempt = 0; attempt < 5; attempt++)
             {
-                action();
+                int collections = GC.CollectionCount(0);
+                long before = GC.GetTotalMemory(false);
+                for (int i = 0; i < calls; i++)
+                {
+                    action();
+                }
+                result = Math.Max(0L, GC.GetTotalMemory(false) - before) / calls;
+                if (GC.CollectionCount(0) == collections)
+                {
+                    break;
+                }
             }
-            return Math.Max(0L, GC.GetTotalMemory(false) - before) / calls;
+            return result;
         }
 
         private IEnumerator WheelMemory()
@@ -2005,7 +2016,7 @@ namespace QuickSlotsPlus.SelfTest
                 CheckCounts(before, after, "after 20 rounds of redraws");
 
                 // Garbage per frame with the wheel, then the overlay and its picker, open.
-                long control = BytesPerCall(500, () => allocSink = new byte[256]);
+                long control = BytesPerCall(100, () => allocSink = new byte[256]);
                 Check(control >= 256, $"the allocation measure sees a 256-byte array a call ({control} bytes)");
                 Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
                 Options.slotCount = 10;

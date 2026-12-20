@@ -304,7 +304,7 @@ namespace QuickSlotsPlus.Utility
         }
 
         /// <summary>For the self-test: where the mouse is, in ring coordinates, instead of the real one.</summary>
-        internal static Vector2? MouseForTest;
+        internal static Vector2? MouseForTest = null;
 
         /// <summary>The mouse's position in the ring's own coordinates (its middle at 0, 0).</summary>
         public Vector2 MouseInRing()

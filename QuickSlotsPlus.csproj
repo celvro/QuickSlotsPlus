@@ -52,7 +52,10 @@
     <PackageReference Include="Subnautica.Nautilus" Version="1.0.0-pre.46" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'BelowZero'">
-    <PackageReference Include="Subnautica.BelowZero.GameLibs" Version="71288.0.0-r.0" />
+    <!-- 53115, not 71288: the package published as 71288 holds Subnautica 1's Assembly-CSharp (no
+         Seatruck, Snowfox or drop pod), while 53115 is Below Zero's current build. The numbers are
+         each game's own build numbers, so Subnautica's are the higher ones. -->
+    <PackageReference Include="Subnautica.BelowZero.GameLibs" Version="53115.0.0-r.0" />
     <PackageReference Include="SubnauticaZero.Nautilus" Version="1.*-*" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

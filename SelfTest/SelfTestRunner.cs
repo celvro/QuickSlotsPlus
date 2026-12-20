@@ -40,6 +40,38 @@ namespace QuickSlotsPlus.SelfTest
          */
         internal string Only;
 
+        /*
+         * Save the game before the first test (tools\Run-SelfTest.ps1 does, by default): the save it
+         * loaded is then the newest, at the top of the list, for the next run's X, X, Down, X, and it
+         * is saved as it was loaded, before the tests move the player, spawn vehicles or teleport.
+         */
+        internal bool SaveFirst;
+
+        private IEnumerator SaveGame()
+        {
+            if (IngameMenu.main == null || SaveLoadManager.main == null)
+            {
+                Log("Could not save first: no in-game menu yet.");
+                yield break;
+            }
+            IngameMenu.main.SaveGame();
+            var watch = Stopwatch.StartNew();
+            // isSaving only comes on once the save has collected garbage and taken its screenshot.
+            while (!SaveLoadManager.main.isSaving && watch.Elapsed.TotalSeconds < 15)
+            {
+                yield return null;
+            }
+            bool started = SaveLoadManager.main.isSaving;
+            while (SaveLoadManager.main.isSaving && watch.Elapsed.TotalSeconds < 60)
+            {
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.5f); // the menu closing after it
+            Log(started
+                ? $"Saved the game first ({watch.Elapsed.TotalSeconds:0.0} s), so it is the newest save to load next time."
+                : "Could not save first: the save never started.");
+        }
+
         private bool Picked(string description, Func<IEnumerator> test)
         {
             if (Only == null)
@@ -104,6 +136,10 @@ namespace QuickSlotsPlus.SelfTest
                     yield break;
                 }
 
+                if (SaveFirst)
+                {
+                    yield return SaveGame();
+                }
                 snapshot = Snapshot.Take();
                 timeoutSeconds = Core.RunTimeout.For(ReadHistory());
                 runWatch = Stopwatch.StartNew();
@@ -169,7 +205,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: controller tap steps, hold opens the wheel or overlay", WheelPadHold);
             yield return ("Item wheel: PDA hides the bar and binds through the wheel", WheelPdaAssign);
             yield return ("Item wheel: edge cases: no slots, nothing bound, one item, slots removed while open", WheelEdgeCases);
-            yield return ("Item wheel: vehicles: in and out of a Seamoth and a Prawn Suit", WheelVehicles);
+            yield return ("Item wheel: vehicles: in and out of a Seamoth, a Prawn Suit and the Snowfox", WheelVehicles);
             yield return ("Item wheel: teleporting (Below Zero's Seatruck teleportation tool) and the hotkeys the game turns off", WheelTeleport);
             yield return ("Item wheel: classic style gives the bar back", WheelOff);
             yield return ("Item wheel: performance", WheelPerformance);
@@ -795,10 +831,11 @@ namespace QuickSlotsPlus.SelfTest
             {
                 yield break;
             }
+            // Spawning and the enter and exit animations take real time: up to about 15 s a vehicle.
+            AllowMore(40);
+            yield return ToOpenWater();
             QuickSlots.Select(filled[1]);
             yield return Frames(3);
-            // Spawning and the enter and exit animations take real time: up to about 15 s a vehicle.
-            AllowMore(30);
 #if SUBNAUTICA
             string[] vehicles = { "seamoth", "exosuit" };
 #else
@@ -854,7 +891,95 @@ namespace QuickSlotsPlus.SelfTest
                 Object.Destroy(vehicle.gameObject);
                 yield return Frames(2);
             }
+#if BELOWZERO
+            yield return Snowfox();
+#endif
         }
+
+        /*
+         * Somewhere a vehicle can be spawned and driven: a player in a base or a sub (the test saves'
+         * usual spot) is moved out into open water first. Below Zero: beside the Seatruck, which is in
+         * water; else above the drop pod. Subnautica: under the lifepod. The save was made before the
+         * tests, so the next load is back where the player was.
+         */
+        private IEnumerator ToOpenWater()
+        {
+            Player player = Player.main;
+            if (!player.IsInside() && player.IsUnderwater())
+            {
+                yield break;
+            }
+            Vector3? to = null;
+#if BELOWZERO
+            SeaTruckMotor truck = SeaTruckCab();
+            if (truck != null)
+            {
+                to = truck.transform.position + truck.transform.right * 15f;
+            }
+            else if (Object.FindObjectOfType<LifepodDrop>() is LifepodDrop pod)
+            {
+                to = pod.transform.position + Vector3.up * 3f + pod.transform.forward * 10f;
+            }
+            player.ExitCurrentInterior();
+#else
+            if (EscapePod.main != null)
+            {
+                to = EscapePod.main.transform.position + Vector3.down * 8f;
+            }
+            player.SetCurrentSub(null);
+#endif
+            if (to == null)
+            {
+                Log("    no Seatruck, drop pod or lifepod to move out to: vehicles spawn where the player is");
+                yield break;
+            }
+            player.SetPosition(to.Value);
+            Log($"    moved the player out to open water at {to.Value}");
+            yield return new WaitForSecondsRealtime(2f);
+        }
+
+#if BELOWZERO
+        // The Seatruck's front cab, or null.
+        private static SeaTruckMotor SeaTruckCab() =>
+            Object.FindObjectsOfType<SeaTruckMotor>().FirstOrDefault(m => m.truckSegment != null && m.truckSegment.isMainCab);
+
+        // The Snowfox has no quick slots of its own: riding it, the wheel stays off; off it, it is back.
+        private IEnumerator Snowfox()
+        {
+            var before = new HashSet<Hoverbike>(Object.FindObjectsOfType<Hoverbike>());
+            DevConsole.SendConsoleCommand("spawn hoverbike");
+            Hoverbike bike = null;
+            for (float waited = 0f; waited < 10f && bike == null; waited += 0.25f)
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+                bike = Object.FindObjectsOfType<Hoverbike>().FirstOrDefault(b => !before.Contains(b));
+            }
+            if (!Check(bike != null, "Snowfox: spawned next to the player"))
+            {
+                yield break;
+            }
+            yield return new WaitForSecondsRealtime(1f);
+            bike.EnterVehicle();
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(Player.main.inHovercraft, $"Snowfox: the player gets on (mode {Player.main.GetMode()})");
+            Wheel.HoldForTest = true;
+            Check(!Wheel.OpenWheel() && !Wheel.WheelOpen && !Wheel.OpenOverlay(), "Snowfox: riding it, neither the wheel nor the overlay opens");
+            Wheel.HoldForTest = false;
+            Check(!Wheel.BarHidden, "Snowfox: and the wheel HUD gives the bar back, as the game shows it");
+            bike.ExitVehicle();
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(!Player.main.inHovercraft && Player.main.GetMode() == Player.Mode.Normal, "Snowfox: the player gets off");
+            Check(Wheel.BarHidden, "Snowfox: off it, the wheel HUD is back");
+            Wheel.HoldForTest = true;
+            Check(Wheel.OpenWheel(), "Snowfox: and the wheel opens again");
+            Wheel.HoldForTest = false;
+            Wheel.CloseWheel(false);
+            yield return Frames(2);
+            Check(!Wheel.InputBlocked && AvatarInputHandler.main.IsEnabled(), "Snowfox: with the input the player's");
+            Object.Destroy(bike.gameObject);
+            yield return Frames(2);
+        }
+#endif
 
         /*
          * What TeleportationTool does to the player and the quickbar, step by step (OnToolActionStart,
@@ -870,14 +995,12 @@ namespace QuickSlotsPlus.SelfTest
             }
             InventoryItem tool = null;
 #if BELOWZERO
-            // By name: the GameLibs package this builds against predates TechType.TeleportationTool.
-            Enum.TryParse("TeleportationTool", out TechType teleporter);
-            tool = Inventory.main.container.FirstOrDefault(i => i.techType == teleporter);
-            if (tool == null && teleporter != TechType.None)
+            tool = Inventory.main.container.FirstOrDefault(i => i.techType == TechType.TeleportationTool);
+            if (tool == null)
             {
                 DevConsole.SendConsoleCommand("item TeleportationTool");
                 yield return new WaitForSecondsRealtime(0.5f);
-                tool = Inventory.main.container.FirstOrDefault(i => i.techType == teleporter);
+                tool = Inventory.main.container.FirstOrDefault(i => i.techType == TechType.TeleportationTool);
             }
             Check(tool != null, "the Seatruck teleportation tool is in the inventory");
 #endif
@@ -948,7 +1071,82 @@ namespace QuickSlotsPlus.SelfTest
             Check(ItemWheel.CurrentSlot(QuickSlots) == 1 && Wheel.HudSlot == 1,
                 $"and the hotkeys work again (slot {ItemWheel.CurrentSlot(QuickSlots) + 1}, HUD {Wheel.HudSlot + 1}; input {AvatarInputHandler.main.IsEnabled()}, mode {Player.main.GetMode()}, hotkeys off {QuickSlots.ignoreHotkeyInput}, cinematic {Player.main.cinematicModeActive})");
             Check(!Wheel.InputBlocked && AvatarInputHandler.main.IsEnabled(), "with the input the player's");
+#if BELOWZERO
+            yield return RealTeleport(tool);
+#endif
         }
+
+#if BELOWZERO
+        /*
+         * The real thing, when the save has a Seatruck with a built, powered teleportation module:
+         * the tool's own action, the warp into the Seatruck, then the Seatruck's pilot seat (its own
+         * quick slots on the bar, the wheel off) and back up again.
+         */
+        private IEnumerator RealTeleport(InventoryItem tool)
+        {
+            SeaTruckTeleporter teleporter = SeaTruckTeleporter.teleporters.FirstOrDefault(t => t != null && t.isPowered && t.isConstructed);
+            if (teleporter == null)
+            {
+                Skip("No Seatruck with a powered teleportation module in this save: the real teleport is not tested (the steps above are).");
+                yield break;
+            }
+            AllowMore(45);
+            // Select toggles: only when the tool is not out already.
+            if (ItemWheel.CurrentSlot(QuickSlots) != QuickSlots.GetSlotByItem(tool))
+            {
+                QuickSlots.Select(QuickSlots.GetSlotByItem(tool));
+            }
+            yield return new WaitForSecondsRealtime(1.5f); // drawn, so the tool is ready to use
+            var held = Inventory.main.GetHeldTool() as TeleportationTool;
+            if (!Check(held != null, $"the teleportation tool is in hand ({Inventory.main.GetHeldTool()?.GetType().Name ?? "nothing"})"))
+            {
+                yield break;
+            }
+            held.OnToolActionStart();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Check(QuickSlots.ignoreHotkeyInput && !Wheel.OpenWheel() && !Wheel.OpenOverlay(), "real teleport: the game has the hotkeys off, and the wheel and overlay do not open");
+            var watch = Stopwatch.StartNew();
+            while ((Player.main.cinematicModeActive || QuickSlots.ignoreHotkeyInput) && watch.Elapsed.TotalSeconds < 30)
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            yield return new WaitForSecondsRealtime(1f);
+            Check(!Player.main.cinematicModeActive && !QuickSlots.ignoreHotkeyInput,
+                $"real teleport: finished after {watch.Elapsed.TotalSeconds:0.0} s, hotkeys back on");
+            Check(Player.main.IsInside() && Player.main.GetMode() == Player.Mode.Normal, "real teleport: the player is in the Seatruck, on foot");
+            Check(Wheel.BarHidden && Wheel.HudSlot == ItemWheel.CurrentSlot(QuickSlots),
+                $"real teleport: the wheel HUD is on (HUD slot {Wheel.HudSlot + 1}, equipped {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+            Wheel.HoldForTest = true;
+            Check(Wheel.OpenWheel(), "real teleport: the wheel opens in the Seatruck");
+            Wheel.HoldForTest = false;
+            Wheel.CloseWheel(false);
+            yield return Frames(3);
+            QuickSlots.SlotKeyDown(QuickSlots.GetSlotByItem(tool));
+            yield return Frames(3);
+            Check(ItemWheel.CurrentSlot(QuickSlots) == QuickSlots.GetSlotByItem(tool), "real teleport: a hotkey equips again");
+
+            SeaTruckMotor motor = SeaTruckCab();
+            if (!Check(motor != null, "the Seatruck's cab is found"))
+            {
+                yield break;
+            }
+            motor.StartPiloting();
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(!ReferenceEquals(Hud.target, QuickSlots) && !Wheel.BarHidden, "Seatruck: piloting, the bar shows the Seatruck's own modules, not the wheel");
+            Wheel.HoldForTest = true;
+            Check(!Wheel.OpenWheel() && !Wheel.OpenOverlay(), "Seatruck: piloting, neither the wheel nor the overlay opens");
+            Wheel.HoldForTest = false;
+            motor.SetPiloting(false);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(Player.main.GetMode() == Player.Mode.Normal && Wheel.BarHidden, $"Seatruck: out of the seat, the wheel HUD is back (mode {Player.main.GetMode()})");
+            Wheel.HoldForTest = true;
+            Check(Wheel.OpenWheel(), "Seatruck: and the wheel opens again");
+            Wheel.HoldForTest = false;
+            Wheel.CloseWheel(false);
+            yield return Frames(2);
+            Check(!Wheel.InputBlocked && AvatarInputHandler.main.IsEnabled(), "Seatruck: with the input the player's");
+        }
+#endif
 
         private IEnumerator WheelEdgeCases()
         {
@@ -1345,6 +1543,7 @@ namespace QuickSlotsPlus.SelfTest
 
             // Nothing showing to start with: the popup from Select above fades first.
             float popupGone = Options.hudPopupSeconds + 0.6f;
+            AllowMore(2 * popupGone + 3); // it waits for the popup to fade twice
             yield return new WaitForSecondsRealtime(popupGone);
 
             // A tap: nothing on the press; the step and its popup come on letting go.
@@ -1940,12 +2139,7 @@ namespace QuickSlotsPlus.SelfTest
 
         private static bool IsEquippable(InventoryItem item)
         {
-            TechType techType = item.techType;
-#if SUBNAUTICA
-            return TechData.GetEquipmentType(techType) == EquipmentType.Hand;
-#else
-            return CraftData.GetEquipmentType(techType) == EquipmentType.Hand;
-#endif
+            return TechData.GetEquipmentType(item.techType) == EquipmentType.Hand;
         }
 
         private static string CustomLabelKeyForSlot6()
@@ -2043,9 +2237,25 @@ namespace QuickSlotsPlus.SelfTest
             if ((type == LogType.Exception || type == LogType.Error) && !condition.Contains(Tag)
                 && !condition.Contains("allowItems.json") && !condition.Contains("customLabels.json"))
             {
+                if (KnownNoise(stackTrace))
+                {
+                    Log($"    (not ours, ignored: {condition} in {KnownNoiseIn(stackTrace)})");
+                    return;
+                }
                 unityErrors.Add($"{type}: {condition}");
             }
         }
+
+        // Other mods' errors the tests set off, which are not QuickSlots+'s to fix.
+        private static readonly string[] Noise =
+        {
+            // Below Zero: Nautilus (1.0.0.56 here) throws while it adds its module support to a spawned Snowfox.
+            "Nautilus.MonoBehaviours.HoverbikeModulesSupport.LazyInitialize",
+        };
+
+        private static bool KnownNoise(string stackTrace) => KnownNoiseIn(stackTrace) != null;
+
+        private static string KnownNoiseIn(string stackTrace) => stackTrace == null ? null : Noise.FirstOrDefault(stackTrace.Contains);
 
         private void Time(string name, int calls, double budgetMs, Action action)
         {

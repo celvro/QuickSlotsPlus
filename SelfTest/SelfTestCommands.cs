@@ -81,7 +81,8 @@ namespace QuickSlotsPlus.SelfTest
                         only = File.ReadAllText(OnlyFlag).Trim();
                         File.Delete(OnlyFlag);
                     }
-                    QuickSlotsPlus.logger.LogInfo(StartSelfTest(only));
+                    // Started by itself (tools\Run-SelfTest.ps1): save first, so the next run loads the same.
+                    QuickSlotsPlus.logger.LogInfo(StartSelfTest(only, saveFirst: true));
                     if (File.Exists(TourFlag))
                     {
                         string folder = File.ReadAllText(TourFlag).Trim();
@@ -404,10 +405,10 @@ namespace QuickSlotsPlus.SelfTest
         }
 
         [ConsoleCommand("qsp_selftest")]
-        public static string RunSelfTest() => StartSelfTest(null);
+        public static string RunSelfTest() => StartSelfTest(null, saveFirst: false);
 
         // only: run just the tests whose names start with it (null or empty: all of them).
-        private static string StartSelfTest(string only)
+        private static string StartSelfTest(string only, bool saveFirst)
         {
             if (SelfTestRunner.Running)
             {
@@ -416,7 +417,9 @@ namespace QuickSlotsPlus.SelfTest
 
             var host = new GameObject("QuickSlotsPlus SelfTest");
             Object.DontDestroyOnLoad(host);
-            host.AddComponent<SelfTestRunner>().Only = string.IsNullOrEmpty(only) ? null : only;
+            var runner = host.AddComponent<SelfTestRunner>();
+            runner.Only = string.IsNullOrEmpty(only) ? null : only;
+            runner.SaveFirst = saveFirst;
             return "QuickSlots+ self-test started" + (string.IsNullOrEmpty(only) ? "" : $" (only \"{only}\" tests)") + ". Don't touch the keyboard until it reports back (about 10 seconds).";
         }
 

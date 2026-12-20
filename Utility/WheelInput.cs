@@ -60,7 +60,7 @@ namespace QuickSlotsPlus.Utility
         public static bool Gamepad => SticksForTest != null || GameInput.IsPrimaryDeviceGamepad();
 
         /// <summary>For the self-test: stick readings to use instead of the pad's, as if a controller were in use.</summary>
-        internal static (Vector2 left, Vector2 right)? SticksForTest;
+        internal static (Vector2 left, Vector2 right)? SticksForTest = null;
 
         /// <summary>The left (moving) and right (looking) sticks, raw, up as +y.</summary>
         public static (Vector2 left, Vector2 right) RawSticks() => SticksForTest ?? Sticks();

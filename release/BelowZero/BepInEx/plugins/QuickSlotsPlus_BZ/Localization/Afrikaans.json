@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Donker",
 	"WheelBackdropBlur": "Vervaag",
 	"WheelDeadZone": "Stok se dooie sone",
-	"WheelDeadZone_Tooltip": "Hoe ver 'n beheerder se stok gedruk moet word voordat dit na 'n item op die wiel of die oorleg wys. Verhoog dit as die keuse spring wanneer jy die stok los.",
+	"WheelDeadZone_Tooltip": "Hoe ver 'n beheerder se stok gedruk moet word voordat dit na 'n item op die wiel of in die Snelslot-oorsig wys. Verhoog dit as die keuse spring wanneer jy die stok los.",
 	"OverlayPause": "Pouseer spel in Snelslot-oorsig",
 	"OverlayPause_Tooltip": "Soos PDA volg die spel se eie \"PDA pause\"-instelling.",
 	"OverlayPauseSameAsPda": "Soos PDA",

@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Sombre",
 	"WheelBackdropBlur": "Flou",
 	"WheelDeadZone": "Zone morte du stick",
-	"WheelDeadZone_Tooltip": "Jusqu'où pousser un stick de la manette avant qu'il ne désigne un objet sur la roue ou la superposition. Augmentez-la si la sélection saute quand vous relâchez le stick.",
+	"WheelDeadZone_Tooltip": "Jusqu'où pousser un stick de la manette avant qu'il ne désigne un objet sur la roue ou dans la vue des emplacements. Augmentez-la si la sélection saute quand vous relâchez le stick.",
 	"OverlayPause": "Pause dans la vue des emplacements",
 	"OverlayPause_Tooltip": "« Comme le PDA » suit le réglage Pause du PDA du jeu.",
 	"OverlayPauseSameAsPda": "Comme le PDA",

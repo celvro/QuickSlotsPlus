@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "暗い",
 	"WheelBackdropBlur": "ぼかし",
 	"WheelDeadZone": "スティックのデッドゾーン",
-	"WheelDeadZone_Tooltip": "コントローラーのスティックをどれだけ倒すと、ホイールやオーバーレイのアイテムを指すようになるか。スティックを離したときに選択が飛ぶ場合は大きくしてください。",
+	"WheelDeadZone_Tooltip": "コントローラーのスティックをどれだけ倒すと、ホイールやクイックスロット一覧のアイテムを指すようになるか。スティックを離したときに選択が飛ぶ場合は大きくしてください。",
 	"OverlayPause": "クイックスロット一覧で一時停止",
 	"OverlayPause_Tooltip": "「PDAと同じ」はゲームのPDAポーズ設定に従います。",
 	"OverlayPauseSameAsPda": "PDAと同じ",

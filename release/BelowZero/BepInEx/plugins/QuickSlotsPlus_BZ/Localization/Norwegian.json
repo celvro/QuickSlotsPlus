@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Mørk",
 	"WheelBackdropBlur": "Uskarp",
 	"WheelDeadZone": "Stikkens dødsone",
-	"WheelDeadZone_Tooltip": "Hvor langt en kontrollers stikke må skyves før den peker på en gjenstand på hjulet eller overlegget. Øk den hvis valget hopper når du slipper stikken.",
+	"WheelDeadZone_Tooltip": "Hvor langt en kontrollers stikke må skyves før den peker på en gjenstand på hjulet eller i oversikten. Øk den hvis valget hopper når du slipper stikken.",
 	"OverlayPause": "Sett spillet på pause i oversikten",
 	"OverlayPause_Tooltip": "«Som PDA» følger spillets egen \"PDA pause\"-innstilling.",
 	"OverlayPauseSameAsPda": "Som PDA",

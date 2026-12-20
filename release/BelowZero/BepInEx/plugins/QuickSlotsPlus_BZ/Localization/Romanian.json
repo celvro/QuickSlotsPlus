@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Întunecat",
 	"WheelBackdropBlur": "Estompat",
 	"WheelDeadZone": "Zona moartă a stickului",
-	"WheelDeadZone_Tooltip": "Cât de mult trebuie împins stickul controlerului înainte să indice un obiect pe roată sau pe suprapunere. Mărește-o dacă selecția sare când eliberezi stickul.",
+	"WheelDeadZone_Tooltip": "Cât de mult trebuie împins stickul controlerului înainte să indice un obiect pe roată sau în prezentarea compartimentelor. Mărește-o dacă selecția sare când eliberezi stickul.",
 	"OverlayPause": "Pauză în prezentarea compartimentelor",
 	"OverlayPause_Tooltip": "„Ca PDA” urmează setarea \"PDA pause\" a jocului.",
 	"OverlayPauseSameAsPda": "Ca PDA",

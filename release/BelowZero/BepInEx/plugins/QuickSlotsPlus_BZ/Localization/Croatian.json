@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Tamna",
 	"WheelBackdropBlur": "Zamućena",
 	"WheelDeadZone": "Mrtva zona palice",
-	"WheelDeadZone_Tooltip": "Koliko se palica kontrolera mora pomaknuti prije nego što pokaže predmet na kotaču ili prekrivanju. Povećajte je ako odabir skoči kad pustite palicu.",
+	"WheelDeadZone_Tooltip": "Koliko se palica kontrolera mora pomaknuti prije nego što pokaže predmet na kotaču ili u pregledu brzog pristupa. Povećaj je ako odabir skoči kad pustiš palicu.",
 	"OverlayPause": "Pauziraj igru u pregledu brzog pristupa",
 	"OverlayPause_Tooltip": "„Kao PDA“ prati postavku igre \"PDA pause\".",
 	"OverlayPauseSameAsPda": "Kao PDA",

@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Temno",
 	"WheelBackdropBlur": "Zamegljeno",
 	"WheelDeadZone": "Mrtva cona palice",
-	"WheelDeadZone_Tooltip": "Kako daleč je treba potisniti palico krmilnika, preden pokaže na predmet na kolesu ali prekrivnem prikazu. Povečajte jo, če izbira ob spustu palice skoči.",
+	"WheelDeadZone_Tooltip": "Kako daleč je treba potisniti palico krmilnika, preden pokaže na predmet na kolesu ali v pregledu hitrih slotov. Povečaj jo, če izbira ob spustu palice skoči.",
 	"OverlayPause": "Začasno ustavi igro v pregledu slotov",
 	"OverlayPause_Tooltip": "„Kot PDA“ sledi nastavitvi igre \"PDA pause\".",
 	"OverlayPauseSameAsPda": "Kot PDA",

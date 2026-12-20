@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Dorcha",
 	"WheelBackdropBlur": "Doiléir",
 	"WheelDeadZone": "Crios marbh an mhaide",
-	"WheelDeadZone_Tooltip": "Cé chomh fada is gá maide an rialaitheora a bhrú sula ndíríonn sé ar mhír ar an roth nó ar an bhforleagan. Ardaigh é má léimeann an rogha nuair a scaoileann tú an maide.",
+	"WheelDeadZone_Tooltip": "Cé chomh fada is gá maide an rialaitheora a bhrú sula ndíríonn sé ar earra ar an roth nó san fhorléargas sliotán. Ardaigh é má léimeann an rogha nuair a scaoileann tú an maide.",
 	"OverlayPause": "Cuir an cluiche ar sos san fhorléargas",
 	"OverlayPause_Tooltip": "Leanann \"Mar an PDA\" socrú \"PDA pause\" an chluiche féin.",
 	"OverlayPauseSameAsPda": "Mar an PDA",

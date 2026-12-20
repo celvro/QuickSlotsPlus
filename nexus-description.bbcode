@@ -1,0 +1,132 @@
+[size=6][b]QuickSlots+[/b][/size]
+
+Up to 20 quick slots with hotkeys, hotkey labels, slots reserved for chosen items and, new in the Wheel Update, an optional item wheel.
+Special thanks to RandyKnapp for the original MoreQuickSlots mod!
+
+[color=#ff6666][b]Uninstall MoreQuickSlots if you have it.[/b] The two mods do the same job and break each other: typically only slots 1-5 work.[/color]
+
+[size=5][b]The Wheel Update[/b][/size]
+
+The quickbar can now be an [b]item wheel[/b]: one icon of the equipped item in a corner of the screen, a radial wheel to pick another, and an overlay of every slot to rearrange them.
+
+[b]It is off by default.[/b] Nothing changes until you turn it on, and your slots, hotkeys and allowItems.json work the same in both styles.
+To turn it on: [b]Options > Mods > QuickSlots+ > Quickbar Style > Item Wheel[/b].
+
+[list]
+[*][b]Pick an item:[/b] hold the middle mouse button, point at an item, let go. Controller: hold Cycle next, point with a stick, let go.
+[*][b]Previous / next:[/b] mouse wheel, or tap Cycle previous / Cycle next. The items around it slide in briefly.
+[*][b]See and edit every slot:[/b] G, or hold Cycle previous. Pick an empty slot to fill it from your inventory, or clear one.
+[*][b]Bind an item from the PDA:[/b] hover it, press the middle mouse button (or hold Cycle next), pick the slot.
+[/list]
+The number keys and the hotkeys for slots 6-20 still equip their slots. In vehicles the game's own bar is used, as before.
+Its options: where the equipped item sits and how big it is, the popup's size and time, quick select or confirm with a button, blur or dark background, the stick dead zone, and whether the overlay pauses the game (same as the PDA by default).
+
+[size=5][b]Features[/b][/size]
+[list]
+[*]Up to 20 quick slots, each with its own hotkey
+[*]Optional item wheel, with keyboard, mouse and controller support
+[*]Stop new items being added to the quick slots, except the ones you reserve slots for
+[*]Hotkey labels on the slots, which you can replace with your own text or symbols
+[*]Translated into all 39 languages the game supports
+[*]Works with Nitrox (tested with Nitrox 1.8.1.0 and Nautilus 1.0.0-pre.56)
+[/list]
+
+[size=5][b]Installation[/b][/size]
+
+Requires [url=https://www.nexusmods.com/subnautica/mods/1108]BepInEx[/url] and [url=https://www.nexusmods.com/subnautica/mods/1262]Nautilus[/url] [b]1.0.0-pre.46 or newer[/b]. It no longer uses SMLHelper or QModManager.
+
+[b]Vortex:[/b] click Mod Manager Download. Vortex installs BepInEx and Nautilus too if they are missing.
+
+[b]By hand:[/b]
+[list=1]
+[*]Install BepInEx and Nautilus, and start the game once so BepInEx creates its folders.
+[*]Copy the zip's BepInEx folder into your game folder, so that you end up with [code]Subnautica\BepInEx\plugins\QuickSlotsPlus\QuickSlotsPlus.dll[/code] and the Localization folder next to it.
+[*]Check that QuickSlots+ is listed in Options > Mods.
+[/list]
+Thunderstore mod managers can't install Nautilus, because it isn't published there: install it by hand from the link above.
+To update, replace the folder. Your settings, allowItems.json and customLabels.json are kept.
+
+[size=5][b]Settings[/b][/size]
+
+All in Options > Mods > QuickSlots+. Defaults:
+[list]
+[*]Quickbar Style: Classic Bar
+[*]Slot Count: 10 (0 to 20; restart after going below 5)
+[*]Do Not Add New Items to Empty Slots: on
+[*]Item wheel: Bottom Right, size 88, popup 52 for 2 seconds, Quick Select on Release, Blur, stick dead zone 40%, pause Same as PDA
+[*]Hotkey labels: on, not while piloting, size 20
+[/list]
+Hotkeys, including the item wheel and overlay keys, are in [b]Options > Mod Input[/b]. Keys set before 3.0 have to be set again there.
+
+[size=5][b]Reserve Item Slots[/b][/size]
+
+With "Do Not Add New Items to Empty Slots" on, you can still let chosen items go straight to the bar. Create [b]BepInEx\plugins\QuickSlotsPlus\allowItems.json[/b] with each item's TechType and its slot, or -1 for the first empty slot that isn't reserved. For example, slot 5 for the knife and the first empty slot for flares:
+[code]{
+    "Knife": 5,
+    "Flare": -1
+}[/code]
+To find an item's TechType: Options > Mods > Nautilus > [b]Extra item info[/b] = [b]Mod name and item ID[/b]. Every item's tooltip then shows its TechType, modded items included. If the file has a mistake, the game shows an error; [url=https://jsonlint.com/]jsonlint.com[/url] shows where.
+
+[size=5][b]Custom Labels[/b][/size]
+
+Replace a hotkey's label with your own text or symbol, for example "1" instead of the key icon, or a word in your language. Create [b]BepInEx\plugins\QuickSlotsPlus\customLabels.json[/b]:
+[code]{
+    "<Keyboard>/1": "壱",
+    "<Keyboard>/rightArrow": "→",
+    "<Mouse>/forwardButton": "M5"
+}[/code]
+Keys are named by their input path: <Keyboard>/1, <Keyboard>/f1, <Keyboard>/leftArrow, <Mouse>/middleButton, <Gamepad>/dpad/up. The game's font has Latin, Cyrillic, Greek, Chinese, Japanese, Korean and many symbols.
+
+[size=5][b]Mod compatibility[/b][/size]
+
+Most reports of "QuickSlots+ doesn't work" turn out to be another mod. If yours isn't listed, try without your other mods first.
+
+[b]Don't use together:[/b]
+[list]
+[*][b]MoreQuickSlots:[/b] only slots 1-5 work, or items blink and re-equip over and over. Remove it, and check no copy is left in BepInEx\plugins.
+[*][b]Seaglide Upgrades, SeaglideEnhanced:[/b] tools get stuck in your hand, with or without QuickSlots+.
+[*][b]Slot Extender[/b] (old, and reported in the newer one): the extra vehicle slots disappear after a while.
+[*][b]Decorations Mod[/b] (legacy): ignores "Do Not Add New Items to Empty Slots".
+[/list]
+[b]Reported working:[/b] Subnautica Map, More Chip Slots (latest), Mades Inventory Stacking, AdvancedInventory, Ramune's Customized Storage, VanillaExpanded, Cyclops Docking Mod (newer version), Nitrox, SubmersedVR.
+
+[size=5][b]FAQ[/b][/size]
+
+[b]Only slots 1-5 work.[/b]
+Almost always MoreQuickSlots, or a copy of it left in BepInEx\plugins. If you never had it, close the game, delete BepInEx\cache and start again. Empty slots don't light up when you press their key, so test with an item in the slot.
+
+[b]I don't see any extra slots.[/b]
+Check that QuickSlots+ is in Options > Mods. If not, it didn't load: check the installation and that Nautilus is 1.0.0-pre.46 or newer. If it is, check Slot Count and that Quickbar Style is Classic Bar.
+
+[b]Where do I change the hotkeys? How do I clear one?[/b]
+Options > Mod Input. Right-click a key to clear it.
+
+[b]Picked-up items no longer go to the quick slots.[/b]
+That's "Do Not Add New Items to Empty Slots", on by default. Turn it off, or reserve slots for the items you want in allowItems.json.
+
+[b]Does it work in VR (SubmersedVR)?[/b]
+Yes. Keep to 10 slots or fewer, or the PDA's close button covers some while you assign items.
+
+[b]Does it change my save?[/b]
+No, the game saves your quick slots as always, and you can remove the mod at any time. With Nitrox, keep the slot count the same for a given world: lowering it after playing with more can cause an error while the world loads.
+
+[size=5][b]Nitrox[/b][/size]
+
+No extra setup is needed. Nitrox 1.8.1.0 hangs on the epilepsy warning screen with Nautilus 1.0.0-pre.45 or newer, even without other mods. QuickSlots+ includes a workaround, so if you remove it you will also need to roll Nautilus back to 1.0.0-pre.44 to keep playing Nitrox. Nitrox's chat and Discord keys keep their defaults but can't be changed in the options menu.
+
+[size=5][b]Reporting a bug[/b][/size]
+
+Please include a log, or I can rarely tell what went wrong:
+[list=1]
+[*]Options > Mods > Nautilus > Enable debug logs, and restart the game.
+[*]Make the bug happen, then quit.
+[*]Upload [b]<game folder>\BepInEx\LogOutput.log[/b] to pastebin.com or gist.github.com, and post the link on the Bugs tab or in the [url=https://discord.gg/UpWuWwq]modding Discord[/url], the fastest way to get help.
+[/list]
+
+[size=5][b]Known issues[/b][/size]
+[list]
+[*]Hotkeys can't use Ctrl or Alt as modifiers.
+[*]With Nitrox, the equipped tool's icon has disappeared once or twice in testing. Let me know if you can make it happen.
+[/list]
+
+Contributions welcome: [url=https://github.com/celvro/QuickSlotsPlus]github.com/celvro/QuickSlotsPlus[/url]

@@ -208,6 +208,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: edge cases: no slots, nothing bound, one item, slots removed while open", WheelEdgeCases);
             yield return ("Item wheel: vehicles: in and out of a Seamoth, a Prawn Suit and the Snowfox", WheelVehicles);
             yield return ("Item wheel: teleporting (Below Zero's Seatruck teleportation tool) and the hotkeys the game turns off", WheelTeleport);
+            yield return ("Languages: German (long words), Japanese, then English: every string, the wheel, overlay and options fit", Languages);
             yield return ("Item wheel: classic style gives the bar back", WheelOff);
             yield return ("Item wheel: performance", WheelPerformance);
         }
@@ -2096,6 +2097,255 @@ namespace QuickSlotsPlus.SelfTest
             yield break;
         }
 
+        /*
+         * Switches the game to German (long compound words, which must wrap or fit rather than spill),
+         * Japanese (glyphs from the fonts' fallbacks), and English last, which it leaves the game in.
+         * In each: every mod string resolves, and the wheel, the overlay, its picker and the Mods tab
+         * of the options show their text with every glyph and inside their space.
+         */
+        private IEnumerator Languages()
+        {
+            AllowMore(30);
+            string original = Language.main.GetCurrentLanguage();
+            string english = Path.Combine(PluginFolder, "Localization", "English.json");
+            var keys = JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(english));
+            try
+            {
+                foreach (string language in new[] { "German", "Japanese", "English" })
+                {
+                    Language.main.SetCurrentLanguage(language);
+                    yield return Frames(3);
+                    if (!Check(Language.main.GetCurrentLanguage() == language, $"switched the game to {language} (now {Language.main.GetCurrentLanguage()})"))
+                    {
+                        continue;
+                    }
+                    var missing = keys.Keys.Where(key => !Language.main.TryGet(key, out string text) || string.IsNullOrEmpty(text)).ToList();
+                    Check(missing.Count == 0, $"{language}: all {keys.Count} mod strings resolve" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
+                    if (language != "English")
+                    {
+                        int same = keys.Count(kv => Language.main.Get(kv.Key) == kv.Value && System.Text.RegularExpressions.Regex.IsMatch(kv.Value, "[A-Za-z]{4,}"));
+                        Check(same <= keys.Count / 4, $"{language}: the mod's strings are {language}, not English ({same} of {keys.Count} read the same as English)");
+                    }
+                    yield return LanguageWheelTexts(language);
+                    yield return LanguageOptionTexts(language, keys);
+                }
+            }
+            finally
+            {
+                // English last, as asked; then whatever the player had, if that was something else.
+                if (Language.main.GetCurrentLanguage() != original)
+                {
+                    Language.main.SetCurrentLanguage(original);
+                }
+                if (IngameMenu.main != null && IngameMenu.main.gameObject.activeInHierarchy)
+                {
+                    IngameMenu.main.Close();
+                }
+            }
+        }
+
+        /*
+         * The language test's screenshots, for sharing (the Nautilus line wrap fix): saved to
+         * BepInEx\QuickSlotsPlus-shots\, which tools\Run-SelfTest.ps1 copies to docs\languages\.
+         */
+        internal static string ShotFolder => Path.Combine(Paths.BepInExRootPath, "QuickSlotsPlus-shots");
+
+        private IEnumerator LanguageShot(string language, string what)
+        {
+#if SUBNAUTICA
+            const string game = "sn";
+#else
+            const string game = "bz";
+#endif
+            Directory.CreateDirectory(ShotFolder);
+            yield return new WaitForEndOfFrame();
+            string file = Path.Combine(ShotFolder, $"{game}-{language.ToLowerInvariant()}-{what}.png");
+            ScreenCapture.CaptureScreenshot(file);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Log($"    screenshot {file}");
+        }
+
+        // Every character of text has a glyph in its font, its fallbacks or TMP's global fallbacks (rich text tags and sprites aside).
+        private static List<char> MissingGlyphs(TextMeshProUGUI text)
+        {
+            string plain = System.Text.RegularExpressions.Regex.Replace(text.text ?? "", "<[^>]*>", "");
+            var missing = new List<char>();
+            foreach (char c in plain.Distinct())
+            {
+                if (char.IsWhiteSpace(c) || char.IsControl(c) || char.IsSurrogate(c) || text.font == null)
+                {
+                    continue;
+                }
+                bool found = text.font.HasCharacter(c, true)
+                    || (TMP_Settings.fallbackFontAssets != null && TMP_Settings.fallbackFontAssets.Any(f => f != null && f.HasCharacter(c, true)));
+                if (!found)
+                {
+                    missing.Add(c);
+                }
+            }
+            return missing;
+        }
+
+        // A shown text: every glyph there, and drawn inside the root canvas's width (not off the screen).
+        private void CheckShownText(TextMeshProUGUI text, string where)
+        {
+            if (text == null || !text.gameObject.activeInHierarchy || string.IsNullOrEmpty(text.text))
+            {
+                return;
+            }
+            var missing = MissingGlyphs(text);
+            Check(missing.Count == 0, $"{where}: \"{text.text}\" has every glyph" + (missing.Count > 0 ? $" (missing {string.Join(" ", missing.Select(c => $"U+{(int)c:X4}"))})" : ""));
+            Canvas root = text.canvas != null ? text.canvas.rootCanvas : null;
+            if (root != null)
+            {
+                Rect drawn = DrawnRect(text, root.transform);
+                Rect screen = ((RectTransform)root.transform).rect;
+                Check(drawn.xMin >= screen.xMin - 1f && drawn.xMax <= screen.xMax + 1f && drawn.yMin >= screen.yMin - 1f && drawn.yMax <= screen.yMax + 1f,
+                    $"{where}: drawn on the screen ({drawn.xMin:0}..{drawn.xMax:0} x {drawn.yMin:0}..{drawn.yMax:0}, screen {screen.xMin:0}..{screen.xMax:0} x {screen.yMin:0}..{screen.yMax:0})");
+            }
+        }
+
+        private IEnumerator LanguageWheelTexts(string language)
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            Wheel.HoldForTest = true;
+            try
+            {
+                if (Check(Wheel.OpenWheel(), $"{language}: the wheel opens"))
+                {
+                    // Each item's name, longest last: it sits above the ring, one line or wrapped, never spilling.
+                    for (int i = 0; i < Wheel.WheelSlots.Count; i++)
+                    {
+                        var (x, y) = Wheel.WheelPosition(i);
+                        Wheel.SetPointer(x, y);
+                        yield return null;
+                        CheckShownText(Wheel.Ring.NameText, $"{language} wheel, item {i + 1}'s name");
+                    }
+                    CheckShownText(Wheel.Ring.PromptLabel, $"{language} wheel prompt");
+                    // The longest name shown, for the screenshot.
+                    int longest = Enumerable.Range(0, Wheel.WheelSlots.Count)
+                        .OrderByDescending(i => Language.main.Get(QuickSlots.binding[Wheel.WheelSlots[i]].techType.AsString()).Length).First();
+                    var (lx, ly) = Wheel.WheelPosition(longest);
+                    Wheel.SetPointer(lx, ly);
+                    yield return Frames(3);
+                    yield return LanguageShot(language, "wheel");
+                    Wheel.CloseWheel(false);
+                }
+            }
+            finally
+            {
+                Wheel.HoldForTest = false;
+                Wheel.CloseWheel(false);
+            }
+            yield return Frames(2);
+            if (Check(Wheel.OpenOverlay(), $"{language}: the overlay opens"))
+            {
+                Wheel.Overlay.HoverForTest(filled[1]);
+                yield return null;
+                CheckShownText(Wheel.Overlay.Ring.NameText, $"{language} overlay name");
+                CheckShownText(Wheel.Overlay.Ring.PromptLabel, $"{language} overlay prompt");
+                CheckTextsApart(Wheel.Overlay, $"{language} overlay");
+                yield return LanguageShot(language, "overlay");
+                QuickSlots.Unbind(filled[3]); // a tool for the picker
+                yield return null;
+                Wheel.Overlay.Choose(1);
+                yield return null;
+                if (Wheel.Overlay.PickingFor == 1)
+                {
+                    CheckShownText(Wheel.Overlay.TitleText, $"{language} picker title");
+                    CheckShownText(Wheel.Overlay.Ring.NameText, $"{language} picker name");
+                    CheckShownText(Wheel.Overlay.Ring.PromptLabel, $"{language} picker prompt");
+                    CheckTextsApart(Wheel.Overlay, $"{language} picker");
+                    yield return LanguageShot(language, "picker");
+                }
+                Wheel.Overlay.Close();
+            }
+            yield return Frames(2);
+        }
+
+        /*
+         * The Mods tab of the options: each QuickSlots+ row's label in this language, with every glyph,
+         * inside its row: long ones wrap onto more lines rather than running past the row or under the control.
+         */
+        private IEnumerator LanguageOptionTexts(string language, Dictionary<string, string> keys)
+        {
+            var labelKeys = typeof(StandardConfig).GetFields()
+                .SelectMany(f => f.GetCustomAttributes(true))
+                .Select(a => a.GetType().GetProperty("Label")?.GetValue(a) as string)
+                .Where(k => !string.IsNullOrEmpty(k) && keys.ContainsKey(k))
+                .Distinct().ToList();
+            if (IngameMenu.main == null)
+            {
+                Skip("No in-game menu to open the options from.");
+                yield break;
+            }
+            IngameMenu.main.Open();
+            yield return Frames(2);
+            IngameMenu.main.ChangeSubscreen("Options");
+            yield return Frames(5);
+            uGUI_OptionsPanel panel = Object.FindObjectOfType<uGUI_OptionsPanel>();
+            if (!Check(panel != null, $"{language}: the options panel opens"))
+            {
+                IngameMenu.main.Close();
+                yield break;
+            }
+            var wanted = labelKeys.ToDictionary(k => Language.main.Get(k), k => k);
+            var rows = panel.GetComponentsInChildren<TextMeshProUGUI>(true).Where(t => t.text != null && wanted.ContainsKey(t.text)).ToList();
+            // Show the pane our rows are on (the Mods tab), so they are laid out.
+            Transform pane = rows.Count > 0 ? rows[0].transform : null;
+            while (pane != null && pane.parent != panel.panesContainer)
+            {
+                pane = pane.parent;
+            }
+            if (pane != null)
+            {
+                HarmonyLib.AccessTools.Method(typeof(uGUI_TabbedControlsPanel), "SetVisibleTab").Invoke(panel, new object[] { pane.GetSiblingIndex() });
+            }
+            yield return Frames(3);
+            Canvas.ForceUpdateCanvases();
+            var found = new HashSet<string>(rows.Select(t => wanted[t.text]));
+            var notFound = labelKeys.Where(k => !found.Contains(k)).ToList();
+            Check(notFound.Count == 0, $"{language} options: every QuickSlots+ row is on the Mods tab ({found.Count} of {labelKeys.Count}" + (notFound.Count > 0 ? "; not found: " + string.Join(", ", notFound) : "") + ")");
+            int wrapped = 0;
+            var spilled = new List<string>();
+            var noGlyph = new List<string>();
+            foreach (TextMeshProUGUI label in rows.Where(t => t.gameObject.activeInHierarchy))
+            {
+                label.ForceMeshUpdate();
+                float width = label.rectTransform.rect.width;
+                float drawn = label.textBounds.size.x;
+                if (label.textInfo.lineCount > 1)
+                {
+                    wrapped++;
+                }
+                if (drawn > width + 2f || label.isTextOverflowing)
+                {
+                    spilled.Add($"\"{label.text}\" {drawn:0}/{width:0} px");
+                }
+                var missing = MissingGlyphs(label);
+                if (missing.Count > 0)
+                {
+                    noGlyph.Add($"\"{label.text}\" (U+{(int)missing[0]:X4})");
+                }
+            }
+            Check(spilled.Count == 0, $"{language} options: every label fits its row, {wrapped} wrapped onto more lines" + (spilled.Count > 0 ? "; spilling: " + string.Join(", ", spilled) : ""));
+            Check(noGlyph.Count == 0, $"{language} options: every label has all its glyphs" + (noGlyph.Count > 0 ? "; missing in " + string.Join(", ", noGlyph) : ""));
+            // The QuickSlots+ rows on screen, the wheel ones (the longest labels) in the middle.
+            TextMeshProUGUI middle = rows.FirstOrDefault(r => wanted[r.text] == "WheelShowLabels") ?? rows.FirstOrDefault();
+            if (middle != null)
+            {
+                UIUtils.ScrollToShowItemInCenter(middle.transform);
+                yield return Frames(5);
+                yield return LanguageShot(language, "options");
+            }
+            IngameMenu.main.Close();
+            yield return Frames(3);
+        }
+
         private IEnumerator Performance()
         {
             Options.slotCount = 20;
@@ -2352,6 +2602,9 @@ namespace QuickSlotsPlus.SelfTest
         {
             // Below Zero: Nautilus (1.0.0.56 here) throws while it adds its module support to a spawned Snowfox.
             "Nautilus.MonoBehaviours.HoverbikeModulesSupport.LazyInitialize",
+            // Both games: on a language change Nautilus re-lays out the Choice rows of an options panel
+            // that has closed (they are destroyed), and throws once per row (Languages sets this off).
+            "Nautilus.Patchers.MainMenuPatcher.UpdateButtonPositions",
         };
 
         private static bool KnownNoise(string stackTrace) => KnownNoiseIn(stackTrace) != null;

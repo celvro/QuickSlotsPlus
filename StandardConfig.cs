@@ -1,7 +1,6 @@
 ﻿using Nautilus.Json;
 using Nautilus.Options.Attributes;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace QuickSlotsPlus
 {
@@ -21,33 +20,10 @@ namespace QuickSlotsPlus
     [Menu("QuickSlots+")]
     public class StandardConfig : ConfigFile
     {
-        [Slider(0, 20, DefaultValue = 10, Label = "SlotCount", TooltipLanguageId = "SlotCount_Tooltip"), OnChange(nameof(RedrawQuickSlots))]
-        public int slotCount = 10;
-
-        [Toggle(Label = "DisableBindToEmpty", TooltipLanguageId = "DisableBindToEmpty_Tooltip")]
-        public bool disableBindToEmpty = true;
-
-        [Toggle(Label = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
-        public bool showLabels = true;
-
-        [Toggle(Label = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
-        public bool showLabelsWhilePiloting = false;
-
-#if BELOWZERO
-        [ColorPicker(Label = "LabelColor", Advanced = true), OnChange(nameof(RedrawQuickSlots))]
-        public Color color = Color.white;
-#endif
-
-        [Slider(10, 80, Label = "LabelSize", DefaultValue = 20), OnChange(nameof(RedrawQuickSlots))]
-        public float labelSize = 20;
-
-        [Slider(-30, 30, Label = "LabelHorizontal", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
-        public float labelXpos = 0;
-
-        [Slider(-20, 100, Label = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
-        public float labelYpos = 0;
-
         /*
+         * The menu runs from the general options to the item wheel's, then the hotkey labels and
+         * (Below Zero) the slot hotkeys: Nautilus lists the rows in field order.
+         *
          * Item wheel mode. The choices are indexes into Core.QuickbarStyle, Core.HudPosition and
          * Core.OverlayPause; the game translates each option string itself (uGUI_Choice), so they are
          * language ids, listed in OptionKeys.
@@ -55,8 +31,21 @@ namespace QuickSlotsPlus
         [Choice(Label = "QuickbarStyle", TooltipLanguageId = "QuickbarStyle_Tooltip", Options = new[] { OptionKeys.StyleClassicKey, OptionKeys.StyleWheelKey }), OnChange(nameof(RedrawQuickSlots))]
         public int quickbarStyle = (int)Core.QuickbarStyle.Classic;
 
-        [Toggle(Label = "WheelShowLabels"), OnChange(nameof(RedrawQuickSlots))]
-        public bool wheelShowLabels = true;
+        [Slider(0, 20, DefaultValue = 10, Label = "SlotCount", TooltipLanguageId = "SlotCount_Tooltip"), OnChange(nameof(RedrawQuickSlots))]
+        public int slotCount = 10;
+
+        [Toggle(Label = "DisableBindToEmpty", TooltipLanguageId = "DisableBindToEmpty_Tooltip")]
+        public bool disableBindToEmpty = true;
+
+        // ---- Item wheel (Quickbar Style = Item Wheel)
+#if BELOWZERO
+        // Subnautica has these as key bindings in the game's own controls menu (QuickSlotsPlus.ItemWheel).
+        [Keybind(Label = "OptionQSPItemWheel")]
+        public KeyCode wheelKey = KeyCode.Mouse2;
+
+        [Keybind(Label = "OptionQSPItemOverlay")]
+        public KeyCode overlayKey = KeyCode.G;
+#endif
 
         [Choice(Label = "HudPosition", Options = new[] {
             OptionKeys.BottomRightKey, OptionKeys.BottomCenterKey, OptionKeys.BottomLeftKey, OptionKeys.TopLeftKey, OptionKeys.TopRightKey }),
@@ -84,14 +73,29 @@ namespace QuickSlotsPlus
         [Choice(Label = "OverlayPause", TooltipLanguageId = "OverlayPause_Tooltip", Options = new[] { OptionKeys.PauseSameAsPdaKey, OptionKeys.PauseAlwaysKey, OptionKeys.PauseNeverKey })]
         public int overlayPause = (int)Core.OverlayPause.SameAsPda;
 
-#if BELOWZERO
-        // Subnautica has these as key bindings in the game's own controls menu (QuickSlotsPlus.ItemWheel).
-        [Keybind(Label = "OptionQSPItemWheel")]
-        public KeyCode wheelKey = KeyCode.Mouse2;
+        [Toggle(Label = "WheelShowLabels"), OnChange(nameof(RedrawQuickSlots))]
+        public bool wheelShowLabels = true;
 
-        [Keybind(Label = "OptionQSPItemOverlay")]
-        public KeyCode overlayKey = KeyCode.G;
+        // ---- Hotkey labels
+        [Toggle(Label = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
+        public bool showLabels = true;
+
+        [Toggle(Label = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
+        public bool showLabelsWhilePiloting = false;
+
+#if BELOWZERO
+        [ColorPicker(Label = "LabelColor", Advanced = true), OnChange(nameof(RedrawQuickSlots))]
+        public Color color = Color.white;
 #endif
+
+        [Slider(10, 80, Label = "LabelSize", DefaultValue = 20), OnChange(nameof(RedrawQuickSlots))]
+        public float labelSize = 20;
+
+        [Slider(-30, 30, Label = "LabelHorizontal", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
+        public float labelXpos = 0;
+
+        [Slider(-20, 100, Label = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
+        public float labelYpos = 0;
 
         [Newtonsoft.Json.JsonIgnore]
         public Core.QuickbarStyle Style => (Core.QuickbarStyle)quickbarStyle;

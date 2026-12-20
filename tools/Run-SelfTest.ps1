@@ -126,4 +126,14 @@ if ($Tour) {
     }
     ([regex]::Matches($text, 'TOUR shot (.+?)\r?\n') | ForEach-Object { "shot " + $_.Groups[1].Value })
 }
+# The language test's screenshots (German, Japanese and English layouts), kept in the repo to share.
+$shots = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-shots'
+if (Test-Path $shots) {
+    $keep = Join-Path (Split-Path $tools) 'docs\languages'
+    New-Item -ItemType Directory -Force $keep | Out-Null
+    Get-ChildItem $shots -Filter *.png | ForEach-Object {
+        Move-Item $_.FullName (Join-Path $keep $_.Name) -Force
+        "shot docs\languages\$($_.Name)"
+    }
+}
 if ($ok) { exit 0 } else { exit 1 }

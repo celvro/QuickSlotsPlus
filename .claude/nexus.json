@@ -19,7 +19,8 @@
       "archiveExisting": true,
       "updateModVersion": true,
       "package": ".\\tools\\Package-Release.ps1 -Configuration Subnautica",
-      "zip": "release/Subnautica/QuickSlotsPlus-{version}.zip"
+      "zip": "release/Subnautica/QuickSlotsPlus-{version}.zip",
+      "descriptionFile": "nexus-description.bbcode"
     },
     "BelowZero": {
       "gameDomain": "subnauticabelowzero",
@@ -39,11 +40,10 @@
     "title": "Release {version}"
   },
   "notes": [
-    "The Nexus description is not kept in the repo: edit it in place on the page, following README.md.",
+    "The Subnautica Nexus description is nexus-description.bbcode, the shorter twin of README.md: change both together. Below Zero has no descriptionFile yet.",
     "release/README.md is the shorter store readme. It is gitignored and hand-maintained; never copy README.md over it.",
     "The build installs into the game folder as a side effect, and skips that while the game runs.",
     "CS0117 in LabelUtil.cs is a stale NuGet restore for the other game, not a missing API; see CLAUDE.md.",
-    "Before packaging, confirm with the user that the in-game part of TESTING.md (qsp_selftest and the checklist) was done for both games. The package step runs tools/Test-Release.ps1 and deletes a zip that fails it; fix the failures rather than passing -SkipChecks.",
-    "Next release: the Nexus description's allowItems.json section must send players to Options > Mods > Nautilus > Extra item info = 'Mod name and item ID' (TechType in item tooltips), not to the debug log; the pickup log line was removed."
+    "Before packaging, confirm with the user that the in-game part of TESTING.md (qsp_selftest and the checklist) was done for both games. The package step runs tools/Test-Release.ps1 and deletes a zip that fails it; fix the failures rather than passing -SkipChecks."
   ]
 }

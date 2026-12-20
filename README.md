@@ -1,80 +1,174 @@
-
 # QuickSlots+
 
-A C# mod for Subnautica to add more slots.
+A Subnautica and Subnautica: Below Zero mod that gives you up to 20 quick slots, with hotkeys,
+hotkey labels, slots reserved for chosen items and, new in the Wheel Update, an optional item wheel.
+
+![The item wheel](docs/screenshots/sn-item-wheel.jpg)
+
+## The Wheel Update
+
+The quickbar can now be an **item wheel**: one icon of the equipped item in a corner of the screen,
+a radial wheel to pick another, and an overlay of every slot to rearrange them.
+
+**It is off by default.** Nothing changes until you turn it on, and your slots, hotkeys and
+`allowItems.json` work the same in both styles.
+
+To turn it on: **Options > Mods > QuickSlots+ > Quickbar Style > Item Wheel**.
+
+| | Keyboard and mouse | Controller |
+|---|---|---|
+| Pick an item | Hold **middle mouse button**, point at an item, let go | Hold **Cycle next**, point with a stick, let go |
+| Previous / next item | Mouse wheel | Tap **Cycle previous** / **Cycle next** |
+| See and edit every slot | **G** | Hold **Cycle previous** |
+| Bind an item from the PDA | Hover it, press the middle mouse button, pick the slot | Hover it, hold **Cycle next**, pick the slot |
+
+The number keys and the hotkeys for slots 6-20 still equip their slots. In vehicles the game's own
+bar is used, as before. The defaults of the new options are in [Settings](#settings), and the
+details in [Item Wheel](#item-wheel).
 
 ## Features
 
-* Up to 20 slots with hotkeys
-* Optional Item Wheel style: one icon for the equipped item, a radial wheel to pick another, and an overlay of every slot
-* Disable adding new items to the quick slots
-* Custom hotkey labels
+* Up to 20 quick slots, each with its own hotkey
+* Optional item wheel, with keyboard, mouse and controller support
+* Stop new items being added to the quick slots, except the ones you reserve slots for
+* Hotkey labels on the slots, which you can replace with your own text or symbols
 * Translated into all 39 languages the game supports
 * Works with Nitrox
 
 > [!Warning]
-> Switched from SMLHelper to Nautilus, make sure to update.
+> Uninstall **MoreQuickSlots** if you have it. The two mods do the same job and break each other:
+> typically only slots 1-5 work. See [Mod compatibility](#mod-compatibility).
 
 ## Requirements
 
-* [BepInEx](https://www.nexusmods.com/subnautica/mods/1108)
-* [Nautilus](https://www.nexusmods.com/subnautica/mods/1262) (formerly SMLHelper) — **1.0.0-pre.46 or newer**. Earlier builds have no `CreateInput` API, so the extra slots cannot register and the mod fails to load with a `TypeInitializationException`.
+* [BepInEx](https://www.nexusmods.com/subnautica/mods/1108) (Tobey's BepInEx Pack)
+* [Nautilus](https://www.nexusmods.com/subnautica/mods/1262) **1.0.0-pre.46 or newer**. With an
+  older Nautilus the mod fails to load with a `TypeInitializationException`.
 
-> [!Note]
-> Vortex resolves Nautilus from Nexus normally. Thunderstore mod managers (r2modman, Gale,
-> Thunderstore Mod Manager) cannot, because Nautilus is not published on Thunderstore — if you
-> installed QuickSlots+ from Thunderstore, install Nautilus from the Nexus link above by hand.
+QuickSlots+ no longer uses SMLHelper or QModManager.
 
 ## Installation
 
-Automatic:
-Use the Vortex mod manager to install from [NexusMods](https://www.nexusmods.com/subnautica/mods/984?tab=files).
+**With Vortex:** click **Mod Manager Download** on the
+[Files tab](https://www.nexusmods.com/subnautica/mods/984?tab=files). Vortex installs BepInEx and
+Nautilus too if they are missing.
 
-Manual:
-1. Install BepInEx and the Nautilus plugin.
-2. Download zipfile from the [releases page](https://github.com/celvro/QuickSlotsPlus/releases) and extract.
-3. Copy the `BepInEx\` folder to your game directory. The path should end up like `Subnautica\BepInEx\plugins\QuickSlotsPlus`.
+**By hand:**
 
-## Build from source
+1. Install BepInEx and Nautilus, and start the game once so BepInEx creates its folders.
+2. Download the zip from the [Files tab](https://www.nexusmods.com/subnautica/mods/984?tab=files) or
+   the [GitHub releases](https://github.com/celvro/QuickSlotsPlus/releases).
+3. Copy the zip's `BepInEx` folder into your game folder, so that you end up with:
 
-1. Install Visual Studio or use msbuild. Game assemblies are pulled automatically via NuGet (`Subnautica.GameLibs` / `Subnautica.BelowZero.GameLibs`).
-1. Change the $(GameDir) property in the .csproj file if needed, it defaults to Steam directory on C: drive.
-1. In VS select Build -> Build Solution (or `msbuild QuickSlotsPlus.csproj /p:Configuration=Subnautica` / `BelowZero`), it will copy the files into your BepInEx folder. The copy into the game folder is skipped while the game is running, because it keeps the DLL locked; close the game and build again.
-1. Launch Subnautica.
+   ```
+   Subnautica\BepInEx\plugins\QuickSlotsPlus\QuickSlotsPlus.dll
+   Subnautica\BepInEx\plugins\QuickSlotsPlus\Localization\English.json (and 38 more)
+   ```
 
-Before a release, run `.\tools\Test-Release.ps1 -Build` and the in-game checklist in [TESTING.md](TESTING.md).
-The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
+   For Below Zero the folder is `SubnauticaZero\BepInEx\plugins\QuickSlotsPlus_BZ\`.
 
-## Controller Support
+**Check it worked:** QuickSlots+ is listed in Options > Mods. If it isn't, see the [FAQ](#faq).
 
-Now supports Controller icons on hotbar!
+> [!Note]
+> Thunderstore mod managers (r2modman, Gale, Thunderstore Mod Manager) can't install Nautilus,
+> because it isn't published there. If you installed QuickSlots+ from Thunderstore, install
+> Nautilus by hand from the link above.
+
+**Updating:** replace the folder. Your settings are kept in `BepInEx\config\QuickSlotsPlus\`,
+and `allowItems.json` and `customLabels.json` are kept as long as you don't delete them.
+
+## Settings
+
+All in **Options > Mods > QuickSlots+**, in this order. Most take effect at once.
+
+| Setting | Default | |
+|---|---|---|
+| Quickbar Style | Classic Bar | Classic Bar or Item Wheel |
+| Slot Count | 10 | 0 to 20. Restart the game after going below 5 |
+| Do Not Add New Items to Empty Slots | On | Picked-up items stay off the bar, unless `allowItems.json` reserves a slot for them |
+| **Item wheel** | | Used with Quickbar Style = Item Wheel |
+| Item Wheel (hold), Quick Slot Overlay | Middle mouse button, G | Below Zero only: in Subnautica these are in Options > Mod Input |
+| Equipped Item Position | Bottom Right | Also Bottom Center, Bottom Left, Top Left, Top Right |
+| Equipped Item Size | 88 | |
+| Popup Item Size | 52 | Size of the items that slide past when you step with previous / next |
+| Popup Time (seconds) | 2.0 | |
+| Wheel Selection | Quick Select on Release | Or Confirm with a Button: the wheel stays open until you press Select |
+| Wheel Background | Blur | Or Dark |
+| Stick Dead Zone | 40% | Raise it if the selection jumps when you let go of the stick |
+| Pause Game in Quick Slot Overlay | Same as PDA | Or Always, Never |
+| Show HotKey labels in the Item Wheel | On | |
+| **Hotkey labels** | | Labels on the classic bar's slots |
+| Show HotKey labels | On | |
+| Show labels while piloting Vehicles | Off | Takes effect when you leave the vehicle |
+| Label Color | White | Below Zero only |
+| Label Size, Horizontal Position, Vertical Position | 20, 0, 0 | |
+| **Slot 6 - Slot 20** | 6, 7, 8, 9, 0, -, = | Below Zero only. Subnautica has them in Options > Mod Input |
 
 ## Item Wheel
 
-Set **Quickbar Style** to **Item Wheel** in Options > Mods > QuickSlots+ to swap the bar for a
-single icon of the equipped item. Classic Bar stays the default.
+![The overlay of every slot](docs/screenshots/sn-overlay.jpg)
 
-![The item wheel](docs/item-wheel/sn-wheel-and-pda-assign.jpg)
+* **The equipped item** sits in a corner of the screen, with its hotkey and its battery or
+  durability bar. With nothing equipped, previous or next brings back the last item, or else the
+  first filled slot.
+* **The wheel** lists the filled slots only. Point at one and let go to equip it. Pointing at the
+  middle and letting go changes nothing.
+* **The overlay** shows every slot, empty ones included. Pick a filled slot to equip it, or an
+  empty one to fill it from your inventory's tools. Its Clear button empties the slot you point at.
+  It never opens together with the PDA, and it pauses the game when the PDA does.
+* **Previous / next** slide the neighbouring items in briefly, at the size and for the time set
+  in the options. Holding the key down steps without the popup.
+* **Bottom Center** moves the game's own tool prompt (for example "Use Scanner") up under the
+  compass, so the two don't overlap.
+* **While the PDA is open** the wheel only shows to bind the item you hovered; the PDA's own
+  assign wheel works as before.
+* Rebind the keys in Options > Mod Input (Subnautica) or in Options > Mods > QuickSlots+
+  (Below Zero). On a controller the wheel and overlay use **Cycle next** and **Cycle previous**,
+  held, so they need no buttons of their own.
 
-| | Keyboard and mouse | Controller |
-|---|---|---|
-| Pick an item | Hold **Item Wheel** (middle mouse button), point at an item, let go | Hold **Cycle next**, point with a stick, let go |
-| Previous / next item | Mouse wheel (shows a short popup of the items around it) | Tap **Cycle previous** / **Cycle next** |
-| See and edit every slot | **Quick Slot Overlay** (G) | Hold **Cycle previous** |
-| Bind an item from the PDA | Hover it and press **Item Wheel**, then pick the slot | Hover it, hold **Cycle next**, pick the slot |
+## Reserve Item Slots
 
-* The number keys and hotkeys 6-20 still select their slots.
-* With nothing equipped, previous or next brings back the last item, or the first filled slot.
-* The overlay shows every slot, empty ones too. Pick a slot to equip it, or to fill it with an item
-  from a box of your inventory's tools. It never opens together with the PDA, and pauses the game
-  like the PDA does (see **Pause Game in Quick Slot Overlay**).
-* **Wheel Selection**: equip on letting go (default), or keep the wheel open until you press Select.
-* **Equipped Item Position**, **Equipped Item Size**, **Popup Item Size** and **Popup Time** place
-  the icon and its popup. Bottom Center moves the game's tool prompt up under the compass.
-* **Wheel Background** (blur or dark), **Stick Dead Zone** and **Show HotKey labels in the Item Wheel**.
-* In vehicles the game's own bar is used as before. While the PDA is open the wheel is never shown
-  over it, apart from the PDA's assign wheel.
-* Rebind the two keys in Options > Controls (Subnautica) or in the mod's options (Below Zero).
+With **Do Not Add New Items to Empty Slots** on, you can still let chosen items go straight to the
+bar. Create `BepInEx\plugins\QuickSlotsPlus\allowItems.json` (`QuickSlotsPlus_BZ` on Below Zero)
+with each item's TechType and the slot to put it in, or `-1` for the first empty slot that isn't
+reserved for something else.
+
+For example, slot 5 for the knife and the first empty slot for flares:
+
+```json
+{
+    "Knife": 5,
+    "Flare": -1
+}
+```
+
+To find an item's TechType, go to Options > Mods > Nautilus and set **Extra item info** to
+**Mod name and item ID**. Every item's tooltip then shows its TechType, modded items included.
+`//` and `/* */` comments are allowed. If the file has a mistake, the game shows an error the
+first time it reads it; [jsonlint.com](https://jsonlint.com/) shows where.
+
+## Custom Labels
+
+Replace a hotkey's label with your own text or symbol, for example to show `1` instead of the key
+icon, or a word in your language. Create `BepInEx\plugins\QuickSlotsPlus\customLabels.json`:
+
+```json
+{
+    "<Keyboard>/1": "壱",
+    "<Keyboard>/rightArrow": "→",
+    "<Mouse>/forwardButton": "M5"
+}
+```
+
+![Custom labels](docs/screenshots/sn-custom-labels.jpg)
+
+* **Subnautica** names keys by their input path: `<Keyboard>/1`, `<Keyboard>/f1`,
+  `<Keyboard>/leftArrow`, `<Mouse>/middleButton`, `<Gamepad>/dpad/up`.
+* **Below Zero** names them like Unity's KeyCodes: `Alpha1`, `F1`, `LeftArrow`, `Mouse2`.
+* The labels use the game's own font, which has Latin, Cyrillic, Greek, Chinese, Japanese, Korean
+  and many symbols; a character it doesn't have shows as a box.
+* Some keys already have short built-in labels ([the list](Core/LabelText.cs)); your file
+  overrides them.
 
 ## Nitrox
 
@@ -88,58 +182,119 @@ but can't be changed in the options menu.
 
 > [!Warning]
 > Nitrox saves your quick slot bindings per world at whatever length your client used, and
-> restores them without checking the slot count in effect. Lowering **Slot count**, or joining a
+> restores them without checking the slot count in effect. Lowering **Slot Count**, or joining a
 > world with the mod removed, after playing with more slots can raise an `IndexOutOfRangeException`
-> while the world loads. Keep the slot count consistent for a given Nitrox save.
+> while the world loads. Keep the slot count the same for a given Nitrox save.
 
-### Reserve Item Slots
+## Mod compatibility
 
-You can add a file named `BepInEx\plugins\QuickSlotsPlus\allowItems.json` (`QuickSlotsPlus_BZ` on Below Zero) to allow/reserve items to auto equip to specific slots.
-The first value is the TechType, and the second is the slot number to reserve. Use -1 to equip to the first empty non-reserved slot.
+Most reports of "QuickSlots+ doesn't work" turn out to be another mod. These are the ones players
+and I have run into. If yours isn't listed, try without your other mods first, then
+[report it](#reporting-a-bug).
 
-For example to reserve slot 5 for Knife and choose the first empty slot for Flares:
-```json
-{
-    "Knife": 5,
-    "Flare": -1
-}
-```
-To find an item's TechType, go to Options > Mods > Nautilus and set **Extra item info** to **Mod name and item ID**. Every item's tooltip then shows its TechType, modded items included.
+**Don't use together:**
 
-### Add custom labels
+| Mod | What happens |
+|---|---|
+| MoreQuickSlots | Does the same job. Only slots 1-5 work, or items blink and re-equip over and over. Remove it, and check that no copy is left in `BepInEx\plugins` |
+| Seaglide Upgrades, SeaglideEnhanced | Tools get stuck in your hand and can't be changed, with or without QuickSlots+. Reported broken on their own pages |
+| Slot Extender (old, and reported in the newer one) | The extra vehicle slots disappear after a while |
+| Decorations Mod (legacy) | Ignores **Do Not Add New Items to Empty Slots**, and puts placeable items in the slots |
 
-1. Set hotkey in game, look at name.
-2. Create a file named `BepInEx\plugins\QuickSlotsPlus\customLabels.json`. Limited support for unicode.
-```json
-{
-    "LeftArrow": "⬅️",
-    "RightArrow": "Right"
-}
-```
-3. I've already added some [default custom labels](https://github.com/celvro/QuickSlotsPlus/blob/fe41a7685674630b3e1b4fba457562b3d6f3bd66/Utility/LabelUtil.cs#L112). 
-You can override them with the KeyCode name.
+**Reported working:** Subnautica Map, More Chip Slots (latest version), Mades Inventory Stacking,
+AdvancedInventory, Ramune's Customized Storage, VanillaExpanded, Cyclops Docking Mod (newer
+version), Nitrox, SubmersedVR (see the [FAQ](#faq)).
+
+## FAQ
+
+**Only slots 1-5 work.**
+Almost always MoreQuickSlots, or a copy of it left in `BepInEx\plugins`. If you never had it,
+close the game, delete `BepInEx\cache`, and start again. Empty slots don't light up when you
+press their key, so test with an item in the slot.
+
+**I don't see any extra slots.**
+Check that QuickSlots+ is in Options > Mods; if not, it didn't load: check the
+[installation](#installation) and that Nautilus is 1.0.0-pre.46 or newer. If it is there, check
+**Slot Count** and that **Quickbar Style** is Classic Bar. In vehicles the extra slots show only
+when the vehicle has the modules for them.
+
+**Where do I change the hotkeys?**
+Subnautica: Options > Mod Input. Below Zero: Options > Mods > QuickSlots+. Since 3.0, Subnautica
+keeps them in the Mod Input tab, so keys set before 3.0 have to be set again.
+
+**How do I clear a hotkey?**
+In the binding row, right-click the key (Subnautica), or bind it to a key you don't use.
+
+**Can I have fewer than 5 slots?**
+Yes, down to 0. Restart the game after lowering it below 5.
+
+**Picked-up items no longer go to the quick slots.**
+That's **Do Not Add New Items to Empty Slots**, on by default. Turn it off, or reserve slots for
+the items you want in `allowItems.json`.
+
+**I can't put out the fire in the lifepod at the start.**
+Fixed long ago. Update to the latest version.
+
+**Does it work in VR (SubmersedVR)?**
+Yes. Keep to 10 slots or fewer: with more, the PDA's close button covers some of them while you
+assign items. The PDA's assign wheel shows the labels mirrored, so turn the labels off there if
+they bother you.
+
+**Does it change my save?**
+No. Your quick slot bindings are saved by the game, as always. You can remove the mod at any time;
+items in slots 6-20 just go back to the inventory.
+
+**Thunderstore / Vortex installed it in the wrong place.**
+The DLL must end up in `BepInEx\plugins\QuickSlotsPlus\`, not in a `QMods` folder. See
+[installation](#installation).
+
+## Reporting a bug
+
+Please include a log, or I can rarely tell what went wrong:
+
+1. In Options > Mods > Nautilus, turn on **Enable debug logs**, and restart the game.
+2. Make the bug happen, then quit.
+3. Upload `<game folder>\BepInEx\LogOutput.log` to [pastebin.com](https://pastebin.com) or
+   [gist.github.com](https://gist.github.com), and post the link on the
+   [Bugs tab](https://www.nexusmods.com/subnautica/mods/984?tab=bugs) or in the
+   [modding Discord](https://discord.gg/UpWuWwq), which is the fastest way to get help.
 
 ## Known issues
 
-* Can't use CTRL or ALT modifiers for hotkeys
-* Sometimes while testing Nitrox my equipped tool icon disappeared
+* Hotkeys can't use Ctrl or Alt as modifiers.
+* With Nitrox, the equipped tool's icon has disappeared once or twice in testing. Let me know if you
+  can make it happen.
 
 ## Translations
 
-The options menu is translated into every language the game ships with. The files live in `Localization\`
+The options are translated into every language the game ships with. The files live in `Localization\`
 next to the DLL, one JSON file per language, named exactly like the game's own language files
-(`German.json`, `Spanish (Latin America).json`, ...). Slot names follow each language's own wording for
-the vanilla slots, so slots 6-20 read like slots 1-5 in the key bindings menu.
+(`German.json`, `Spanish (Latin America).json`, ...). They use the game's own words for quick slots
+and its buttons, so slots 6-20 read like slots 1-5 in the key bindings menu.
 
 To fix or improve a translation, edit the matching file and keep every key; a language that is missing
 a key falls back to English. Option labels switch as soon as you change the language in the options
 menu. Tooltips switch the next time the options panel is opened.
 
+![German and Japanese options](docs/languages/sn-german-options.jpg)
+
+## Build from source
+
+1. Install Visual Studio or use msbuild. Game assemblies are pulled automatically via NuGet (`Subnautica.GameLibs` / `Subnautica.BelowZero.GameLibs`).
+1. Change the $(GameDir) property in the .csproj file if needed, it defaults to Steam directory on C: drive.
+1. In VS select Build -> Build Solution (or `msbuild QuickSlotsPlus.csproj /p:Configuration=Subnautica` / `BelowZero`), it will copy the files into your BepInEx folder. The copy into the game folder is skipped while the game is running, because it keeps the DLL locked; close the game and build again.
+1. Launch Subnautica.
+
+Before a release, run `.\tools\Test-Release.ps1 -Build` and the in-game checklist in [TESTING.md](TESTING.md).
+The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
+
 ## Changes
 
 ### Unreleased
 
-* New optional **Item Wheel** quickbar style, with keyboard, mouse and controller support (see [Item Wheel](#item-wheel))
+* **The Wheel Update:** a new, optional **Item Wheel** quickbar style, with keyboard, mouse and controller support. Off by default (see [The Wheel Update](#the-wheel-update))
+* The options are grouped: Quickbar Style first, then the item wheel's options, then the hotkey labels
+* README: install steps, settings and their defaults, a FAQ and a list of mods known to conflict
 * Below Zero: redrawing the quickbar (changing the slot count or labels, or rebinding a key) during a teleport with the Seatruck teleportation tool or while dying no longer turns the quick slot hotkeys back on mid-sequence
 * Fixed picking up items and drawing labels breaking when `allowItems.json` or `customLabels.json` was empty or entirely commented out
 * A malformed `allowItems.json` now shows its error once instead of on every pickup, and deleting the file while playing clears its reservations

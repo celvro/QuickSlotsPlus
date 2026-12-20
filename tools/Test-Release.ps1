@@ -200,6 +200,12 @@ foreach ($match in [regex]::Matches($allCode, '\b(Label|TooltipLanguageId|LabelL
 foreach ($match in [regex]::Matches($allCode, 'Key\s*=\s*"(\w+)"')) { [void]$usedKeys.Add($match.Groups[1].Value) }
 # Subnautica's extra slots are GameInput.Button entries named Slot6..Slot20; the key bindings menu shows "Option" + name.
 foreach ($match in [regex]::Matches($allCode, 'AddEntry<GameInput\.Button>\("(\w+)"\)')) { [void]$usedKeys.Add('Option' + $match.Groups[1].Value) }
+# Keys read through Translations.Get are the mod's own; WheelInput.Word borrows the game's own
+# words ("Select", "Close"), which then have to be in every language file of the game itself.
+foreach ($match in [regex]::Matches($allCode, 'Translations\.Get\(\s*"(\w+)"')) { [void]$usedKeys.Add($match.Groups[1].Value) }
+$gameKeys = New-Object System.Collections.Generic.HashSet[string]
+foreach ($match in [regex]::Matches($allCode, '\bWord\(\s*"(\w+)"')) { [void]$gameKeys.Add($match.Groups[1].Value) }
+foreach ($slot in 1..5) { [void]$gameKeys.Add("OptionSlot$slot") } # the picker's "Slot N" title for slots 1-5
 
 $englishByGame = @{}
 foreach ($config in @('Subnautica', 'BelowZero')) {
@@ -268,6 +274,19 @@ foreach ($config in @('Subnautica', 'BelowZero')) {
         $tooltip = $table['DisableBindToEmpty_Tooltip']
         $expectedPath = "plugins/$($PluginFolder[$config])/allowItems.json"
         if ($tooltip -and $tooltip -notlike "*$expectedPath*") { Add-Failure "$config $language.json DisableBindToEmpty_Tooltip does not name $expectedPath" }
+    }
+    if (Test-Path $gameLanguageFolder) {
+        $missingGame = 0
+        foreach ($gameFile in Get-ChildItem $gameLanguageFolder -Filter *.json) {
+            $gameText = Read-Utf8 $gameFile.FullName
+            foreach ($key in $gameKeys) {
+                if ($gameText -notmatch ('"' + [regex]::Escape($key) + '"\s*:\s*"[^"]')) {
+                    Add-Failure "$config the game's $($gameFile.BaseName).json has no ""$key"", which the item wheel borrows"
+                    $missingGame++
+                }
+            }
+        }
+        if ($missingGame -eq 0) { Write-Pass "$config the game's own words the wheel uses ($($gameKeys -join ', ')) are in every game language" }
     }
     Write-Pass "$config $($files.Count) language files checked"
 }

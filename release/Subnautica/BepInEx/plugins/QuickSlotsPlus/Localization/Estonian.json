@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "Tume",
 	"WheelBackdropBlur": "Hägune",
 	"WheelDeadZone": "Pulga surnud tsoon",
-	"WheelDeadZone_Tooltip": "Kui kaugele tuleb mängupuldi pulka lükata, enne kui see osutab rattal või ülekattel olevale esemele. Suurenda seda, kui valik pulga lahtilaskmisel hüppab.",
+	"WheelDeadZone_Tooltip": "Kui kaugele tuleb mängupuldi pulka lükata, enne kui see osutab rattal või kiirpesade ülevaates olevale esemele. Suurenda seda, kui valik pulga lahtilaskmisel hüppab.",
 	"OverlayPause": "Peata mäng kiirpesade ülevaates",
 	"OverlayPause_Tooltip": "„Nagu PDA“ järgib mängu enda \"PDA pause\" seadet.",
 	"OverlayPauseSameAsPda": "Nagu PDA",

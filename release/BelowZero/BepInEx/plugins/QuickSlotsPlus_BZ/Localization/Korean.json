@@ -32,7 +32,7 @@
 	"WheelBackdropDark": "어둡게",
 	"WheelBackdropBlur": "흐리게",
 	"WheelDeadZone": "스틱 데드존",
-	"WheelDeadZone_Tooltip": "컨트롤러 스틱을 얼마나 밀어야 휠이나 오버레이의 아이템을 가리키는지 정합니다. 스틱을 놓을 때 선택이 튄다면 값을 높이세요.",
+	"WheelDeadZone_Tooltip": "컨트롤러 스틱을 얼마나 밀어야 휠이나 퀵 슬롯 전체 보기의 아이템을 가리키는지 정합니다. 스틱을 놓을 때 선택이 튄다면 값을 높이세요.",
 	"OverlayPause": "퀵 슬롯 전체 보기 중 일시정지",
 	"OverlayPause_Tooltip": "'PDA와 동일'은 게임의 PDA 일시정지 설정을 따릅니다.",
 	"OverlayPauseSameAsPda": "PDA와 동일",

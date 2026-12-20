@@ -110,8 +110,8 @@ namespace QuickSlotsPlus.Tests
             const float length = 200f;
             Assert.Equal(1f, ConeGlow.Light(0f, length), 3);
             Assert.True(ConeGlow.Light(20f, length) > ConeGlow.Light(60f, length));
-            // Gone by half the cone: it never fills it end to end.
-            Assert.True(ConeGlow.Falloff <= 0.5f);
+            // Gone a little past half the cone: it never fills it end to end.
+            Assert.InRange(ConeGlow.Falloff, 0.5f, 0.6f);
             Assert.Equal(0f, ConeGlow.Light(length * ConeGlow.Falloff, length), 4);
             Assert.Equal(0f, ConeGlow.Light(length, length), 4);
         }

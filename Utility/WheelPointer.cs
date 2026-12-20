@@ -9,17 +9,19 @@ namespace QuickSlotsPlus.Utility
      * (WheelCone, ConeGlow), from the dead zone's edge to the backdrop's, lit from the spot in it
      * nearest the pointer; and two faint lines at the edges of the hovered item's sector that set it
      * apart from the others. With nothing hovered, the pointer in the middle, the same glow shows in
-     * a disc the dead zone's size instead, from where the pointer is in it.
+     * a disc the dead zone's size instead, from where the pointer is in it. A faint circle like the
+     * sector lines marks the dead zone's edge, so it shows before the pointer crosses it.
      */
     internal sealed class WheelPointer
     {
-        private static readonly Color GlowColour = new(0.3f, 0.78f, 1f, 1f);
+        private static readonly Color GlowColour = new(0.3f, 0.78f, 1f, 0.8f);
         private static readonly Color LineColour = new(0.75f, 0.97f, 1f, 0.22f);
         private const float LineThickness = 2f;
 
         private readonly RectTransform root;
         private readonly WheelCone cone;
         private readonly WheelCone centre;
+        private readonly WheelCircleLine divider;
         private readonly RectTransform[] edges = new RectTransform[2];
 
         public WheelPointer(Transform parent)
@@ -32,6 +34,12 @@ namespace QuickSlotsPlus.Utility
 
             cone = NewGlow("Glow", root);
             centre = NewGlow("CentreGlow", root);
+            var dividerObject = new GameObject("CentreLine", typeof(RectTransform));
+            dividerObject.layer = go.layer;
+            divider = dividerObject.AddComponent<WheelCircleLine>();
+            divider.raycastTarget = false;
+            divider.color = LineColour;
+            RectTransformExtensions.SetParams(divider.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
 
             for (int i = 0; i < edges.Length; i++)
             {
@@ -46,6 +54,8 @@ namespace QuickSlotsPlus.Utility
         public bool Visible => root.gameObject.activeSelf;
         public WheelCone Cone => cone;
         public WheelCone CentreGlow => centre;
+        /// <summary>The faint circle at the dead zone's edge.</summary>
+        public WheelCircleLine CentreLine => divider;
         public bool ConeShown => Visible && cone.gameObject.activeSelf;
         public bool CentreShown => Visible && centre.gameObject.activeSelf;
 
@@ -88,6 +98,7 @@ namespace QuickSlotsPlus.Utility
             SetShown(cone, true);
             SetShown(centre, false);
             float line = WheelGeometry.AngleOf(hovered, count), halfWidth = ConeGlow.HalfWidth(count);
+            divider.Set(RingLayout.DeadZone(radius), LineThickness);
             cone.SetCone(line, halfWidth, RingLayout.DeadZone(radius), ConeGlow.OuterEnd(backdropRadius),
                 ConeGlow.EmitterAngle(angle, line, halfWidth), ConeGlow.Reach(distance, radius, backdropRadius));
 
@@ -98,8 +109,8 @@ namespace QuickSlotsPlus.Utility
             PlaceEdge(edges[1], b, radius, iconSize);
         }
 
-        /// <summary>Nothing hovered: the glow in the centre disc, deadZone px across, from pointer.</summary>
-        public void ShowCentre(Vector2 pointer, float deadZone)
+        /// <summary>Nothing hovered: the glow in the centre disc of radius deadZone, from pointer, as big as the cone's to backdropRadius.</summary>
+        public void ShowCentre(Vector2 pointer, float deadZone, float backdropRadius)
         {
             SetShown(root, true);
             SetShown(cone, false);
@@ -107,8 +118,9 @@ namespace QuickSlotsPlus.Utility
             EdgeAngles = (float.NaN, float.NaN);
             PlaceEdge(edges[0], float.NaN, 0f, 0f);
             PlaceEdge(edges[1], float.NaN, 0f, 0f);
+            divider.Set(deadZone, LineThickness);
             var (x, y) = ConeGlow.CentreEmitter(pointer.x, pointer.y, deadZone);
-            centre.SetDisc(deadZone, new Vector2(x, y));
+            centre.SetDisc(deadZone, new Vector2(x, y), ConeGlow.OuterEnd(backdropRadius) - deadZone);
         }
 
         private static void PlaceEdge(RectTransform edge, float angle, float radius, float iconSize)

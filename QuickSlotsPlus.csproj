@@ -72,6 +72,7 @@
     <Compile Include="Utility\ItemWheel.cs" />
     <Compile Include="Utility\QuickSlotOverlay.cs" />
     <Compile Include="Utility\WheelIcon.cs" />
+    <Compile Include="Utility\WheelCircleLine.cs" />
     <Compile Include="Utility\WheelCone.cs" />
     <Compile Include="Utility\WheelPointer.cs" />
     <Compile Include="Utility\WheelRing.cs" />

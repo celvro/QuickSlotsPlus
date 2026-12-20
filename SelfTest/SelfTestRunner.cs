@@ -443,7 +443,7 @@ namespace QuickSlotsPlus.SelfTest
                 float endOutside = k < 2 ? cone.AlphaAt(angle, cone.Inner - px) : cone.AlphaAt(angle, cone.Outer + px);
                 float sideOutside = cone.AlphaAt(SideAngle(distance, sign, 2f * px), distance);
                 string values = string.Join("/", alphas.Select(a => a.ToString("0.00", CultureInfo.InvariantCulture)));
-                bool brightest = alphas[k] > 0.5f && alphas.Where((a, i) => i != k).All(a => a < alphas[k] - 0.05f);
+                bool brightest = alphas[k] > 0.5f * cone.color.a && alphas.Where((a, i) => i != k).All(a => a < alphas[k] - 0.05f);
                 Check(ring.Hovered == hovered && brightest,
                     $"{where}: pointing at the cone's {name} corner lights it most (corners {values})");
                 Check(endOutside == 0f && sideOutside == 0f,
@@ -467,11 +467,16 @@ namespace QuickSlotsPlus.SelfTest
             float near = disc.AlphaAt(towards, deadZone * 0.6f), far = disc.AlphaAt(towards + 180f, deadZone * 0.6f);
             Check(ring.Hovered < 0 && !ring.PointerView.ConeShown && ring.PointerView.CentreShown && Mathf.Abs(disc.Outer - deadZone) < 0.5f,
                 $"{where}: inside the dead zone nothing is hovered, and the glow moves into a centre circle of radius {disc.Outer:0} px instead of a cone");
-            Check(near > 0.5f && near > far + 0.3f, $"{where}: the centre circle is lit where the pointer is in it ({near:0.00} there, {far:0.00} opposite)");
+            WheelCircleLine line = ring.PointerView.CentreLine;
+            Check(line.gameObject.activeInHierarchy && Mathf.Abs(line.Radius - deadZone) < 0.5f && line.color.a < 0.5f,
+                $"{where}: a faint circle marks the centre circle's edge ({line.Radius:0} px, alpha {line.color.a:0.00})");
+            WheelCone cone = ring.PointerView.Cone;
+            Check(near > 0.5f * disc.color.a && near > far + 0.1f && Mathf.Abs(disc.LightLength - (cone.Outer - cone.Inner)) < 0.5f,
+                $"{where}: the centre circle is lit where the pointer is in it ({near:0.00} there, {far:0.00} opposite), by a light as big as the cone's");
             ring.SetPointer(Vector2.zero);
             yield return null;
             float middle = disc.AlphaAt(90f, 0f), outside = disc.AlphaAt(towards, deadZone + px);
-            Check(middle > 0.9f && disc.EmitterDistance < 0.5f && disc.AlphaAt(towards, deadZone - px) < middle && outside == 0f,
+            Check(middle > 0.9f * disc.color.a && disc.EmitterDistance < 0.5f && disc.AlphaAt(towards, deadZone - px) < middle && outside == 0f,
                 $"{where}: centred, it is lit in the very middle ({middle:0.00}), dimmer towards its edge and dark {px} px past it");
         }
 
@@ -561,7 +566,9 @@ namespace QuickSlotsPlus.SelfTest
             Check(Wheel.HoveredSlot == Wheel.WheelSlots[1] && Mathf.Abs(Mathf.DeltaAngle(glow.Centre, itemDegrees)) < 0.5f
                 && Mathf.Approximately(glow.HalfWidth, Core.ConeGlow.HalfWidth(count)),
                 $"pointing off to one side of item 2, the glow fills its cone ({glow.Centre:0} +-{glow.HalfWidth:0} degrees, item at {itemDegrees:0})");
-            Check(!float.IsNaN(quickRing.PointerView.EdgeAngles.first), "faint lines mark the hovered item's sector");
+            Check(!float.IsNaN(quickRing.PointerView.EdgeAngles.first) && quickRing.PointerView.CentreLine.gameObject.activeInHierarchy
+                && Mathf.Abs(quickRing.PointerView.CentreLine.Radius - quickRing.DeadZoneRadius) < 0.5f,
+                "faint lines mark the hovered item's sector, and a faint circle the dead zone's edge");
             CheckRingCentred(quickRing.Icons[1], "quick select");
             WheelCone.Rippling = false; // the glow's shape first, then the ripple through it
 

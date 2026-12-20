@@ -431,7 +431,7 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                pointerView.ShowCentre(Pointer, DeadZoneRadius);
+                pointerView.ShowCentre(Pointer, DeadZoneRadius, backdropRadius);
             }
         }
 

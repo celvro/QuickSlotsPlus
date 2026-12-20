@@ -67,8 +67,8 @@ namespace QuickSlotsPlus.Core
         public const float MaxHalfWidth = 40f;
         /// <summary>The cone stops this far short of the backdrop's edge.</summary>
         public const float EdgeGap = 6f;
-        /// <summary>How far the light reaches, as a share of the cone's length (or of the centre disc's radius): there it is gone.</summary>
-        public const float Falloff = 0.5f;
+        /// <summary>How far the light reaches, as a share of the cone's length: there it is gone. The centre disc's light reaches as far.</summary>
+        public const float Falloff = 0.55f;
         /// <summary>The cone's sides and ends fade over this many px, the same however wide it is there.</summary>
         public const float SoftEdge = 5f;
 

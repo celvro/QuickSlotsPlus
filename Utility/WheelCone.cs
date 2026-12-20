@@ -32,6 +32,8 @@ namespace QuickSlotsPlus.Utility
         /// <summary>Where the light comes from, from the middle.</summary>
         public Vector2 Emitter { get; private set; }
         public float EmitterDistance => Emitter.magnitude;
+        /// <summary>The length the light's reach is measured against: the cone's own, and the cone's for the disc too, so both glows are the same size.</summary>
+        public float LightLength { get; private set; }
         /// <summary>The ripple's clock (unscaled seconds), so it keeps moving while the game is paused.</summary>
         public float RippleTime { get; private set; }
         /// <summary>Whether the ripple moves; the self-test stops it to check the glow's shape.</summary>
@@ -52,19 +54,19 @@ namespace QuickSlotsPlus.Utility
         /// <summary>A cone round centre (degrees), from inner to outer px out, lit from emitterAngle and emitterDistance.</summary>
         public void SetCone(float centre, float halfWidth, float inner, float outer, float emitterAngle, float emitterDistance)
         {
-            Set(false, centre, halfWidth, inner, outer, Point(emitterAngle, emitterDistance));
+            Set(false, centre, halfWidth, inner, outer, Point(emitterAngle, emitterDistance), outer - inner);
         }
 
-        /// <summary>The disc of radius round the middle, lit from emitter.</summary>
-        public void SetDisc(float radius, Vector2 emitter)
+        /// <summary>The disc of radius round the middle, lit from emitter with a light as big as a cone lightLength long.</summary>
+        public void SetDisc(float radius, Vector2 emitter, float lightLength)
         {
-            Set(true, 90f, 180f, 0f, radius, emitter);
+            Set(true, 90f, 180f, 0f, radius, emitter, lightLength);
         }
 
-        private void Set(bool disc, float centre, float halfWidth, float inner, float outer, Vector2 emitter)
+        private void Set(bool disc, float centre, float halfWidth, float inner, float outer, Vector2 emitter, float lightLength)
         {
             outer = Mathf.Max(inner, outer);
-            if (disc == Disc && centre == Centre && halfWidth == HalfWidth && inner == Inner && outer == Outer && emitter == Emitter)
+            if (disc == Disc && centre == Centre && halfWidth == HalfWidth && inner == Inner && outer == Outer && emitter == Emitter && lightLength == LightLength)
             {
                 return;
             }
@@ -74,6 +76,7 @@ namespace QuickSlotsPlus.Utility
             Inner = inner;
             Outer = outer;
             Emitter = emitter;
+            LightLength = lightLength;
             SetVerticesDirty();
         }
 
@@ -94,7 +97,7 @@ namespace QuickSlotsPlus.Utility
             float fromSide = Disc ? float.MaxValue : ConeGlow.FromSide(off, HalfWidth, distance);
             float fromEnd = Disc ? Outer - distance : Mathf.Min(distance - Inner, Outer - distance);
             Vector2 point = Point(Centre + off, distance);
-            float alpha = ConeGlow.Alpha(fromSide, fromEnd, Vector2.Distance(point, Emitter), length);
+            float alpha = ConeGlow.Alpha(fromSide, fromEnd, Vector2.Distance(point, Emitter), LightLength);
             return Rippling && alpha > 0f ? alpha * GlowRipple.At(point.x, point.y, RippleTime) : alpha;
         }
 
@@ -132,7 +135,7 @@ namespace QuickSlotsPlus.Utility
                 {
                     Vector2 point = lineDirection[a] * distance;
                     float fromSide = Disc ? float.MaxValue : ConeGlow.FromSide(lineOff[a], HalfWidth, distance);
-                    float alpha = ConeGlow.Alpha(fromSide, fromEnd, Vector2.Distance(point, Emitter), length);
+                    float alpha = ConeGlow.Alpha(fromSide, fromEnd, Vector2.Distance(point, Emitter), LightLength);
                     if (Rippling && alpha > 0f)
                     {
                         alpha *= GlowRipple.At(distance, RippleTime, lineFirst[a], lineSecond[a]);

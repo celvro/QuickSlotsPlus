@@ -53,12 +53,17 @@ save further down the list, before the last X.
    Loading ends with the player in the water or in the base, with the PDA closed.
 6. From here the keyboard works: Shift+Enter opens the dev console (for `qsp_selftest`).
 
-## Below Zero: try the pad, then ask the user
+## Self-test builds load by themselves
 
-Below Zero uses the same buttons, and a real controller loads it. The virtual pad doesn't: its menu
-switches to controller prompts ("X Select") but ignores every press. That was seen with a DS4 and an
-Xbox 360 pad, with longer settle and delay times and the window in front, and again on 2026-12-20
-after it was thought fixed. Try the pad once; if the menu hasn't moved, ask the user to press X, X,
-Down, X on their controller, then run the rest yourself. `tools\Run-SelfTest.ps1` does exactly that.
+A self-test build (`-p:SelfTest=true`) presses the newest save's button itself at the main menu
+while `BepInEx\QuickSlotsPlus-selftest-load` exists, in both games, window in front or not.
+`tools\Run-SelfTest.ps1` writes that file, so for self-test runs none of the steps above are needed.
+
+## Below Zero: ask the user
+
+The virtual pad doesn't work in Below Zero. Its menu reads controllers through Unity's legacy input,
+which fails to open the virtual HID device ("<RI.Hid> Failed to get preparsed data" in Player.log):
+the prompts switch to controller glyphs, but no press arrives. With a normal build, ask the user to
+press X, X, Down, X on their controller, or install the self-test build to load the save.
 
 Don't click or keyboard-navigate the main menu (see CLAUDE.md, "Debugging in game").

@@ -2017,7 +2017,13 @@ namespace QuickSlotsPlus.SelfTest
 
                 // Garbage per frame with the wheel, then the overlay and its picker, open.
                 long control = BytesPerCall(100, () => allocSink = new byte[256]);
-                Check(control >= 256, $"the allocation measure sees a 256-byte array a call ({control} bytes)");
+                // Below Zero's older Mono doesn't count small allocations in GC.GetTotalMemory (it reads 0 for
+                // this too), so there the garbage checks would prove nothing.
+                bool canMeasure = control >= 256;
+                if (!canMeasure)
+                {
+                    Skip($"This game's runtime doesn't report small allocations (a 256-byte array a call read as {control} bytes), so garbage per frame isn't measured.");
+                }
                 Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
                 Options.slotCount = 10;
                 yield return Redraw();
@@ -2033,7 +2039,7 @@ namespace QuickSlotsPlus.SelfTest
                         yield return Frames(2);
                         long perCall = BytesPerCall(500, Wheel.Update);
                         Log($"    wheel open: {perCall} bytes a frame");
-                        Check(perCall <= BudgetBytesPerFrame, $"the open wheel allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
+                        if (canMeasure) Check(perCall <= BudgetBytesPerFrame, $"the open wheel allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
                     }
                 }
                 finally
@@ -2047,7 +2053,7 @@ namespace QuickSlotsPlus.SelfTest
                     yield return Frames(2);
                     long perCall = BytesPerCall(500, Wheel.Overlay.Update);
                     Log($"    overlay open: {perCall} bytes a frame");
-                    Check(perCall <= BudgetBytesPerFrame, $"the open overlay allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
+                    if (canMeasure) Check(perCall <= BudgetBytesPerFrame, $"the open overlay allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
                     QuickSlots.Unbind(filled[0]);
                     Wheel.Overlay.Choose(filled[0]);
                     yield return Frames(2);
@@ -2055,7 +2061,7 @@ namespace QuickSlotsPlus.SelfTest
                     {
                         perCall = BytesPerCall(500, Wheel.Overlay.Update);
                         Log($"    item picker open: {perCall} bytes a frame");
-                        Check(perCall <= BudgetBytesPerFrame, $"the item picker allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
+                        if (canMeasure) Check(perCall <= BudgetBytesPerFrame, $"the item picker allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
                     }
                     Wheel.Overlay.Close();
                 }

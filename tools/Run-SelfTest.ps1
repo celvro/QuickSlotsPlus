@@ -4,14 +4,14 @@
     in-game self-test, which a self-test build starts by itself a second after the save has loaded.
 
 .DESCRIPTION
-    Runs tools\Game.ps1 Start, brings the game to the front, parks the mouse at the top of the screen,
-    presses X, X, Down, X on a virtual pad (tools\Press-Pad.py) and waits for the load with
-    tools\Wait-World.ps1. Then it waits for the "QuickSlots+ self-test:" summary line in Player.log and
+    Runs tools\Game.ps1 Start with a flag file that has the self-test build load the newest save from
+    the main menu by itself, and waits for the load with tools\Wait-World.ps1. Then it waits for the "QuickSlots+ self-test:" summary line in Player.log and
     prints it with every [FAIL] / [SKIP] line and the slowest tests. Exit code 0 when nothing failed.
 
-    It loads the save with the virtual pad. If the world hasn't loaded 90 s after the presses, it asks
-    you to load the save by hand and waits 180 s more. Below Zero's menu ignored the virtual pad again on
-    2026-12-20 (a real controller works), so expect to be asked there.
+    The self-test build presses the newest save's button itself (SelfTestCommands.SaveLoader), in
+    both games and with the window in the background. A virtual pad worked only in Subnautica: Below
+    Zero's legacy input can't read it. If the world hasn't loaded within 120 s, it asks you to load
+    the save by hand and waits 180 s more.
 
     -Tour: afterwards the self-test build shows the HUD popup in every position, with keyboard and
     then controller prompts, and all three wheels at 4 to 20 slots, and saves a screenshot of each to
@@ -41,7 +41,6 @@ param(
 $tools = $PSScriptRoot
 $folder = if ($Game -eq 'BelowZero') { 'Subnautica Below Zero' } else { 'Subnautica' }
 $log = Join-Path $env:USERPROFILE "AppData\LocalLow\Unknown Worlds\$folder\Player.log"
-$process = if ($Game -eq 'BelowZero') { 'SubnauticaZero' } else { 'Subnautica' }
 
 $gameDir = if ($Game -eq 'BelowZero') { 'C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero' } else { 'C:\Program Files (x86)\Steam\steamapps\common\Subnautica' }
 $tourFolder = Join-Path (Split-Path $tools) 'docs\item-wheel\tour'
@@ -52,34 +51,13 @@ if ($Only) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selft
 $heroViews = Join-Path $tools 'hero-views.txt'
 $gameViews = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-hero-views.txt'
 if (Test-Path $heroViews) { Copy-Item $heroViews $gameViews -Force }
+# The self-test build loads the newest save at the main menu while this file exists.
+Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-load') -Value ''
 & "$tools\Game.ps1" Start -Game $Game | Select-Object -Last 1
-Start-Sleep -Seconds 5
-
-# The game ignores pad input while it is in the background.
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class QspWindow {
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
-}
-'@
-$window = (Get-Process $process -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle
-if ($window) {
-    [QspWindow]::ShowWindow($window, 9) | Out-Null
-    [QspWindow]::SetForegroundWindow($window) | Out-Null
-}
-# A cursor resting on a menu button would take the highlight from the pad.
-Add-Type -AssemblyName System.Windows.Forms
-$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($screen.X + $screen.Width / 2), ($screen.Y + 5))
-
 $start = if (Test-Path $log) { (Get-Item $log).Length } else { 0 }
-python "$tools\Press-Pad.py" --settle 3 X X down X | Out-Null
-& "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 90
+& "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 120
 if ($LASTEXITCODE -ne 0) {
-    Write-Host 'The save did not load from the virtual pad. Load the newest save now (X, X, Down, X on your controller).'
+    Write-Host 'The save did not load by itself. Load the newest save now (X, X, Down, X on your controller).'
     & "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 180
     if ($LASTEXITCODE -ne 0) { exit 1 }
 }

@@ -20,8 +20,8 @@ player invincible, write their own `customLabels.json` and put everything back a
 .\tools\Run-SelfTest.ps1 -Only "HeroShot,ReadmeShots" -TimeoutSeconds 400
 ```
 
-Run it in the background (it takes several minutes). It loads the newest save itself with the
-virtual pad (see the load-save skill). Neither test is in the full run: they are only run by name.
+Run it in the background (it takes several minutes). The self-test build loads the newest save
+itself. Neither test is in the full run: they are only run by name.
 
 Everything lands in `docs\screenshots\candidates\` (git-ignored):
 

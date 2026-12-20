@@ -18,6 +18,52 @@ namespace QuickSlotsPlus.SelfTest
         {
             ConsoleCommandsHandler.RegisterConsoleCommands(typeof(SelfTestCommands));
             QuickSlotsPlus.logger.LogInfo("SELF-TEST BUILD: qsp_selftest runs by itself once a save has loaded (or type it in the dev console). Do not ship this DLL.");
+            var loader = new GameObject("QuickSlotsPlus SaveLoader");
+            Object.DontDestroyOnLoad(loader);
+            loader.AddComponent<SaveLoader>();
+        }
+
+        // tools\Run-SelfTest.ps1 (and WheelReload, before it quits) writes this file: at the main menu, the
+        // self-test build loads the newest save by itself.
+        private static string LoadFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-selftest-load");
+
+        /*
+         * Loads the newest save from the main menu when LoadFlag exists, as its save button would. A virtual
+         * pad (tools\Press-Pad.py) worked in Subnautica only: Below Zero reads controllers through Unity's
+         * legacy input, whose raw input can't open the virtual HID device ("<RI.Hid> Failed to get
+         * preparsed data" in Player.log), so its presses never arrived. This needs no window in front either.
+         */
+        private sealed class SaveLoader : MonoBehaviour
+        {
+            private float nextTry;
+            private bool panelOpened;
+
+            private void Update()
+            {
+                if (Time.unscaledTime < nextTry || uGUI_MainMenu.main == null || !File.Exists(LoadFlag))
+                {
+                    panelOpened = false;
+                    return;
+                }
+                nextTry = Time.unscaledTime + 1f;
+                // The buttons are named "Saved<date ticks>": the largest is the newest.
+                MainMenuLoadButton newest = Resources.FindObjectsOfTypeAll<MainMenuLoadButton>()
+                    .Where(b => b.gameObject.scene.IsValid() && !b.IsEmpty() && b.gameObject.name.StartsWith("Saved"))
+                    .OrderByDescending(b => long.TryParse(b.gameObject.name.Substring(5), out long ticks) ? ticks : 0L)
+                    .FirstOrDefault();
+                if (newest == null)
+                {
+                    if (!panelOpened)
+                    {
+                        panelOpened = true;
+                        uGUI_MainMenu.main.OnButtonLoad(); // the saved games list, which makes the buttons
+                    }
+                    return;
+                }
+                File.Delete(LoadFlag);
+                QuickSlotsPlus.logger.LogInfo($"Self-test: loading the newest save ({newest.saveGame}).");
+                newest.Load();
+            }
         }
 
         private static bool autoStarted;
@@ -26,6 +72,7 @@ namespace QuickSlotsPlus.SelfTest
         internal static void RunAfterNextLoad(string only)
         {
             File.WriteAllText(OnlyFlag, only);
+            File.WriteAllText(LoadFlag, "");
             autoStarted = false;
         }
 

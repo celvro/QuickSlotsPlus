@@ -302,7 +302,7 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ## Changes
 
-### Unreleased
+### 4.0.0 (The Wheel Update)
 
 * **The Wheel Update:** a new, optional **Item Wheel** quickbar style, with keyboard, mouse and controller support. Off by default (see [The Wheel Update](#the-wheel-update))
 * With the wheel on, bind an item from the PDA through the wheel: point at a slot and click to confirm, or press the slot's hotkey. A slot's hotkey with the wheel open on foot equips that slot

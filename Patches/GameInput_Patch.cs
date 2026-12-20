@@ -12,7 +12,7 @@ namespace QuickSlotsPlus.Patches
 #else
     [HarmonyPatch(typeof(GameInput), nameof(GameInput.SafeSetBinding), new Type[] { typeof(GameInput.Device), typeof(GameInput.Button), typeof(GameInput.BindingSet), typeof(string) })]
 #endif
-    class GameInput_Patch
+    internal static class GameInput_Patch
     {
         static void Postfix()
         {

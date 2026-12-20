@@ -21,7 +21,7 @@ namespace QuickSlotsPlus.Patches
      * https://github.com/SubnauticaModding/Nautilus/issues/689
      */
     [HarmonyPatch(typeof(GameInputSystem), nameof(GameInputSystem.Initialize))]
-    public class GameInputSystem_Initialize_Patch
+    internal static class GameInputSystem_Initialize_Patch
     {
 
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)

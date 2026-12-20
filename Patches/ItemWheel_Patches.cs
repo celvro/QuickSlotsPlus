@@ -9,7 +9,7 @@ namespace QuickSlotsPlus.Patches
      * the bar. In classic mode and for a vehicle's bar the game's own code runs.
      */
     [HarmonyPatch(typeof(QuickSlots), nameof(QuickSlots.SlotNext))]
-    public static class QuickSlots_SlotNext_Patch
+    internal static class QuickSlots_SlotNext_Patch
     {
         public static bool Prefix(QuickSlots __instance)
         {
@@ -26,7 +26,7 @@ namespace QuickSlotsPlus.Patches
     }
 
     [HarmonyPatch(typeof(QuickSlots), nameof(QuickSlots.SlotPrevious))]
-    public static class QuickSlots_SlotPrevious_Patch
+    internal static class QuickSlots_SlotPrevious_Patch
     {
         public static bool Prefix(QuickSlots __instance)
         {
@@ -39,7 +39,7 @@ namespace QuickSlotsPlus.Patches
      * triangle / Y on an item) opens the wheel with every slot instead, and the slot picked gets the item.
      */
     [HarmonyPatch(typeof(QuickSlots), nameof(QuickSlots.BeginAssign))]
-    public static class QuickSlots_BeginAssign_Patch
+    internal static class QuickSlots_BeginAssign_Patch
     {
         public static bool Prefix(QuickSlots __instance, InventoryItem item)
         {
@@ -55,7 +55,7 @@ namespace QuickSlotsPlus.Patches
 
     // No item tooltip over the PDA's assign wheel: it would cover the wheel's slots.
     [HarmonyPatch(typeof(uGUI_Tooltip), nameof(uGUI_Tooltip.Set))]
-    public static class uGUI_Tooltip_Set_Patch
+    internal static class uGUI_Tooltip_Set_Patch
     {
         public static bool Prefix()
         {
@@ -74,7 +74,7 @@ namespace QuickSlotsPlus.Patches
      * also move its own selection with the stick or D-pad, or act on its buttons.
      */
     [HarmonyPatch(typeof(GamepadInputModule), nameof(GamepadInputModule.ProcessInput))]
-    public static class GamepadInputModule_ProcessInput_Patch
+    internal static class GamepadInputModule_ProcessInput_Patch
     {
         public static bool Prefix()
         {
@@ -88,7 +88,7 @@ namespace QuickSlotsPlus.Patches
      * opens the wheel over the item to pick its slot. The number keys still bind as before.
      */
     [HarmonyPatch(typeof(TooltipFactory), nameof(TooltipFactory.ItemActions))]
-    public static class TooltipFactory_ItemActions_Patch
+    internal static class TooltipFactory_ItemActions_Patch
     {
         private static string original;
 
@@ -112,7 +112,7 @@ namespace QuickSlotsPlus.Patches
 
     // The overlay and the PDA are never open together: opening the PDA closes the overlay first.
     [HarmonyPatch(typeof(PDA), nameof(PDA.Open))]
-    public static class PDA_Open_Patch
+    internal static class PDA_Open_Patch
     {
         public static void Prefix()
         {
@@ -131,7 +131,7 @@ namespace QuickSlotsPlus.Patches
 
     // Esc while the wheel or the overlay is open closes that, and does not open the pause menu as well.
     [HarmonyPatch(typeof(IngameMenu), nameof(IngameMenu.Open))]
-    public static class IngameMenu_Open_Patch
+    internal static class IngameMenu_Open_Patch
     {
         public static bool Prefix()
         {
@@ -159,7 +159,7 @@ namespace QuickSlotsPlus.Patches
      * or turn the camera until it is let go or turned away (StickLatch).
      */
     [HarmonyPatch(typeof(GameInput), nameof(GameInput.GetMoveDirection))]
-    public static class GameInput_GetMoveDirection_Patch
+    internal static class GameInput_GetMoveDirection_Patch
     {
         public static void Postfix(ref UnityEngine.Vector3 __result)
         {
@@ -171,7 +171,7 @@ namespace QuickSlotsPlus.Patches
     }
 
     [HarmonyPatch(typeof(GameInput), nameof(GameInput.GetLookDelta))]
-    public static class GameInput_GetLookDelta_Patch
+    internal static class GameInput_GetLookDelta_Patch
     {
         public static void Postfix(ref UnityEngine.Vector2 __result)
         {

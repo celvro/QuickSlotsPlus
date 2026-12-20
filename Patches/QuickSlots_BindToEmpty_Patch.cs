@@ -14,7 +14,7 @@ namespace QuickSlotsPlus.Patches
      * Prevent adding new items to the QuickSlot bar.
      */
     [HarmonyPatch(typeof(QuickSlots), nameof(QuickSlots.BindToEmpty))]
-    class QuickSlots_BindToEmpty_Patch
+    internal static class QuickSlots_BindToEmpty_Patch
     {
         static bool Prefix(InventoryItem item, ref int __result, QuickSlots __instance)
         {
@@ -46,7 +46,7 @@ namespace QuickSlotsPlus.Patches
         }
     }
 
-    static class ItemHelper
+    internal static class ItemHelper
     {
         public const string FileName = "allowItems.json";
 

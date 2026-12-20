@@ -88,6 +88,11 @@ line in `BepInEx\LogOutput.log`. It covers:
 - allowItems.json reserved, `-1`, `//` and `/* */` comments, a slot past the bar, empty,
   all-comment, malformed and missing
 - customLabels.json override and malformed
+- the item wheel style (every `Wheel...` test): the HUD icon at each position and size, previous/next
+  and its popup, the wheel by mouse, stick and Confirm mode, the overlay and its picker, the PDA's
+  assign wheel, controller hold and tap, the stick latch, the Seamoth and Prawn suit
+  (Subnautica), the Seatruck, Prawn suit, Snowfox and a real teleport with the Seatruck teleportation
+  tool (Below Zero), and the wheel refusing to open while the game holds the hotkeys back
 - every mod string translated in the current language
 - no errors or exceptions logged during any of it
 - **performance**: `InputHandler.Update` (every frame), the slot choice on pickup, `DrawLabels` and
@@ -140,6 +145,37 @@ Change each one in the Mods tab with a save loaded, and watch the quickbar updat
 - [ ] Mouse wheel cycling goes through all 20 slots.
 - [ ] Controller: the labels show controller icons and the quickbar cycles. With keyboard and controller
       both in use, items don't flicker or unequip.
+
+### Item Wheel, real input
+
+Set Quickbar Style to Item Wheel. Do these with keyboard and mouse, then with a controller.
+
+- [ ] Only the equipped item's icon shows; with nothing equipped there is no icon. Previous/next (mouse
+      wheel, or a tap of Cycle previous/next) equips the next filled slot and shows the popup, which fades
+      after Popup Time. Holding Cycle previous/next on a controller shows no popup.
+- [ ] Put the item away (press its number again), then previous or next: the same item comes back.
+      Unbind it in the overlay, then previous: the first filled slot is equipped.
+- [ ] Hold Item Wheel (middle mouse) / Cycle next: the wheel opens on the filled slots. Point and let go
+      to equip. Esc / Cancel closes it without changing the item. With Wheel Selection on Confirm, the
+      wheel stays open until Select or a click.
+- [ ] Quick Slot Overlay (G) / hold Cycle previous: every slot shows. Pick a slot to equip it; pick an
+      empty one, or press clear (right click / Y), to fill or empty it from the picker box. Pause Game in
+      Quick Slot Overlay: Same as PDA, Always and Never each do what they say.
+- [ ] PDA open, hover a tool, press Item Wheel / hold Cycle next: the assign wheel shows over the PDA;
+      picking a slot binds the tool, and the PDA doesn't move its own selection meanwhile. The overlay
+      doesn't open with the PDA open, and opening the PDA closes the wheel and the overlay.
+- [ ] Each Equipped Item Position, and sizes at both ends. Bottom Center: the tool prompt ("Release",
+      a tool's power) moves up under the compass and never overlaps the icon.
+- [ ] Number keys and hotkeys 6-20 still select their slots. Rebinding Item Wheel and Quick Slot Overlay
+      (Options > Controls in Subnautica, the mod's options in Below Zero) works at once, and the prompts
+      under the wheel name the new keys.
+- [ ] Vehicles show the game's own bar, and the wheel doesn't open in them. After exiting, the icon is
+      back. Below Zero: sitting in the Seatruck's pilot seat puts the tool away; standing up and
+      pressing next brings it back.
+- [ ] Below Zero: build a Seatruck teleporter, equip the Seatruck teleportation tool and right click.
+      During the warp the wheel and the overlay don't open and hotkeys do nothing; afterwards (turn
+      around and walk to the seat) all of them work.
+- [ ] Switch back to Classic Bar: the bar returns with its labels, and no wheel icon is left on screen.
 
 ### Vehicles
 

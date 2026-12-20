@@ -6,6 +6,7 @@ A C# mod for Subnautica to add more slots.
 ## Features
 
 * Up to 20 slots with hotkeys
+* Optional Item Wheel style: one icon for the equipped item, a radial wheel to pick another, and an overlay of every slot
 * Disable adding new items to the quick slots
 * Custom hotkey labels
 * Translated into all 39 languages the game supports
@@ -47,6 +48,33 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 ## Controller Support
 
 Now supports Controller icons on hotbar!
+
+## Item Wheel
+
+Set **Quickbar Style** to **Item Wheel** in Options > Mods > QuickSlots+ to swap the bar for a
+single icon of the equipped item. Classic Bar stays the default.
+
+![The item wheel](docs/item-wheel/sn-wheel-and-pda-assign.jpg)
+
+| | Keyboard and mouse | Controller |
+|---|---|---|
+| Pick an item | Hold **Item Wheel** (middle mouse button), point at an item, let go | Hold **Cycle next**, point with a stick, let go |
+| Previous / next item | Mouse wheel (shows a short popup of the items around it) | Tap **Cycle previous** / **Cycle next** |
+| See and edit every slot | **Quick Slot Overlay** (G) | Hold **Cycle previous** |
+| Bind an item from the PDA | Hover it and press **Item Wheel**, then pick the slot | Hover it, hold **Cycle next**, pick the slot |
+
+* The number keys and hotkeys 6-20 still select their slots.
+* With nothing equipped, previous or next brings back the last item, or the first filled slot.
+* The overlay shows every slot, empty ones too. Pick a slot to equip it, or to fill it with an item
+  from a box of your inventory's tools. It never opens together with the PDA, and pauses the game
+  like the PDA does (see **Pause Game in Quick Slot Overlay**).
+* **Wheel Selection**: equip on letting go (default), or keep the wheel open until you press Select.
+* **Equipped Item Position**, **Equipped Item Size**, **Popup Item Size** and **Popup Time** place
+  the icon and its popup. Bottom Center moves the game's tool prompt up under the compass.
+* **Wheel Background** (blur or dark), **Stick Dead Zone** and **Show HotKey labels in the Item Wheel**.
+* In vehicles the game's own bar is used as before. While the PDA is open the wheel is never shown
+  over it, apart from the PDA's assign wheel.
+* Rebind the two keys in Options > Controls (Subnautica) or in the mod's options (Below Zero).
 
 ## Nitrox
 
@@ -111,6 +139,8 @@ menu. Tooltips switch the next time the options panel is opened.
 
 ### Unreleased
 
+* New optional **Item Wheel** quickbar style, with keyboard, mouse and controller support (see [Item Wheel](#item-wheel))
+* Below Zero: redrawing the quickbar (changing the slot count or labels, or rebinding a key) during a teleport with the Seatruck teleportation tool or while dying no longer turns the quick slot hotkeys back on mid-sequence
 * Fixed picking up items and drawing labels breaking when `allowItems.json` or `customLabels.json` was empty or entirely commented out
 * A malformed `allowItems.json` now shows its error once instead of on every pickup, and deleting the file while playing clears its reservations
 * `allowItems.json` and `customLabels.json` are only re-read when they change, instead of on every pickup and redraw

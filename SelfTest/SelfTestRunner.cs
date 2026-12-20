@@ -500,6 +500,17 @@ namespace QuickSlotsPlus.SelfTest
                     WheelRing.MouseForTest = new Vector2(5000f, 5000f);
                     yield return Frames(2);
                     Check(Wheel.Overlay.Hovered == 1, "off the items, the last item hovered stays");
+#if SUBNAUTICA
+                    // And the real mouse, moved onto the first item: the screen-to-ring maths, which the
+                    // test position skips.
+                    WheelRing.MouseForTest = null;
+                    var first = (RectTransform)Wheel.Overlay.Ring.Root.Find("Pick0");
+                    Vector2 screen = Wheel.Overlay.Ring.ScreenPointOf(first);
+                    UnityEngine.InputSystem.Mouse.current?.WarpCursorPosition(screen);
+                    yield return Frames(4);
+                    Log($"    mouse at {Input.mousePosition.x:0},{Input.mousePosition.y:0} (sent {screen.x:0},{screen.y:0}): ring {Wheel.Overlay.Ring.MouseInRing()}, first item at {first.anchoredPosition}");
+                    Check(Wheel.Overlay.Hovered == 0, $"the real mouse over the first item hovers it (hovered {Wheel.Overlay.Hovered})");
+#endif
                 }
                 finally
                 {
@@ -531,6 +542,8 @@ namespace QuickSlotsPlus.SelfTest
             Check(Wheel.Overlay.Ring.CursorHidden, "back on the slots, the cursor is hidden again");
             CheckTextsApart(Wheel.Overlay, "the overlay's slots");
             Wheel.Overlay.Close();
+            yield return Frames(2);
+            Check(UWE.Utils.lockCursor, "closed, the cursor is locked to the world again");
         }
 
         // The hovered icon's ring, background and item share one centre.

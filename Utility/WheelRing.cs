@@ -38,6 +38,7 @@ namespace QuickSlotsPlus.Utility
 
         public readonly RectTransform Root;
         private readonly Canvas canvas;
+        private readonly uGUI_GraphicRaycaster raycaster;
         private readonly CanvasGroup group;
         private readonly Image catcher;
         private readonly Image dark;
@@ -73,7 +74,8 @@ namespace QuickSlotsPlus.Utility
             Root = (RectTransform)go.transform;
             RectTransformExtensions.SetParams(Root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
             canvas = go.AddComponent<Canvas>();
-            go.AddComponent<uGUI_GraphicRaycaster>().guiCameraSpace = true;
+            raycaster = go.AddComponent<uGUI_GraphicRaycaster>();
+            raycaster.guiCameraSpace = true;
             group = go.AddComponent<CanvasGroup>();
 
             // Takes the clicks around the ring (in the PDA, so none reach the items under it).
@@ -280,7 +282,26 @@ namespace QuickSlotsPlus.Utility
          * Shows the cursor while the ring stays open (the overlay's item picker, a grid the mouse points
          * at directly), or hides and holds it again.
          */
-        public void ShowCursor(bool show) => HoldCursor(!show && Root.gameObject.activeSelf);
+        public void ShowCursor(bool show)
+        {
+            if (show)
+            {
+                HoldCursor(false);
+                // Free to move too: the game's lock, whatever it was, keeps a cursor in the middle.
+                UWE.Utils.lockCursor = false;
+            }
+            else if (Root.gameObject.activeSelf)
+            {
+                HoldCursor(true);
+            }
+        }
+
+        /// <summary>Where on screen (pixels, as the mouse reports them) part of the ring is drawn.</summary>
+        public Vector2 ScreenPointOf(RectTransform part)
+        {
+            Camera camera = canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : raycaster.eventCamera;
+            return RectTransformUtility.WorldToScreenPoint(camera, part.position);
+        }
 
         /// <summary>For the self-test: where the mouse is, in ring coordinates, instead of the real one.</summary>
         internal static Vector2? MouseForTest;
@@ -292,8 +313,8 @@ namespace QuickSlotsPlus.Utility
             {
                 return MouseForTest.Value;
             }
-            Canvas root = canvas.rootCanvas;
-            Camera camera = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+            // The camera the game's own clicks go through (its GUI camera), not the root canvas's.
+            Camera camera = canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : raycaster.eventCamera;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, Input.mousePosition, camera, out Vector2 local);
             return local;
         }

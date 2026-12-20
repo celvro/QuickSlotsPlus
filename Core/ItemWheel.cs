@@ -103,6 +103,13 @@ namespace QuickSlotsPlus.Core
             return Normalize(90f - index * 360f / count);
         }
 
+        /// <summary>The angles of the two edges of item index's sector, as AngleOf gives angles.</summary>
+        public static (float first, float second) SectorEdges(int index, int count)
+        {
+            float centre = AngleOf(index, count), half = count > 0 ? 180f / count : 180f;
+            return (Normalize(centre - half), Normalize(centre + half));
+        }
+
         public static (float x, float y) Position(int index, int count, float radius)
         {
             double radians = AngleOf(index, count) * Math.PI / 180.0;

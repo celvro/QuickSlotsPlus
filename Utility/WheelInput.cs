@@ -31,7 +31,7 @@ namespace QuickSlotsPlus.Utility
 
         private static bool InvertMouse => GameInput.input is GameInputSystem system && system.InvertMouse;
 
-        public static string Format(GameInput.Button button) => GameInput.FormatButton(button);
+        public static string Format(GameInput.Button button) => Glyphs(GameInput.FormatButton(button));
 #else
         public static bool WheelDown => Key(QuickSlotsPlus.Options.wheelKey) && Input.GetKeyDown(QuickSlotsPlus.Options.wheelKey);
         public static bool WheelHeld => Key(QuickSlotsPlus.Options.wheelKey) && Input.GetKey(QuickSlotsPlus.Options.wheelKey);
@@ -53,10 +53,30 @@ namespace QuickSlotsPlus.Utility
 
         private static bool InvertMouse => GameInput.GetInvertMouse();
 
-        public static string Format(GameInput.Button button) => uGUI.FormatButton(button);
+        public static string Format(GameInput.Button button) => Glyphs(uGUI.FormatButton(button));
 #endif
 
         public static bool Gamepad => GameInput.IsPrimaryDeviceGamepad();
+
+        private static readonly System.Text.RegularExpressions.Regex MiddleButton = new(
+            @"(?:<color=(#[0-9A-Fa-f]{6,8})>)?(?<!name="")\b(?:middleButton|MouseButtonMiddle|Mouse2)\b(?:</color>)?",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /*
+         * The games show the middle mouse button as the word "middleButton", though their sprite font
+         * (InputSymbols) has a MouseButtonMiddle glyph next to the left and right buttons' ones. Use it,
+         * in the colour the text had.
+         */
+        public static string Glyphs(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf("iddle", System.StringComparison.OrdinalIgnoreCase) < 0 && text.IndexOf("Mouse2", System.StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return text;
+            }
+            return MiddleButton.Replace(text, m => m.Groups[1].Success
+                ? $"<sprite name=\"MouseButtonMiddle\" color={m.Groups[1].Value}>"
+                : "<sprite name=\"MouseButtonMiddle\">");
+        }
 
         /// <summary>The wheel's own button as the game shows it (a pad glyph or a key name).</summary>
         public static string WheelButtonText()
@@ -69,7 +89,7 @@ namespace QuickSlotsPlus.Utility
             return Format(QuickSlotsPlus.ItemWheel);
 #else
             KeyCode key = QuickSlotsPlus.Options.wheelKey;
-            return key == KeyCode.None ? "" : uGUI.GetDisplayTextForBinding(GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(key)));
+            return key == KeyCode.None ? "" : Glyphs(uGUI.GetDisplayTextForBinding(GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(key))));
 #endif
         }
 

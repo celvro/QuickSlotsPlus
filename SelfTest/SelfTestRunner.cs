@@ -48,8 +48,9 @@ namespace QuickSlotsPlus.SelfTest
 
         private Snapshot snapshot;
 
-        // A whole run normally takes well under this; past it the run stops and says which test hung.
-        private const double TimeoutSeconds = 15;
+        // Past this the run stops and says which test hung. It grows with the runs that passed (Core.RunTimeout).
+        private double timeoutSeconds = Core.RunTimeout.Minimum;
+        private static string HistoryPath => Path.Combine(Paths.BepInExRootPath, "QuickSlotsPlus-selftest-runs.txt");
         private Stopwatch runWatch;
         private string currentTest = "(starting)";
         private bool finished;
@@ -73,6 +74,7 @@ namespace QuickSlotsPlus.SelfTest
                 }
 
                 snapshot = Snapshot.Take();
+                timeoutSeconds = Core.RunTimeout.For(ReadHistory());
                 runWatch = Stopwatch.StartNew();
                 Log($"Starting on {Game} {QuickSlotsPlus.Version}, language {Language.main?.GetCurrentLanguage()}");
 
@@ -415,10 +417,21 @@ namespace QuickSlotsPlus.SelfTest
             var (x, y) = Wheel.WheelPosition(1);
             Wheel.SetPointer(x, y);
             float expected = Core.WheelRules.ArrowAngle(x, y);
-            Check(Wheel.Arrow.Visible && Mathf.Abs(Mathf.DeltaAngle(Wheel.Arrow.Angle, expected)) < 0.5f,
-                $"the arrow points at the hovered item ({Wheel.Arrow.Angle:0} vs {expected:0} degrees)");
+            Check(Wheel.Pointer.Visible && Mathf.Abs(Mathf.DeltaAngle(Wheel.Pointer.Angle, expected)) < 0.5f,
+                $"the marker points at the hovered item ({Wheel.Pointer.Angle:0} vs {expected:0} degrees)");
+            // Off to one side of the item, still in its sector: the marker follows the pointer exactly, no snapping.
+            int count = Wheel.WheelSlots.Count;
+            float off = Core.WheelGeometry.AngleOf(1, count) + 120f / count;
+            Wheel.SetPointer(Mathf.Cos(off * Mathf.Deg2Rad) * 200f, Mathf.Sin(off * Mathf.Deg2Rad) * 200f);
+            yield return null;
+            Check(Wheel.HoveredSlot == Wheel.WheelSlots[1] && Mathf.Abs(Mathf.DeltaAngle(Wheel.Pointer.Angle, off)) < 0.5f,
+                $"the marker follows the pointer within the sector ({Wheel.Pointer.Angle:0} vs {off:0} degrees)");
+            var (edgeA, edgeB) = Wheel.Pointer.EdgeAngles;
+            var (sectorA, sectorB) = Core.WheelGeometry.SectorEdges(1, count);
+            Check(Mathf.Abs(Mathf.DeltaAngle(edgeA, sectorA)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(edgeB, sectorB)) < 0.5f,
+                $"lines mark the hovered item's sector ({edgeA:0}/{edgeB:0} vs {sectorA:0}/{sectorB:0})");
             Wheel.SetPointer(0f, 0f);
-            Check(!Wheel.Arrow.Visible, "no arrow while pointing at the middle");
+            Check(!Wheel.Pointer.Visible, "no marker while pointing at the middle");
 
             Wheel.HoldForTest = false;
             yield return null;
@@ -618,6 +631,7 @@ namespace QuickSlotsPlus.SelfTest
             }
             Check(!flashed, "a hotkey on an empty slot never shows that slot's label on the HUD");
             Check(Wheel.HudSlot == -1, $"and leaves nothing equipped (HUD on slot {Wheel.HudSlot + 1})");
+            Check(Wheel.PopupAlpha == 0f, $"the popup goes with the HUD icon at once, not after its fade (alpha {Wheel.PopupAlpha:0.00})");
         }
 
         private IEnumerator WheelClear()
@@ -633,8 +647,8 @@ namespace QuickSlotsPlus.SelfTest
             if (Check(Wheel.OpenWheel(), "wheel opens"))
             {
                 yield return null;
-                Check(!Wheel.PromptText.Contains(WheelInput.ClearText(false)) && !Wheel.PromptText.Contains(WheelInput.ClearText(true)),
-                    $"quick select has no clear prompt (\"{Wheel.PromptText}\")");
+                // By the word: the clear button's glyph (right click) is also Close's.
+                Check(!Wheel.PromptText.Contains(Language.main.Get("QuickslotClear")), $"quick select has no clear prompt (\"{Wheel.PromptText}\")");
             }
             Wheel.HoldForTest = false;
             Wheel.CloseWheel(false);
@@ -720,6 +734,24 @@ namespace QuickSlotsPlus.SelfTest
             yield return null;
             Check(Wheel.Assigning && Wheel.WheelSlots.Count == QuickSlots.slotCount, $"Assign opens the wheel with all {QuickSlots.slotCount} slots ({Wheel.WheelSlots.Count})");
             Check(QuickSlots.assignSlot < 0, "and not the game's own assign on the hidden bar");
+            uGUI_Tooltip.Set(null);
+            yield return null;
+            bool tooltip = (bool)HarmonyLib.AccessTools.Field(typeof(uGUI_Tooltip), "visible").GetValue(null);
+            Check(!tooltip, "no item tooltip over the assign wheel");
+            Canvas wheelCanvas = Wheel.WheelCanvas;
+            Canvas below = null;
+            foreach (Canvas c in uGUI_PDA.main.GetComponentsInChildren<Canvas>(true).Concat(uGUI_PDA.main.GetComponentsInParent<Canvas>(true)))
+            {
+                if (wheelCanvas == null || !ItemWheel.SortsAbove(wheelCanvas, c))
+                {
+                    below = c;
+                }
+            }
+            Check(wheelCanvas != null && wheelCanvas.overrideSorting && below == null,
+                $"the assign wheel sorts over every PDA canvas (layer {wheelCanvas?.sortingLayerName} {wheelCanvas?.sortingOrder}; not over {below?.name} {below?.sortingLayerName} {below?.sortingOrder})");
+            Check(Wheel.WheelDimmed, "and dims the PDA behind it");
+            Check(Wheel.BackdropRadius >= Wheel.WheelOuterEdge + ItemWheel.BackdropPadding,
+                $"a dark disc sits behind the wheel, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
             int target = 5; // empty in the test bar
             var (x, y) = Wheel.WheelPosition(Wheel.WheelSlots.IndexOf(target));
             Wheel.SetPointer(x, y);
@@ -1395,13 +1427,13 @@ namespace QuickSlotsPlus.SelfTest
          */
         private void Update()
         {
-            if (finished || runWatch == null || runWatch.Elapsed.TotalSeconds <= TimeoutSeconds)
+            if (finished || runWatch == null || runWatch.Elapsed.TotalSeconds <= timeoutSeconds)
             {
                 return;
             }
             StopAllCoroutines();
             Application.logMessageReceived -= OnUnityLog;
-            Fail($"timed out after {TimeoutSeconds} s, in \"{currentTest}\"");
+            Fail($"timed out after {timeoutSeconds:0.0} s, in \"{currentTest}\"");
             Finish();
         }
 
@@ -1423,11 +1455,38 @@ namespace QuickSlotsPlus.SelfTest
             }
 
             string took = runWatch != null ? $" in {runWatch.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s" : "";
+            if (runWatch != null && failed == 0)
+            {
+                try
+                {
+                    File.WriteAllText(HistoryPath, Core.RunTimeout.Add(ReadHistory(), runWatch.Elapsed.TotalSeconds));
+                }
+                catch (Exception ex)
+                {
+                    Log($"could not save the run time: {ex.Message}");
+                }
+            }
+            if (runWatch != null)
+            {
+                took += $" (timeout {timeoutSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s)";
+            }
             string summary = $"QuickSlots+ self-test: {passed} passed, {failed} failed, {skipped} skipped{took}. Details in BepInEx/LogOutput.log";
             QuickSlotsPlus.logger.Log(failed > 0 ? BepInEx.Logging.LogLevel.Error : BepInEx.Logging.LogLevel.Message, $"{Tag} {summary}");
             ErrorMessage.AddMessage(summary);
             Running = false;
             Destroy(gameObject);
+        }
+
+        private static List<double> ReadHistory()
+        {
+            try
+            {
+                return File.Exists(HistoryPath) ? Core.RunTimeout.Parse(File.ReadAllText(HistoryPath)) : new List<double>();
+            }
+            catch (Exception)
+            {
+                return new List<double>();
+            }
         }
 
         private void WritePerfCsv()

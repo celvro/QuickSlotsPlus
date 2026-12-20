@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using QuickSlotsPlus.Core;
@@ -220,6 +220,25 @@ namespace QuickSlotsPlus.Tests
             Assert.Equal((0f, 60f), HudLayout.IconOffset(HudPosition.BottomCenter, 80f, 20f));
             Assert.Equal((60f, -60f), HudLayout.IconOffset(HudPosition.TopLeft, 80f, 20f));
             Assert.Equal((-60f, -60f), HudLayout.IconOffset(HudPosition.TopRight, 80f, 20f));
+        }
+
+        [Theory]
+        [InlineData(4)]
+        [InlineData(7)]
+        [InlineData(10)]
+        public void SectorEdgesBoundTheItemsSector(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var (a, b) = WheelGeometry.SectorEdges(i, count);
+                Assert.Equal(360f / count, WheelGeometry.Normalize(b - a), 2);
+                // Just inside each edge is this item; just outside, its neighbour.
+                float inside = (a + 1f) * (float)System.Math.PI / 180f, outside = (a - 1f) * (float)System.Math.PI / 180f;
+                int there = WheelGeometry.IndexAt((float)System.Math.Cos(inside) * 100f, (float)System.Math.Sin(inside) * 100f, count, 0f);
+                int next = WheelGeometry.IndexAt((float)System.Math.Cos(outside) * 100f, (float)System.Math.Sin(outside) * 100f, count, 0f);
+                Assert.Equal(i, there);
+                Assert.NotEqual(i, next);
+            }
         }
 
         [Fact]

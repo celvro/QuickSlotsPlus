@@ -36,7 +36,9 @@ namespace QuickSlotsPlus.Utility
         private TextMeshProUGUI title;
         private TextMeshProUGUI itemName;
         private TextMeshProUGUI prompt;
-        private WheelArrow arrow;
+        private WheelPointer arrow;
+        private Vector2 aimPoint;
+        private bool aimFromStick;
         private float ringRadius;
         private readonly List<WheelIcon> cells = new();
         private readonly List<WheelIcon> pickerIcons = new();
@@ -77,7 +79,7 @@ namespace QuickSlotsPlus.Utility
         public List<InventoryItem> PickerItems { get; } = new();
         /// <summary>A stick has aimed since it opened.</summary>
         public bool Aimed { get; private set; }
-        internal WheelArrow Arrow => arrow;
+        internal WheelPointer Pointer => arrow;
         internal string PromptText => prompt != null ? prompt.text : "";
         internal float RingRadius => ringRadius;
         internal (float x, float y) CellPosition(int slot) => (cells[slot].root.anchoredPosition.x, cells[slot].root.anchoredPosition.y);
@@ -110,7 +112,7 @@ namespace QuickSlotsPlus.Utility
             panel = (RectTransform)panelObject.transform;
             RectTransformExtensions.SetParams(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), rect);
 
-            arrow = new WheelArrow(panel);
+            arrow = new WheelPointer(panel);
             title = LabelUtil.NewText(panel, "Title", 40f);
             itemName = LabelUtil.NewText(panel, "ItemName", 28f);
             prompt = LabelUtil.NewText(panel, "Prompt", 22f);
@@ -323,16 +325,16 @@ namespace QuickSlotsPlus.Utility
         private void AimWithStick(int count)
         {
             Vector2 aim = WheelInput.Aim();
-            if (aim == Vector2.zero || count <= 0)
+            aimFromStick = aim != Vector2.zero && count > 0;
+            if (!aimFromStick)
             {
-                arrow.Hide();
                 return;
             }
             Aimed = true;
             if (PickingFor < 0)
             {
                 Hovered = WheelGeometry.IndexAt(aim.x, aim.y, count, 0f);
-                arrow.Point(aim.x, aim.y, 44f, ringRadius - CellSize * 0.75f);
+                aimPoint = aim.normalized * ringRadius;
                 return;
             }
             Vector2 direction = aim.normalized;
@@ -347,7 +349,7 @@ namespace QuickSlotsPlus.Utility
                     Hovered = i;
                 }
             }
-            arrow.Hide();
+            aimFromStick = false;
         }
 
         private int Navigate(int count)
@@ -577,6 +579,26 @@ namespace QuickSlotsPlus.Utility
                     cells[i].SetSize(i == current ? CellSize * 1.12f : CellSize);
                 }
                 hoveredItem = Hovered >= 0 && Hovered < count ? slots.binding[Hovered] : null;
+                // The marker follows the stick or the mouse (on the D-pad, the slot); lines set the hovered slot's sector apart.
+                if (Hovered >= 0 && Hovered < count)
+                {
+                    Vector2 pointer = cells[Hovered].root.anchoredPosition;
+                    Camera camera = SNCameraRoot.main != null ? SNCameraRoot.main.guiCam : MainCamera.camera;
+                    if (aimFromStick)
+                    {
+                        pointer = aimPoint;
+                    }
+                    else if (!WheelInput.Gamepad && RectTransformUtility.ScreenPointToLocalPointInRectangle(panel, Input.mousePosition, camera, out Vector2 mouse)
+                        && mouse.sqrMagnitude > 1f)
+                    {
+                        pointer = mouse;
+                    }
+                    arrow.Show(pointer, Hovered, count, ringRadius, CellSize);
+                }
+                else
+                {
+                    arrow.Hide();
+                }
             }
             if (itemName != null)
             {

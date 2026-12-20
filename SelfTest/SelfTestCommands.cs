@@ -1,4 +1,4 @@
-#if SELFTEST
+﻿#if SELFTEST
 using System.Collections;
 using System.IO;
 using Nautilus.Commands;

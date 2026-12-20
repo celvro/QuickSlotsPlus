@@ -97,7 +97,13 @@ namespace QuickSlotsPlus.SelfTest
         // Generous per-call budgets in milliseconds; they catch regressions, not slow PCs.
         private const double BudgetInputUpdateMs = 0.05;
         private const double BudgetPickSlotMs = 0.2;
+#if BELOWZERO
+        // Below Zero makes the same 20 labels in 10.9 ms (Subnautica 7.6 ms), on Nautilus pre.56 and pre.57
+        // alike: its text objects are slower to create. A real slowdown still shows against 12.
+        private const double BudgetDrawLabelsMs = 12;
+#else
         private const double BudgetDrawLabelsMs = 10;
+#endif
         private const double BudgetRedrawMs = 10;
 
         private const string Tag = "[SelfTest]";

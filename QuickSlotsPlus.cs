@@ -251,8 +251,11 @@ namespace QuickSlotsPlus
 
             // Piloting, the bar shows the vehicle's slots, which the rebuild above doesn't touch: draw it
             // again for the same target, so its labels follow the options (Show labels while piloting).
+            // On foot it still shows the old player slots, which it swaps for the new ones on its own next
+            // Update: those are not a vehicle's, and drawing them again was 12 ms wasted on every redraw.
             uGUI_QuickSlots bar = uGUI.main != null ? uGUI.main.quickSlots : null;
-            if (bar != null && bar.target != null && !ReferenceEquals(bar.target, Inventory.main.quickSlots))
+            if (bar != null && bar.target != null && !ReferenceEquals(bar.target, oldSlots)
+                && !ReferenceEquals(bar.target, Inventory.main.quickSlots))
             {
                 bar.Init(bar.target);
             }

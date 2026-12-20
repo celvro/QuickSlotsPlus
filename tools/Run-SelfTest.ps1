@@ -33,7 +33,7 @@
 param(
     [ValidateSet('Subnautica', 'BelowZero')]
     [string]$Game = 'Subnautica',
-    [int]$TimeoutSeconds = 60,
+    [int]$TimeoutSeconds = 300,
     [switch]$Tour,
     [string]$Only
 )

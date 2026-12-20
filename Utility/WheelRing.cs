@@ -52,6 +52,8 @@ namespace QuickSlotsPlus.Utility
         private readonly List<WheelIcon> icons = new();
         // Each position's reserved item to show faint while it is empty (the overlay's), or None.
         private TechType[] faintAt = new TechType[0];
+        // Each position's pin (the overlay's): Pinned always shows, Hint (Pin would pin the item) only while hovered.
+        private WheelIcon.PinMark[] pinAt = new WheelIcon.PinMark[0];
         private readonly WheelIcon centre;
         private readonly TextMeshProUGUI name;
         private readonly TextMeshProUGUI prompt;
@@ -361,7 +363,7 @@ namespace QuickSlotsPlus.Utility
         // ------------------------------------------------------------------------------------ content
 
         /// <summary>Puts item on ring position index, with its hotkey label when the Show Labels option is on.</summary>
-        public void SetIcon(int index, InventoryItem item, string label, TechType faint = TechType.None, bool pinned = false)
+        public void SetIcon(int index, InventoryItem item, string label, TechType faint = TechType.None, WheelIcon.PinMark pin = WheelIcon.PinMark.None)
         {
             if (index < 0 || index >= Count)
             {
@@ -370,11 +372,13 @@ namespace QuickSlotsPlus.Utility
             if (faintAt.Length < icons.Count)
             {
                 System.Array.Resize(ref faintAt, icons.Count);
+                System.Array.Resize(ref pinAt, icons.Count);
             }
             faintAt[index] = faint;
+            pinAt[index] = pin;
             WheelIcon icon = icons[index];
             icon.SetItem(item, faint);
-            icon.SetPinned(pinned);
+            icon.SetPin(PinShown(index, index == Hovered));
             if (icon.label != null)
             {
                 bool show = QuickSlotsPlus.Options.wheelShowLabels && !string.IsNullOrEmpty(label);
@@ -564,6 +568,7 @@ namespace QuickSlotsPlus.Utility
                 InventoryItem item = itemAt(i);
                 icon.SetItem(item, i < faintAt.Length ? faintAt[i] : TechType.None);
                 bool hovered = i == Hovered;
+                icon.SetPin(PinShown(i, hovered));
                 icon.SetRing(hovered);
                 icon.SetSize(hovered ? HoveredSize : IconSize);
                 icon.SetAlpha(hovered || i == current ? 1f : item == null ? 0.45f : 0.7f);
@@ -579,6 +584,12 @@ namespace QuickSlotsPlus.Utility
         }
 
         public (float x, float y) Position(int index) => WheelGeometry.Position(index, Count, Radius);
+
+        private WheelIcon.PinMark PinShown(int index, bool hovered)
+        {
+            WheelIcon.PinMark mark = index < pinAt.Length ? pinAt[index] : WheelIcon.PinMark.None;
+            return mark == WheelIcon.PinMark.Hint && !hovered ? WheelIcon.PinMark.None : mark;
+        }
 
         private static Vector2 ToVector((float x, float y) p) => new(p.x, p.y);
 

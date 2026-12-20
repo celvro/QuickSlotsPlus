@@ -3,7 +3,7 @@
 [quote][size=4][b]New in 4.0: the Wheel Update[/b][/size]
 [list]
 [*][b]An optional item wheel[/b]: one icon for the equipped item, a radial wheel to pick another, and an overlay of every slot. Keyboard, mouse and controller.
-[*][b]Pin items to slots[/b] from the overlay, no file editing: a pinned slot keeps its place for that item, shows a pin, and shows the item faint and grey while you have none.
+[*][b]Pin items to slots[/b] in the PDA inventory or the overlay, no file editing: a pinned slot keeps its place for that item, and shows it faint and grey while you have none.
 [*][b]Turn the wheel on:[/b] Options > Mods > QuickSlots+ > [b]Quickbar Style[/b] > [b]Item Wheel[/b]. It's off by default, so nothing changes until you do.
 [/list]
 See the pinned comment for the controls. Your slots, hotkeys and allowItems.json carry over.[/quote]
@@ -25,7 +25,7 @@ To turn it on: [b]Options > Mods > QuickSlots+ > Quickbar Style > Item Wheel[/b]
 [*][b]Previous / next:[/b] mouse wheel, or tap Cycle previous / Cycle next. The items around it slide in briefly.
 [*][b]See and edit every slot:[/b] G, or hold Cycle previous. Pick an empty slot to fill it from your inventory, or clear one.
 [*][b]Close the wheel or the overlay:[/b] middle mouse button (in the overlay right click clears a slot), or Cancel on a controller.
-[*][b]Pin an item to its slot:[/b] in the overlay, point at it and press R (Reload; X / square on a controller). Press again to unpin.
+[*][b]Pin an item to its slot:[/b] in the overlay or the PDA inventory, point at its quick slot and press R (Reload; X / square on a controller). Press again to unpin.
 [*][b]Bind an item from the PDA:[/b] hover it, press the middle mouse button (or hold Cycle next), pick the slot.
 [/list]
 The number keys and the hotkeys for slots 6-20 still equip their slots. In vehicles the game's own bar is used, as before.
@@ -75,7 +75,7 @@ With "Do Not Add New Items to Empty Slots" on, you can still let chosen items go
     "Knife": 5,
     "Flare": -1
 }[/code]
-[b]Or pin it in the overlay[/b], with no file to edit: open the overlay (G, or hold Cycle previous; Quickbar Style must be Item Wheel), point at a slot holding the item and press [b]Reload[/b] (R, or X / square on a controller). Press it again to unpin. A reserved slot shows a small pin, and while it's empty and you carry none of its item, the item shows in it faint and grey.
+[b]Or pin it[/b], with no file to edit: open the PDA inventory (or the overlay, with the Item Wheel style), point at a quick slot holding the item and press [b]Reload[/b] (R, or X / square on a controller). Press it again to unpin. There a pinned slot shows a green pin, and the slot you point at a grey one. In play there are no pins, but a pinned slot that is empty while you carry none of its item shows the item faint and grey.
 
 To find an item's TechType: Options > Mods > Nautilus > [b]Extra item info[/b] = [b]Mod name and item ID[/b]. Every item's tooltip then shows its TechType, modded items included. If the file has a mistake, the game shows an error; [url=https://jsonlint.com/]jsonlint.com[/url] shows where.
 

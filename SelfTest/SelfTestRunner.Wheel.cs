@@ -2042,16 +2042,30 @@ namespace QuickSlotsPlus.SelfTest
                 WheelIcon icon = Wheel.Overlay.Ring.Icons[slot];
                 Check(Table().TryGetValue(name, out int at) && at == slot + 1, $"Pin writes \"{name}\": {slot + 1} to allowItems.json (got {at})");
                 Check((ReadOrNull(path) ?? "").Contains("// kept: a note"), "pinning keeps the file's comments");
-                Check(icon.Pinned && !icon.Faint, "the overlay shows the pin; the slot holds its item, so not faint");
+                Check(icon.Pinned && !icon.Faint, "the overlay shows the green pin; the slot holds its item, so not faint");
+                Check(Wheel.Overlay.Ring.Icons[filled[0]].Pin == WheelIcon.PinMark.None, "a slot not hovered and not pinned shows no pin");
                 WheelInput.PinForTest = true; // the Pin button, on the hovered slot (the one just pinned)
                 yield return Frames(2);
                 Check(!Table().ContainsKey(name), "pressing Pin on the pinned slot unpins it");
-                Check(!icon.Pinned, "and its pin goes");
+                Check(icon.Pin == WheelIcon.PinMark.Hint, $"and, still hovered, it shows the grey hint (got {icon.Pin})");
+                int empty = Array.FindIndex(QuickSlots.binding, b => b == null);
+                if (empty >= 0)
+                {
+                    Wheel.Overlay.Ring.PointAt(empty);
+                    yield return Frames(2);
+                    Check(Wheel.Overlay.Ring.Icons[empty].Pin == WheelIcon.PinMark.None, "a hovered empty slot shows no pin");
+                }
+                InventoryItem pinnedItem = QuickSlots.binding[slot];
+                Wheel.Overlay.PinSlot(slot);
+                Wheel.Overlay.ClearSlot(slot);
+                yield return Frames(2);
+                Check(QuickSlots.binding[slot] == null && !Table().ContainsKey(name), "clearing a pinned slot unpins it too");
+                QuickSlots.Bind(slot, pinnedItem);
                 Wheel.Overlay.PinSlot(slot);
                 Wheel.Overlay.Close();
                 yield return Frames(2);
 
-                // The classic bar: a pin; faint only once the slot is empty and none is carried.
+                // The classic bar: pins only while the PDA inventory is open; faint once empty with none carried.
                 Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
                 yield return Redraw();
                 ReservedSlots marks = ReservedSlots.Instance;
@@ -2061,11 +2075,27 @@ namespace QuickSlotsPlus.SelfTest
                 }
                 marks.Refresh(true);
                 WheelIcon mark = marks.MarkAt(slot);
-                Check(mark != null && mark.Active && mark.Pinned && !mark.Faint, "the classic bar shows the pin on the slot, not faint while it holds the item");
-                Check(marks.MarkAt(filled[0]) == null || !marks.MarkAt(filled[0]).Active, "a slot that isn't reserved has no pin");
+                Check(mark == null || !mark.Active, "in play the classic bar shows no pin, and the slot holds its item, so nothing faint");
+                ReservedSlots.PdaForTest = true;
+                ReservedSlots.HoverForTest = filled[0];
+                marks.Refresh(false);
+                mark = marks.MarkAt(slot);
+                Check(mark != null && mark.Active && mark.Pinned && !mark.Faint, "with the PDA inventory open, the pinned slot shows the green pin");
+                WheelIcon other = marks.MarkAt(filled[0]);
+                Check(other != null && other.Pin == WheelIcon.PinMark.Hint, "and the hovered slot with an unpinned item shows the grey hint");
+                string otherName = QuickSlots.binding[filled[0]].techType.ToString();
+                WheelInput.PinForTest = true;
+                yield return Frames(2);
+                Check(Table().TryGetValue(otherName, out int otherAt) && otherAt == filled[0] + 1 && other.Pinned, $"Pin on the hovered bar slot pins {otherName} there");
+                WheelInput.PinForTest = true;
+                yield return Frames(2);
+                Check(!Table().ContainsKey(otherName), "and Pin again unpins it");
+                ReservedSlots.PdaForTest = false;
+                ReservedSlots.HoverForTest = null;
                 QuickSlots.Unbind(slot);
                 marks.Refresh(true);
-                Check(mark != null && mark.Active && !mark.Faint, "emptied while the item is still carried: the pin, not faint");
+                Check(mark == null || !mark.Active, "emptied while the item is still carried: no pin, not faint");
+                mark = null;
                 while (Inventory.main.GetPickupCount(tech) > 0)
                 {
                     Pickupable taken = Inventory.main.container.RemoveItem(tech);
@@ -2076,7 +2106,8 @@ namespace QuickSlotsPlus.SelfTest
                     removed.Add(taken);
                 }
                 marks.Refresh(true);
-                Check(mark != null && mark.Faint, $"none carried: the slot shows {name} faint and grey");
+                mark = marks.MarkAt(slot);
+                Check(mark != null && mark.Active && mark.Faint && !mark.Pinned, $"none carried: the slot shows {name} faint and grey, with no pin in play");
                 yield return Frames(2);
                 yield return Shot("readme-", "reserved-faint-bar");
                 Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
@@ -2085,7 +2116,7 @@ namespace QuickSlotsPlus.SelfTest
                 {
                     yield return Frames(2);
                     WheelIcon gone = Wheel.Overlay.Ring.Icons[slot];
-                    Check(gone.Pinned && gone.Faint, $"the overlay shows {name} faint, with its pin");
+                    Check(gone.Pinned && gone.Faint, $"the overlay shows {name} faint, with its green pin");
                     Wheel.Overlay.Ring.PointAt(slot);
                     yield return Frames(3);
                     yield return Shot("readme-", "reserved-faint-overlay");
@@ -2109,11 +2140,14 @@ namespace QuickSlotsPlus.SelfTest
                 marks = ReservedSlots.Instance;
                 marks.Refresh(true);
                 mark = marks.MarkAt(slot);
-                Check(mark != null && mark.Pinned && !mark.Faint, "and the slot isn't faint any more");
+                Check(mark == null || !mark.Active, "and the slot isn't faint any more");
                 Check(PinSprite.Get() != null, PinSprite.FromGame ? $"the pin is the game's own sprite ({PinSprite.Get().name})" : "the pin is drawn (no loaded game sprite is named pin)");
             }
             finally
             {
+                ReservedSlots.PdaForTest = null;
+                ReservedSlots.HoverForTest = null;
+                WheelInput.PinForTest = false;
                 foreach (Pickupable taken in removed)
                 {
                     Inventory.main.ForcePickup(taken);

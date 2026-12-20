@@ -135,31 +135,39 @@ namespace QuickSlotsPlus.Utility
         /// <summary>Whether the item is shown faint and grey (for the self-test).</summary>
         internal bool Faint => faintShown;
 
-        /// <summary>Whether the pin shows (for the self-test).</summary>
-        internal bool Pinned => pin != null && pin.enabled;
+        /// <summary>What the pin in the top right corner shows: nothing, the grey hint that Pin would pin the item, or green, pinned.</summary>
+        internal enum PinMark { None, Hint, Pinned }
 
-        /// <summary>The pin in the top right corner, for a reserved slot.</summary>
-        public void SetPinned(bool pinned)
+        private static readonly Color PinnedColor = new(0.45f, 1f, 0.42f, 1f);
+        private static readonly Color HintColor = new(0.82f, 0.84f, 0.86f, 0.85f);
+
+        /// <summary>The pin shown now (for the self-test).</summary>
+        internal PinMark Pin { get; private set; }
+
+        /// <summary>Whether the green pin shows (for the self-test).</summary>
+        internal bool Pinned => Pin == PinMark.Pinned;
+
+        /// <summary>The pin in the top right corner, where the game puts its pinned recipe's.</summary>
+        public void SetPin(PinMark mark)
         {
+            if (mark == Pin && (pin != null || mark == PinMark.None))
+            {
+                return;
+            }
+            Pin = mark;
             if (pin == null)
             {
-                if (!pinned)
-                {
-                    return;
-                }
                 var pinObject = new GameObject("Pin", typeof(RectTransform));
                 pinObject.layer = root.gameObject.layer;
                 pin = pinObject.AddComponent<Image>();
                 pin.sprite = PinSprite.Get();
-                pin.color = new Color(0.68f, 0.97f, 1f, 0.95f); // the custom labels' blue
                 pin.raycastTarget = false;
                 RectTransformExtensions.SetParams(pin.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
                 PlacePin();
             }
-            if (pin.enabled != pinned)
-            {
-                pin.enabled = pinned;
-            }
+            pin.enabled = mark != PinMark.None;
+            pin.color = mark == PinMark.Pinned ? PinnedColor : HintColor;
+            pin.canvasRenderer.SetAlpha(alpha);
         }
 
         private void PlacePin()

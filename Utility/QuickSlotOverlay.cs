@@ -383,14 +383,42 @@ namespace QuickSlotsPlus.Utility
         }
 
         /// <summary>Empties a slot, as the clear button does on the hovered one.</summary>
+        private static WheelIcon.PinMark PinFor(InventoryItem item, TechType reserved, bool faint)
+        {
+            if (faint)
+            {
+                return WheelIcon.PinMark.Pinned;
+            }
+            if (item == null)
+            {
+                return WheelIcon.PinMark.None;
+            }
+            return reserved != TechType.None && item.techType == reserved ? WheelIcon.PinMark.Pinned : WheelIcon.PinMark.Hint;
+        }
+
+        // Clearing a slot unpins it too (also a faint one, whose item isn't carried), so the item doesn't come back.
         public void ClearSlot(int index)
         {
             QuickSlots slots = Slots;
-            if (!IsOpen || slots == null || index < 0 || index >= slots.slotCount || slots.binding[index] == null)
+            if (!IsOpen || slots == null || index < 0 || index >= slots.slotCount)
             {
                 return;
             }
-            slots.Unbind(index);
+            InventoryItem item = slots.binding[index];
+            TechType reserved = ReservedSlots.PerSlot(Patches.ItemHelper.Allowed, index + 1)[index];
+            bool pinned = reserved != TechType.None && (item == null || item.techType == reserved);
+            if (item == null && !pinned)
+            {
+                return;
+            }
+            if (pinned)
+            {
+                Patches.ItemHelper.TogglePin(reserved, index, out _);
+            }
+            if (item != null)
+            {
+                slots.Unbind(index);
+            }
             ShowSlots();
             // Stays on the slot just emptied, ready to pick something else for it.
             ring.PointAt(index);
@@ -473,7 +501,9 @@ namespace QuickSlotsPlus.Utility
             int count = Count;
             QuickSlots slots = Slots;
             ring.ShowIcons(true);
-            // Reserved slots show a pin, and while empty with none carried, their item faint and grey.
+            // A slot pinned to its item shows a green pin; one whose item isn't pinned there shows the grey
+            // hint while hovered (Pin pins it). Empty with none carried, a pinned slot shows its item faint
+            // and grey. Plain empty slots show no pin: Pin pins what is in the slot.
             TechType[] reserved = ReservedSlots.PerSlot(Patches.ItemHelper.Allowed, count);
             Inventory inventory = Inventory.main;
             for (int i = 0; i < count; i++)
@@ -481,7 +511,7 @@ namespace QuickSlotsPlus.Utility
                 InventoryItem item = slots.binding[i];
                 bool faint = Core.Reservations.ShowFaint(reserved[i] != TechType.None, item == null,
                     item == null && reserved[i] != TechType.None && inventory != null ? inventory.GetPickupCount(reserved[i]) : 1);
-                ring.SetIcon(i, item, LabelUtil.GetSlotKeyText(i), faint ? reserved[i] : TechType.None, reserved[i] != TechType.None);
+                ring.SetIcon(i, item, LabelUtil.GetSlotKeyText(i), faint ? reserved[i] : TechType.None, PinFor(item, reserved[i], faint));
             }
             foreach (WheelIcon icon in pickerIcons)
             {

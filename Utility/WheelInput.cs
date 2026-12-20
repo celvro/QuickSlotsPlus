@@ -150,6 +150,25 @@ namespace QuickSlotsPlus.Utility
             return new Vector2(x, y);
         }
 
+        /*
+         * How far the mouse moved the wheels' pointer this frame. The game's look delta (with its
+         * sensitivity and invert-look) where it gives one; in the PDA and the overlay, where the game
+         * reads no look, the raw mouse axes at about the same scale.
+         */
+        public static Vector2 PointerDelta()
+        {
+            if (Gamepad)
+            {
+                return Vector2.zero;
+            }
+            Vector2 delta = MouseDelta();
+            if (delta == Vector2.zero)
+            {
+                delta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 0.5f;
+            }
+            return delta;
+        }
+
         /// <summary>This frame's mouse movement, up as up whatever the invert-look setting.</summary>
         public static Vector2 MouseDelta()
         {

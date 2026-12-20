@@ -149,6 +149,7 @@ namespace QuickSlotsPlus.SelfTest
             Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
             // Tests that need the other mode set it; the player's own choice must not change the results.
             Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
+            Options.wheelBackdrop = (int)Core.WheelBackdrop.Dark;
             QuickSlotsPlus.RedrawQuickSlots();
             List<InventoryItem> tools = Inventory.main.container.Where(item => item.item != null && IsEquippable(item)).Take(4).ToList();
             if (tools.Count < 4)
@@ -498,19 +499,36 @@ namespace QuickSlotsPlus.SelfTest
             Check(wheelRoot != null && !wheelRoot.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the wheel has no light ring background");
             yield return null;
             Check(Wheel.BackdropRadius >= Wheel.WheelOuterEdge + ItemWheel.BackdropPadding,
-                $"quick select has the dark disc, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
+                $"quick select has its backdrop, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
             Canvas wheelCanvas = Wheel.WheelCanvas;
             uGUI_Pings pings = UnityEngine.Object.FindObjectOfType<uGUI_Pings>();
             Canvas pingsCanvas = pings != null ? pings.GetComponentInParent<Canvas>() : null;
             Check(wheelCanvas != null && wheelCanvas.overrideSorting && pingsCanvas != null && ItemWheel.SortsAbove(wheelCanvas, pingsCanvas),
                 $"quick select sorts above the compass markers ({wheelCanvas?.sortingLayerName} {wheelCanvas?.sortingOrder} vs {pingsCanvas?.name} {pingsCanvas?.sortingLayerName} {pingsCanvas?.sortingOrder})");
+
+            // The blur backdrop: the screen behind, captured the frame the wheel opens.
+            Wheel.CloseWheel(false);
+            Options.wheelBackdrop = (int)Core.WheelBackdrop.Blur;
+            Wheel.OpenWheel();
+            yield return Frames(3);
+            var blurImage = Wheel.Ring.Root.GetComponentsInChildren<UnityEngine.UI.RawImage>(true).FirstOrDefault();
+            Check(Wheel.Ring.Blurred && blurImage != null && blurImage.texture != null && Wheel.Ring.Root.GetComponent<CanvasGroup>().alpha == 1f,
+                "the blur backdrop shows the screen behind, blurred, once captured");
+            Wheel.CloseWheel(false);
+            Options.wheelBackdrop = (int)Core.WheelBackdrop.Dark;
+            Wheel.OpenWheel();
+            yield return null;
+            Check(!Wheel.Ring.Blurred, "and the dark one is back with the option");
             Wheel.CloseWheel(false);
 
             Wheel.OpenOverlay();
             yield return null;
             QuickSlotOverlay overlay = Wheel.Overlay;
             Transform panel = overlay.transform.Find("Panel");
-            Check(panel != null && !panel.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the overlay has no backdrop disc");
+            Check(panel != null && !panel.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the overlay has no light ring background");
+            Check(overlay.Ring.BackdropRadius >= overlay.Ring.OuterEdge + WheelRing.BackdropPadding && !overlay.GetComponent<UnityEngine.UI.Image>().color.a.Equals(0.82f) && overlay.GetComponent<UnityEngine.UI.Image>().color.a == 0f,
+                $"the overlay has the same dark disc as the wheels, not a dimmed screen ({overlay.Ring.BackdropRadius:0} px)");
+            Check(overlay.Ring.CursorHidden && !Cursor.visible, "the cursor is hidden while the overlay is open");
             int count = QuickSlots.slotCount;
             bool ring = true, oneText = true;
             for (int i = 0; i < count; i++)
@@ -808,9 +826,11 @@ namespace QuickSlotsPlus.SelfTest
             }
             Check(wheelCanvas != null && wheelCanvas.overrideSorting && below == null,
                 $"the assign wheel sorts over every PDA canvas (layer {wheelCanvas?.sortingLayerName} {wheelCanvas?.sortingOrder}; not over {below?.name} {below?.sortingLayerName} {below?.sortingOrder})");
-            Check(Wheel.WheelDimmed, "and dims the PDA behind it");
+            Check(Wheel.Ring.CentreShown, "the item being bound shows in the middle of the assign wheel");
+            yield return Frames(2);
+            Check(Wheel.Ring.CursorHidden && UWE.Utils.lockCursor && !Cursor.visible, "the cursor stays hidden through the game's own lock, so it does not flicker");
             Check(Wheel.BackdropRadius >= Wheel.WheelOuterEdge + ItemWheel.BackdropPadding,
-                $"a dark disc sits behind the wheel, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
+                $"a backdrop sits behind the wheel, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
             int target = 5; // empty in the test bar
             var (x, y) = Wheel.WheelPosition(Wheel.WheelSlots.IndexOf(target));
             Wheel.SetPointer(x, y);
@@ -1589,6 +1609,7 @@ namespace QuickSlotsPlus.SelfTest
             private int quickbarStyle, hudPosition, overlayPause, wheelSelect;
             private bool wheelShowLabels;
             private float hudIconSize, hudPopupIconSize, hudPopupSeconds, wheelDeadZone;
+            private int wheelBackdrop;
             private InventoryItem[] binding;
             private string allowItems, customLabels;
 
@@ -1616,6 +1637,7 @@ namespace QuickSlotsPlus.SelfTest
                     hudPopupIconSize = options.hudPopupIconSize,
                     hudPopupSeconds = options.hudPopupSeconds,
                     wheelDeadZone = options.wheelDeadZone,
+                    wheelBackdrop = options.wheelBackdrop,
                     binding = (InventoryItem[])Inventory.main.quickSlots.binding.Clone(),
                     allowItems = ReadOrNull(ItemHelper.FilePath),
                     customLabels = ReadOrNull(LabelUtil.CustomLabelsPath),
@@ -1649,6 +1671,7 @@ namespace QuickSlotsPlus.SelfTest
                 options.hudPopupIconSize = hudPopupIconSize;
                 options.hudPopupSeconds = hudPopupSeconds;
                 options.wheelDeadZone = wheelDeadZone;
+                options.wheelBackdrop = wheelBackdrop;
                 if (ItemWheel.Instance != null)
                 {
                     ItemWheel.Instance.HoldForTest = false;

@@ -379,6 +379,13 @@ namespace QuickSlotsPlus.Core
         }
     }
 
+    /// <summary>What is behind the wheels: a near-black disc, or the screen behind them blurred.</summary>
+    public enum WheelBackdrop
+    {
+        Dark,
+        Blur,
+    }
+
     /// <summary>How the item wheel picks the hovered item.</summary>
     public enum WheelSelectMode
     {

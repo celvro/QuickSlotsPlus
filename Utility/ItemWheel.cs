@@ -33,8 +33,6 @@ namespace QuickSlotsPlus.Utility
         private const float CornerInset = 150f;
         private const float PopupFadeSeconds = 0.5f;
         private const float HudMargin = 24f;
-        private const float WheelIconSize = 72f;
-        private const float MouseScale = 12f;
         private const int PopupPerSide = 2;
 
         private uGUI_QuickSlots bar;
@@ -53,27 +51,7 @@ namespace QuickSlotsPlus.Utility
         private readonly List<Vector2> swipeFrom = new();
         private readonly List<Vector2> swipeTo = new();
 
-        private RectTransform wheelRoot;
-        private readonly List<WheelIcon> wheelIcons = new();
-        private TextMeshProUGUI wheelName;
-        private TextMeshProUGUI wheelPrompt;
-        private WheelPointer wheelGlow;
-        private Image wheelDim;
-        private Image wheelBackdrop;
-        private static Sprite discSprite;
-
-        /// <summary>The disc behind the PDA's wheel reaches this far past the icons and their labels.</summary>
-        internal const float BackdropPadding = 12f;
-        private const float LabelBelowIcon = 24f;
-
-        internal float BackdropRadius => wheelBackdrop != null ? wheelBackdrop.rectTransform.sizeDelta.x / 2f : 0f;
-        internal float WheelOuterEdge => wheelRadius + HoveredIconSize / 2f + LabelBelowIcon;
-        private Vector3 lastMouse;
-        internal const float HoveredIconSize = WheelIconSize * 1.2f;
-        internal float WheelRadius => wheelRadius;
-        private readonly StickFilter stick = new();
-        private float wheelRadius;
-        private Vector2 pointer;
+        private WheelRing ring;
         private bool cameraWasEnabled;
         private GameObject inputBlocker;
         private bool crosshairHidden;
@@ -102,21 +80,26 @@ namespace QuickSlotsPlus.Utility
         /// <summary>The wheel is open in the PDA, binding an item to a slot.</summary>
         public bool Assigning => WheelOpen && assignItem != null;
         /// <summary>The stick (or the mouse) has aimed since the wheel opened.</summary>
-        public bool WheelAimed { get; private set; }
+        public bool WheelAimed => ring != null && ring.Aimed;
         public int HoveredSlot { get; private set; } = -1;
         public int HudSlot { get; private set; } = -1;
         public float PopupAlpha => popupGroup != null ? popupGroup.alpha : 0f;
         public bool BarHidden => takenOver;
         public QuickSlotOverlay Overlay => overlay;
         internal RectTransform Root => root;
-        internal WheelPointer Pointer => wheelGlow;
-        internal Canvas WheelCanvas => wheelRoot != null ? wheelRoot.GetComponent<Canvas>() : null;
-        internal bool WheelDimmed => wheelDim != null && wheelDim.gameObject.activeInHierarchy;
-        internal string PromptText => wheelPrompt != null ? wheelPrompt.text : "";
+        internal WheelRing Ring => ring;
+        internal WheelPointer Pointer => ring.PointerView;
+        internal float BackdropRadius => ring.BackdropRadius;
+        internal float WheelOuterEdge => ring.OuterEdge;
+        internal float WheelRadius => ring.Radius;
+        internal const float HoveredIconSize = WheelRing.HoveredSize;
+        internal const float BackdropPadding = WheelRing.BackdropPadding;
+        internal Canvas WheelCanvas => ring?.Canvas;
+        internal string PromptText => ring != null ? ring.PromptText : "";
         internal TextMeshProUGUI PopupPreviousText => popupPrevious;
         internal TextMeshProUGUI PopupNextText => popupNext;
         internal IReadOnlyList<WheelIcon> PopupIcons => popupIcons;
-        internal IReadOnlyList<WheelIcon> WheelIcons => wheelIcons;
+        internal IReadOnlyList<WheelIcon> WheelIcons => ring.Icons;
         internal WheelIcon HudIcon => hud;
         internal bool Swiping => swipeStartedAt > 0f;
         internal bool InputBlocked => inputBlocker != null && inputBlocker.activeSelf;
@@ -218,41 +201,7 @@ namespace QuickSlotsPlus.Utility
                 popupPrevious = LabelUtil.NewText(popupRoot, "Previous", 28f);
                 popupNext = LabelUtil.NewText(popupRoot, "Next", 28f);
 
-                var wheel = new GameObject("Wheel", typeof(RectTransform));
-                wheel.layer = go.layer;
-                wheelRoot = (RectTransform)wheel.transform;
-                RectTransformExtensions.SetParams(wheelRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
-                // Its own canvas, so the assign wheel can sort over the PDA (SortOver); in the world it sorts with the HUD.
-                wheel.AddComponent<Canvas>();
-                wheel.AddComponent<uGUI_GraphicRaycaster>().guiCameraSpace = true;
-                // Dims the PDA behind its assign wheel, and takes the clicks so none reach the items under it.
-                var dimObject = new GameObject("Dim", typeof(RectTransform));
-                dimObject.layer = go.layer;
-                wheelDim = dimObject.AddComponent<Image>();
-                RectTransformExtensions.SetParams(wheelDim.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), wheelRoot);
-                wheelDim.rectTransform.sizeDelta = new Vector2(8000f, 8000f);
-                wheelDim.color = new Color(0f, 0.02f, 0.05f, 0.7f);
-                wheelDim.raycastTarget = true;
-                // A near-black disc right behind the wheel, so it reads clearly against the world and the busy PDA.
-                var backdropObject = new GameObject("Backdrop", typeof(RectTransform));
-                backdropObject.layer = go.layer;
-                wheelBackdrop = backdropObject.AddComponent<Image>();
-                wheelBackdrop.sprite = DiscSprite();
-                wheelBackdrop.color = new Color(0.01f, 0.02f, 0.03f, 0.94f);
-                wheelBackdrop.raycastTarget = false;
-                RectTransformExtensions.SetParams(wheelBackdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), wheelRoot);
-                dimObject.SetActive(false);
-                wheelGlow = new WheelPointer(wheelRoot);
-                // The pointer puts itself first; the disc goes under it and the dim under both.
-                backdropObject.transform.SetAsFirstSibling();
-                dimObject.transform.SetAsFirstSibling();
-                for (int i = 0; i < 20; i++)
-                {
-                    wheelIcons.Add(new WheelIcon(wheelRoot, bar, "Wheel" + (i + 1), true));
-                }
-                wheelName = LabelUtil.NewText(wheelRoot, "Name", 26f);
-                wheelPrompt = LabelUtil.NewText(wheelRoot, "Prompt", 22f);
-                wheel.SetActive(false);
+                ring = new WheelRing(root, bar, "Wheel");
 
                 var overlayObject = new GameObject("Overlay", typeof(RectTransform));
                 overlayObject.layer = go.layer;
@@ -296,10 +245,6 @@ namespace QuickSlotsPlus.Utility
                 {
                     icon.label.gameObject.SetActive(options.wheelShowLabels);
                 }
-            }
-            foreach (WheelIcon icon in wheelIcons)
-            {
-                icon.SetSize(WheelIconSize);
             }
             if (hud.label != null)
             {
@@ -858,69 +803,7 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        /*
-         * Sorts the wheel above every canvas under over (the PDA), by sorting layer first and order
-         * second, or with the HUD again for null. The canvas must be active for overrideSorting to hold.
-         */
-        private void SortOver(params Component[] over)
-        {
-            Canvas canvas = WheelCanvas;
-            if (canvas == null)
-            {
-                return;
-            }
-            Canvas top = null;
-            foreach (Canvas other in over.Where(c => c != null).SelectMany(c => c.GetComponentsInParent<Canvas>(true).Concat(c.GetComponentsInChildren<Canvas>(true))))
-            {
-                // Not itself, nor the overlay, which closes the wheel anyway.
-                if (other == canvas || other.transform.IsChildOf(wheelRoot) || overlay != null && other.transform.IsChildOf(overlay.transform))
-                {
-                    continue;
-                }
-                if (top == null || SortsAbove(other, top))
-                {
-                    top = other;
-                }
-            }
-            canvas.overrideSorting = true;
-            canvas.sortingLayerID = top != null ? top.sortingLayerID : 0;
-            canvas.sortingOrder = (top != null ? top.sortingOrder : 0) + 50;
-        }
-
-        private const float DiscFeather = 4f;
-
-        // A filled circle with an anti-aliased edge (DiscFeather of the 512 px size wide).
-        private static Sprite DiscSprite()
-        {
-            if (discSprite != null)
-            {
-                return discSprite;
-            }
-            const int size = 256;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "QuickSlotsPlusDisc" };
-            var pixels = new Color32[size * size];
-            float radius = size / 2f, edge = 2f;
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float d = Mathf.Sqrt((x + 0.5f - radius) * (x + 0.5f - radius) + (y + 0.5f - radius) * (y + 0.5f - radius));
-                    float a = Mathf.Clamp01((radius - d) / edge);
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
-                }
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            discSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
-            discSprite.name = "QuickSlotsPlusDisc";
-            return discSprite;
-        }
-
-        internal static bool SortsAbove(Canvas a, Canvas b)
-        {
-            int la = SortingLayer.GetLayerValueFromID(a.sortingLayerID), lb = SortingLayer.GetLayerValueFromID(b.sortingLayerID);
-            return la != lb ? la > lb : a.sortingOrder > b.sortingOrder;
-        }
+        internal static bool SortsAbove(Canvas a, Canvas b) => WheelRing.SortsAbove(a, b);
 
         private void UpdatePopup(QuickSlots slots)
         {
@@ -1023,55 +906,14 @@ namespace QuickSlotsPlus.Utility
 
         private bool ShowWheel(QuickSlots slots, bool fromPad, int startIndex, bool inWorld)
         {
-            int count = WheelSlots.Count;
-            // The PDA's wheel sits wider, clear of the item grid's middle.
-            wheelRadius = inWorld ? WheelGeometry.Radius(count, WheelIconSize, 150f) : WheelGeometry.Radius(count, WheelIconSize * 1.3f, 230f);
-            if (wheelDim != null)
-            {
-                wheelDim.gameObject.SetActive(!inWorld);
-            }
-            if (wheelBackdrop != null)
-            {
-                // Solid out to the padding; its last few pixels fade so the edge is not jagged.
-                float backdrop = (WheelOuterEdge + BackdropPadding + DiscFeather) * 2f;
-                wheelBackdrop.rectTransform.sizeDelta = new Vector2(backdrop, backdrop);
-            }
             if (!inWorld)
             {
                 uGUI_Tooltip.Clear();
             }
-            bool labels = QuickSlotsPlus.Options.wheelShowLabels;
-            for (int i = 0; i < wheelIcons.Count; i++)
-            {
-                WheelIcon icon = wheelIcons[i];
-                icon.Active = i < count;
-                if (i >= count)
-                {
-                    continue;
-                }
-                var (x, y) = WheelGeometry.Position(i, count, wheelRadius);
-                icon.SetPosition(x, y);
-                icon.SetItem(slots.binding[WheelSlots[i]]);
-                icon.SetRing(false);
-                if (icon.label != null)
-                {
-                    icon.label.gameObject.SetActive(labels);
-                    icon.SetLabel(labels ? LabelUtil.GetSlotKeyText(WheelSlots[i]) : "");
-                }
-            }
-            wheelPrompt.rectTransform.anchoredPosition = new Vector2(0f, -(wheelRadius + WheelIconSize * 0.9f + 24f));
-            wheelPrompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 900f);
-
-            // Start on the equipped item, so opening and letting go without aiming changes nothing.
-            int current = startIndex;
-            pointer = current >= 0 ? ToVector(WheelGeometry.Position(current, count, wheelRadius)) * (inWorld ? 0.5f : 1f) : Vector2.zero;
             HoveredSlot = -1;
-            WheelAimed = false;
-            stick.Reset();
             wheelFromPad = fromPad;
             wheelReleased = false;
             wheelOpenedAt = Time.unscaledTime;
-            lastMouse = Input.mousePosition;
 
             // In the PDA its own input group keeps the input; taking it would close the PDA.
             MainCameraControl camera = MainCameraControl.main;
@@ -1095,16 +937,20 @@ namespace QuickSlotsPlus.Utility
                 }
             }
             WheelOpen = true;
-            wheelRoot.gameObject.SetActive(true);
-            // Only once it is active: an inactive canvas drops overrideSorting.
+            // On foot over the rest of the HUD (the compass, its beacon markers, the bar); in the PDA over the PDA.
             if (inWorld)
             {
-                // Over the rest of the HUD: the compass, its beacon markers and the bar.
-                SortOver(wheelRoot.parent.GetComponentInParent<Canvas>()?.rootCanvas, FindObjectOfType<uGUI_Pings>());
+                ring.Open(this, WheelSlots.Count, false, false, startIndex, root.GetComponentInParent<Canvas>()?.rootCanvas, FindObjectOfType<uGUI_Pings>());
             }
             else
             {
-                SortOver(uGUI_PDA.main);
+                ring.Open(this, WheelSlots.Count, true, true, startIndex, uGUI_PDA.main);
+            }
+            ring.SetCentreItem(inWorld ? null : assignItem);
+            bool labels = QuickSlotsPlus.Options.wheelShowLabels;
+            for (int i = 0; i < WheelSlots.Count; i++)
+            {
+                ring.SetIcon(i, slots.binding[WheelSlots[i]], labels ? LabelUtil.GetSlotKeyText(WheelSlots[i]) : null);
             }
             popupGroup.alpha = 0f;
             UpdateWheel(slots);
@@ -1120,11 +966,7 @@ namespace QuickSlotsPlus.Utility
             }
             WheelOpen = false;
             wheelReleased = false;
-            if (wheelRoot != null)
-            {
-                wheelRoot.gameObject.SetActive(false);
-            }
-            wheelGlow?.Hide();
+            ring?.Close();
             MainCameraControl camera = MainCameraControl.main;
             if (camera != null)
             {
@@ -1178,7 +1020,7 @@ namespace QuickSlotsPlus.Utility
             {
                 return;
             }
-            Vector2 keep = pointer;
+            Vector2 keep = ring.Pointer;
             bool aimed = WheelAimed;
             bool released = wheelReleased;
             bool fromPad = wheelFromPad;
@@ -1186,8 +1028,10 @@ namespace QuickSlotsPlus.Utility
             CloseWheel(false);
             if (OpenWheel(fromPad))
             {
-                pointer = keep;
-                WheelAimed = aimed;
+                if (aimed)
+                {
+                    ring.SetPointer(keep);
+                }
                 wheelReleased = released;
                 wheelOpenedAt = openedAt;
                 UpdateWheel(slots);
@@ -1197,23 +1041,21 @@ namespace QuickSlotsPlus.Utility
         /// <summary>Points the wheel at (x, y) from its centre, as the mouse or stick would.</summary>
         public void SetPointer(float x, float y)
         {
-            pointer = new Vector2(x, y);
-            WheelAimed = true;
+            ring.SetPointer(new Vector2(x, y));
             if (WheelOpen)
             {
                 UpdateWheel(PlayerSlots);
             }
         }
 
-        public (float x, float y) WheelPosition(int index) => WheelGeometry.Position(index, WheelSlots.Count, wheelRadius);
+        public (float x, float y) WheelPosition(int index) => ring.Position(index);
 
         private void MoveHover(int direction)
         {
             int count = WheelSlots.Count;
             int index = WheelSlots.IndexOf(HoveredSlot);
             index = index < 0 ? (direction > 0 ? 0 : count - 1) : ((index + direction) % count + count) % count;
-            pointer = ToVector(WheelGeometry.Position(index, count, wheelRadius));
-            WheelAimed = true;
+            ring.PointAt(index);
         }
 
         private void UpdateWheel(QuickSlots slots)
@@ -1222,91 +1064,31 @@ namespace QuickSlotsPlus.Utility
             {
                 return;
             }
-            // The stick through its filter: letting go keeps the item, and its spring-back is ignored.
-            Vector2 raw = WheelInput.AimRaw();
-            if (WheelInput.Gamepad && stick.Update(raw.x, raw.y, WheelInput.StickDeadZone, Time.unscaledTime))
+            // The stick or the mouse moves the pointer; the item whose sector holds it is hovered.
+            ring.UpdatePointer();
+            int index = ring.Hovered;
+            HoveredSlot = index >= 0 && index < WheelSlots.Count ? WheelSlots[index] : -1;
+            int current = WheelSlots.IndexOf(CurrentSlot(slots));
+            for (int i = 0; i < WheelSlots.Count; i++)
             {
-                pointer = new Vector2(stick.Direction.x, stick.Direction.y) * wheelRadius;
-                WheelAimed = true;
+                ring.Icons[i].SetItem(slots.binding[WheelSlots[i]]);
             }
-            else if (Assigning)
-            {
-                // The PDA's cursor is free: once it moves, point where it is.
-                Vector3 mouse = Input.mousePosition;
-                Camera camera = SNCameraRoot.main != null ? SNCameraRoot.main.guiCam : MainCamera.camera;
-                if (!WheelInput.Gamepad && (mouse - lastMouse).sqrMagnitude > 0.25f
-                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(wheelRoot, mouse, camera, out Vector2 local))
-                {
-                    pointer = local;
-                    WheelAimed = true;
-                }
-                lastMouse = mouse;
-            }
-            else
-            {
-                Vector2 delta = WheelInput.MouseDelta() * MouseScale;
-                if (delta != Vector2.zero)
-                {
-                    var (x, y) = WheelGeometry.MovePointer(pointer.x, pointer.y, delta.x, delta.y, wheelRadius);
-                    pointer = new Vector2(x, y);
-                    WheelAimed = true;
-                }
-            }
+            // Empty slots (only in the PDA's wheel) show dimmer, so the filled ones read first.
+            ring.Draw(current, i => slots.binding[WheelSlots[i]] == null);
 
-            int count = WheelSlots.Count;
-            float deadZone = wheelRadius * 0.3f;
-            int index = WheelGeometry.StickyIndexAt(pointer.x, pointer.y, count, deadZone, WheelSlots.IndexOf(HoveredSlot));
-            HoveredSlot = index >= 0 ? WheelSlots[index] : -1;
-            int current = CurrentSlot(slots);
-            for (int i = 0; i < count; i++)
-            {
-                WheelIcon icon = wheelIcons[i];
-                bool hovered = i == index;
-                icon.SetRing(hovered);
-                icon.SetSize(hovered ? HoveredIconSize : WheelIconSize);
-                icon.SetAlpha(hovered || WheelSlots[i] == current ? 1f : 0.7f);
-                icon.SetItem(slots.binding[WheelSlots[i]]);
-                // Empty slots (only in the PDA's wheel) show dimmer, so the filled ones read first.
-                if (slots.binding[WheelSlots[i]] == null && !hovered)
-                {
-                    icon.SetAlpha(0.45f);
-                }
-            }
-
-            // The marker follows the pointer; faint lines set the hovered item's sector apart.
-            if (index >= 0)
-            {
-                wheelGlow.Show(pointer, index, count, wheelRadius, WheelIconSize, HoveredIconSize);
-            }
-            else
-            {
-                wheelGlow.Hide();
-            }
-
-            if (wheelName != null)
-            {
-                InventoryItem item = HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null;
-                if (Assigning && item == null)
-                {
-                    item = assignItem;
-                }
-                string name = item != null ? Language.main.Get(item.techType.AsString()) : "";
-                if (wheelName.text != name)
-                {
-                    wheelName.text = name;
-                }
-            }
+            // The assign wheel names the item being bound, shown in its middle; the others the hovered one.
+            InventoryItem item = Assigning ? assignItem : HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null;
+            ring.SetName(item != null ? Language.main.Get(item.techType.AsString()) : "");
             // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
             bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
             bool padConfirm = Assigning && wheelFromPad;
             string select = confirm || padConfirm ? WheelInput.SubmitText() : WheelInput.WheelButtonText();
             // Only the PDA's wheel clears slots; on foot that is the overlay's job.
-            string prompt = WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null);
-            if (wheelPrompt.text != prompt)
-            {
-                wheelPrompt.text = prompt;
-            }
+            ring.SetPrompt(WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null));
         }
+
+        // After the game's own cursor handling, so the wheels keep the cursor hidden.
+        private void LateUpdate() => ring?.LateUpdate();
 
         private static Vector2 ToVector((float x, float y) p) => new(p.x, p.y);
 

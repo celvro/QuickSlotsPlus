@@ -9,12 +9,13 @@ using UWE;
 namespace QuickSlotsPlus.Utility
 {
     /*
-     * The item wheel mode's full overlay: every quick slot in a grid, empty ones included, over a
-     * dimmed screen. Like the PDA it frees the cursor and stops the player (it is a uGUI_InputGroup),
+     * The item wheel mode's full overlay: every quick slot on the same ring as the item wheel
+     * (WheelRing), empty ones included. Like the PDA it frees the cursor and stops the player (it is a uGUI_InputGroup),
      * and it can pause the game; but it is never open together with the PDA: it won't open while the
      * PDA is in use, and opening the PDA closes it (PDA_Open_Patch).
      *
-     * Mouse: hover and click. Controller: D-pad or left stick to move, Submit to choose, Cancel to close.
+     * Mouse: move the pointer and click; the cursor is hidden. Controller: either stick or the D-pad
+     * to move, Submit to choose, Cancel to close.
      * Choosing a filled slot equips it and closes the overlay; choosing an empty one lists the items in
      * the inventory that can go on the quickbar, and choosing one of those binds it to that slot.
      */
@@ -24,8 +25,8 @@ namespace QuickSlotsPlus.Utility
         // Update reads the click itself.
         public void OnPointerDown(PointerEventData eventData) { }
 
-        private const float CellSize = 76f;
-        private const float CellStep = 112f;
+        private const float PickerSize = WheelRing.IconSize * 0.9f;
+        private const float PickerStep = 96f;
         private const int PickerColumns = 8;
         private const int PickerMax = 32;
 
@@ -34,14 +35,7 @@ namespace QuickSlotsPlus.Utility
 
         private RectTransform panel;
         private TextMeshProUGUI title;
-        private TextMeshProUGUI itemName;
-        private TextMeshProUGUI prompt;
-        private WheelPointer arrow;
-        private Vector2 aimPoint;
-        private bool aimFromStick;
-        private readonly StickFilter stick = new();
-        private float ringRadius;
-        private readonly List<WheelIcon> cells = new();
+        private WheelRing ring;
         private readonly List<WheelIcon> pickerIcons = new();
         private uGUI_QuickSlots bar;
         private bool paused;
@@ -79,17 +73,22 @@ namespace QuickSlotsPlus.Utility
         public int PickingFor { get; private set; } = -1;
         public List<InventoryItem> PickerItems { get; } = new();
         /// <summary>A stick has aimed since it opened.</summary>
-        public bool Aimed { get; private set; }
-        internal WheelPointer Pointer => arrow;
-        internal float RingRadius => ringRadius;
-        internal float CellSizeNow => CellSize;
-        internal string PromptText => prompt != null ? prompt.text : "";
-        internal IReadOnlyList<WheelIcon> Cells => cells;
-        internal void HoverForTest(int index) => Hovered = index;
-        internal (float x, float y) CellPosition(int slot) => (cells[slot].root.anchoredPosition.x, cells[slot].root.anchoredPosition.y);
-        internal bool CellHasLabel(int slot) => cells[slot].label != null && cells[slot].label.gameObject.activeSelf;
+        public bool Aimed => ring != null && ring.Aimed;
+        internal WheelRing Ring => ring;
+        internal WheelPointer Pointer => ring.PointerView;
+        internal float RingRadius => ring.Radius;
+        internal string PromptText => ring != null ? ring.PromptText : "";
+        internal IReadOnlyList<WheelIcon> Cells => ring.Icons;
+        internal void HoverForTest(int index)
+        {
+            ring.PointAt(index);
+            ring.UpdateHovered();
+            Hovered = PickingFor >= 0 ? index : ring.Hovered;
+        }
+        internal (float x, float y) CellPosition(int slot) => (ring.Icons[slot].root.anchoredPosition.x, ring.Icons[slot].root.anchoredPosition.y);
+        internal bool CellHasLabel(int slot) => ring.Icons[slot].label != null && ring.Icons[slot].label.gameObject.activeSelf;
         /// <summary>Texts drawn on each slot cell: the hotkey label only, no separate slot number.</summary>
-        internal int CellTextCount(int slot) => cells[slot].root.GetComponentsInChildren<TextMeshProUGUI>(true).Length;
+        internal int CellTextCount(int slot) => ring.Icons[slot].root.GetComponentsInChildren<TextMeshProUGUI>(true).Length;
 
         internal void Build(Transform parent, uGUI_QuickSlots quickSlots)
         {
@@ -100,30 +99,24 @@ namespace QuickSlotsPlus.Utility
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
 
-            // Its own canvas and raycaster, with the dimmed backdrop as a raycast target: a click that hits
-            // nothing in an input group makes FPSInputModule deselect the group, which closed the overlay.
+            // Its own canvas and raycaster, with a clear full-screen image as a raycast target: a click that
+            // hits nothing in an input group makes FPSInputModule deselect the group, which closed the overlay.
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.overrideSorting = true;
             canvas.sortingOrder = 100;
             // The HUD canvas is world space, drawn by the GUI camera: the game's raycaster knows that camera.
             gameObject.AddComponent<uGUI_GraphicRaycaster>().guiCameraSpace = true;
-            var dim = gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0.02f, 0.05f, 0.82f);
-            dim.raycastTarget = true;
+            var catcher = gameObject.AddComponent<Image>();
+            catcher.color = Color.clear;
+            catcher.raycastTarget = true;
 
             var panelObject = new GameObject("Panel", typeof(RectTransform));
             panelObject.layer = gameObject.layer;
             panel = (RectTransform)panelObject.transform;
             RectTransformExtensions.SetParams(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), rect);
 
-            arrow = new WheelPointer(panel);
+            ring = new WheelRing(panel, bar, "Ring");
             title = LabelUtil.NewText(panel, "Title", 40f);
-            itemName = LabelUtil.NewText(panel, "ItemName", 28f);
-            prompt = LabelUtil.NewText(panel, "Prompt", 22f);
-            for (int i = 0; i < 20; i++)
-            {
-                cells.Add(new WheelIcon(panel, bar, "Slot" + (i + 1), true));
-            }
             for (int i = 0; i < PickerMax; i++)
             {
                 pickerIcons.Add(new WheelIcon(panel, bar, "Pick" + i, false));
@@ -132,19 +125,15 @@ namespace QuickSlotsPlus.Utility
 
         internal void Layout()
         {
-            foreach (WheelIcon cell in cells)
-            {
-                cell.SetSize(CellSize);
-            }
             foreach (WheelIcon icon in pickerIcons)
             {
-                icon.SetSize(CellSize * 0.8f);
+                icon.SetSize(PickerSize);
             }
         }
 
         private static QuickSlots Slots => Inventory.main != null ? Inventory.main.quickSlots : null;
 
-        private int Count => Slots != null ? Mathf.Min(Slots.slotCount, cells.Count) : 0;
+        private int Count => Slots != null ? Mathf.Min(Slots.slotCount, ring.Icons.Count) : 0;
 
         // ------------------------------------------------------------------------------------ open / close
 
@@ -176,13 +165,16 @@ namespace QuickSlotsPlus.Utility
             this.fromPad = fromPad;
             padReleased = !fromPad;
             openedAt = Time.unscaledTime;
-            Aimed = false;
-            stick.Reset();
-            Hovered = Mathf.Clamp(ItemWheel.CurrentSlot(Slots), 0, Mathf.Max(0, Count - 1));
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            ShowSlots();
+            // Its input group first: selecting it unlocks the cursor, which the ring then locks and hides.
             Select(lockMovement: true);
+            // The pointer starts towards the equipped item.
+            ring.UiOwner = true;
+            ring.Open(this, Count, false, false, ItemWheel.CurrentSlot(Slots));
+            ring.UpdateHovered();
+            Hovered = ring.Hovered;
+            ShowSlots();
 
             if (OverlayRules.ShouldPause(QuickSlotsPlus.Options.Pause, MiscSettings.pdaPause))
             {
@@ -203,7 +195,7 @@ namespace QuickSlotsPlus.Utility
             closing = true;
             IsOpen = false;
             PickingFor = -1;
-            arrow?.Hide();
+            ring?.Close();
             if (paused)
             {
                 FreezeTime.End(PauseId);
@@ -275,17 +267,11 @@ namespace QuickSlotsPlus.Utility
             }
 
             int count = PickingFor >= 0 ? PickerItems.Count : Count;
-            int moved = Navigate(count);
-            bool mouseMoved = Input.GetAxisRaw("Mouse X") != 0f || Input.GetAxisRaw("Mouse Y") != 0f;
-            if (moved < 0 && mouseMoved)
+            ring.LateUpdate();
+            if (Navigate(count) < 0)
             {
-                int under = IndexUnderMouse(count);
-                if (under >= 0)
-                {
-                    Hovered = under;
-                }
+                Aim(count);
             }
-            AimWithStick(count);
 
             bool heldForTest = ItemWheel.Instance != null && ItemWheel.Instance.HoldForTest;
             if (fromPad && !padReleased && !heldForTest && !GameInput.GetButtonHeld(GameInput.Button.CyclePrev))
@@ -308,13 +294,11 @@ namespace QuickSlotsPlus.Utility
                 }
             }
 
-            // UISubmit is also the left mouse button, so a mouse click counts only on a slot, and only
-            // a controller's Submit chooses the highlighted one.
-            int clicked = Input.GetMouseButtonDown(0) ? IndexUnderMouse(count) : -1;
-            bool submit = WheelInput.Gamepad && GameInput.GetButtonDown(GameInput.Button.UISubmit);
-            if (clicked >= 0 || submit)
+            // A click or a controller's Submit chooses what the pointer is on.
+            bool submit = Input.GetMouseButtonDown(0) || WheelInput.Gamepad && GameInput.GetButtonDown(GameInput.Button.UISubmit);
+            if (submit)
             {
-                Choose(clicked >= 0 ? clicked : Hovered);
+                Choose(Hovered);
                 if (!IsOpen)
                 {
                     return;
@@ -324,28 +308,24 @@ namespace QuickSlotsPlus.Utility
         }
 
         /*
-         * Either stick points at a slot on the ring, as on the item wheel; while picking an item, at
-         * the item whose direction from the middle is closest. Up is up whatever invert-look says.
+         * The stick or the mouse moves the ring's pointer, as on the item wheel: on the ring the slot
+         * whose sector holds it is hovered; while picking an item, the item whose direction from the
+         * middle is closest to the pointer's.
          */
-        private void AimWithStick(int count)
+        private void Aim(int count)
         {
-            Vector2 raw = WheelInput.AimRaw();
-            bool changed = stick.Update(raw.x, raw.y, WheelInput.StickDeadZone, Time.unscaledTime);
-            // The marker follows the stick only while it is held out; the D-pad moves the hover otherwise.
-            aimFromStick = count > 0 && stick.HasDirection && raw.magnitude > WheelInput.StickDeadZone;
-            if (!changed || count <= 0)
-            {
-                return;
-            }
-            Vector2 aim = new(stick.Direction.x, stick.Direction.y);
-            Aimed = true;
+            bool moved = ring.UpdatePointer();
             if (PickingFor < 0)
             {
-                Hovered = WheelGeometry.StickyIndexAt(aim.x, aim.y, count, 0f, Hovered);
-                aimPoint = aim.normalized * ringRadius;
+                Hovered = ring.Hovered;
                 return;
             }
-            Vector2 direction = aim.normalized;
+            Vector2 pointer = ring.Pointer;
+            if (!moved || count <= 0 || pointer.sqrMagnitude < 1f)
+            {
+                return;
+            }
+            Vector2 direction = pointer.normalized;
             float best = -2f;
             for (int i = 0; i < count && i < pickerIcons.Count; i++)
             {
@@ -357,7 +337,6 @@ namespace QuickSlotsPlus.Utility
                     Hovered = i;
                 }
             }
-            aimFromStick = false;
         }
 
         private int Navigate(int count)
@@ -371,7 +350,14 @@ namespace QuickSlotsPlus.Utility
             {
                 return -1;
             }
-            Hovered = PickingFor >= 0 ? PickerMove(Hovered, dx, dy, count) : OverlayRing.Move(Hovered, dx, dy, count);
+            if (PickingFor >= 0)
+            {
+                Hovered = PickerMove(Hovered, dx, dy, count);
+                return Hovered;
+            }
+            ring.PointAt(OverlayRing.Move(Hovered, dx, dy, count));
+            ring.UpdateHovered();
+            Hovered = ring.Hovered;
             return Hovered;
         }
 
@@ -385,24 +371,12 @@ namespace QuickSlotsPlus.Utility
             return Mathf.Clamp(next, 0, count - 1);
         }
 
-        private int IndexUnderMouse(int count)
+        private void LateUpdate()
         {
-            Camera camera = SNCameraRoot.main != null ? SNCameraRoot.main.guiCam : MainCamera.camera;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(panel, Input.mousePosition, camera, out Vector2 local))
+            if (IsOpen)
             {
-                return -1;
+                ring?.LateUpdate();
             }
-            List<WheelIcon> icons = PickingFor >= 0 ? pickerIcons : cells;
-            float half = (PickingFor >= 0 ? CellSize * 0.8f : CellSize) * 0.6f;
-            for (int i = 0; i < count && i < icons.Count; i++)
-            {
-                Vector2 centre = icons[i].root.anchoredPosition;
-                if (Mathf.Abs(local.x - centre.x) <= half && Mathf.Abs(local.y - centre.y) <= half)
-                {
-                    return i;
-                }
-            }
-            return -1;
         }
 
         /// <summary>Empties a slot, as the clear button does on the hovered one.</summary>
@@ -415,7 +389,10 @@ namespace QuickSlotsPlus.Utility
             }
             slots.Unbind(index);
             ShowSlots();
-            Hovered = index;
+            // Stays on the slot just emptied, ready to pick something else for it.
+            ring.PointAt(index);
+            ring.UpdateHovered();
+            Hovered = ring.Hovered;
         }
 
         /// <summary>When a held controller button opened the overlay, its release is timed from the press.</summary>
@@ -437,13 +414,16 @@ namespace QuickSlotsPlus.Utility
             }
             if (PickingFor >= 0)
             {
+                int slot = PickingFor;
                 if (index < PickerItems.Count)
                 {
-                    slots.Bind(PickingFor, PickerItems[index]);
-                    Hovered = PickingFor;
+                    slots.Bind(slot, PickerItems[index]);
                 }
                 PickingFor = -1;
                 ShowSlots();
+                ring.PointAt(slot);
+                ring.UpdateHovered();
+                Hovered = ring.Hovered;
                 return;
             }
             if (index >= Count)
@@ -467,29 +447,22 @@ namespace QuickSlotsPlus.Utility
         private void ShowSlots()
         {
             int count = Count;
-            // A ring like the item wheel's: the first slot at the top, the rest clockwise.
-            float radius = OverlayRing.Radius(count, CellStep);
-            ringRadius = radius;
-            for (int i = 0; i < cells.Count; i++)
+            QuickSlots slots = Slots;
+            ring.ShowIcons(true);
+            for (int i = 0; i < count; i++)
             {
-                WheelIcon cell = cells[i];
-                cell.Active = i < count;
-                if (i >= count)
-                {
-                    continue;
-                }
-                var (x, y) = WheelGeometry.Position(i, count, radius);
-                cell.SetPosition(x, y);
-                cell.SetLabel(LabelUtil.GetSlotKeyText(i));
+                ring.SetIcon(i, slots.binding[i], LabelUtil.GetSlotKeyText(i));
             }
             foreach (WheelIcon icon in pickerIcons)
             {
                 icon.Active = false;
             }
+            ring.SetBackdropRadius(ring.OuterEdge + WheelRing.BackdropPadding);
+            ring.SetNameAt(0f);
+            ring.SetPromptBelow(ring.BackdropRadius);
             // The title above the ring, the hovered item's name in its middle.
-            SetText(title, Translations.Get(TitleKey, TitleEnglish), radius + CellSize / 2f + 50f);
-            SetText(itemName, "", 0f);
-            SetText(prompt, WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad)), -(radius + CellSize / 2f + 50f));
+            SetText(title, Translations.Get(TitleKey, TitleEnglish), ring.BackdropRadius + 40f);
+            ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad)));
             Refresh();
         }
 
@@ -517,15 +490,11 @@ namespace QuickSlotsPlus.Utility
 
             PickingFor = slot;
             Hovered = 0;
-            arrow.Hide();
-            foreach (WheelIcon cell in cells)
-            {
-                cell.Active = false;
-            }
+            ring.ShowIcons(false);
             int count = PickerItems.Count;
             int columns = Mathf.Min(PickerColumns, count);
             int rows = (count + PickerColumns - 1) / PickerColumns;
-            float step = CellStep * 0.85f;
+            float step = PickerStep;
             for (int i = 0; i < pickerIcons.Count; i++)
             {
                 WheelIcon icon = pickerIcons[i];
@@ -540,10 +509,14 @@ namespace QuickSlotsPlus.Utility
                 icon.SetItem(PickerItems[i]);
             }
             float top = rows / 2f * step;
+            float halfWidth = (columns - 1) / 2f * step + PickerSize / 2f;
+            // The same backdrop, round the grid, with the name under the grid and the prompt under the backdrop.
+            ring.SetBackdropRadius(Mathf.Sqrt(halfWidth * halfWidth + top * top) + WheelRing.BackdropPadding);
+            ring.SetNameAt(-top - 20f);
+            ring.SetPromptBelow(ring.BackdropRadius);
             // The game's own "Slot N" (OptionSlot1-5; this mod registers OptionSlot6-20).
-            SetText(title, Language.main.Get("OptionSlot" + (slot + 1)), top + 50f);
-            SetText(itemName, "", -top - 30f);
-            SetText(prompt, WheelInput.Prompt(WheelInput.SubmitText()), -top - 80f);
+            SetText(title, Language.main.Get("OptionSlot" + (slot + 1)), ring.BackdropRadius + 40f);
+            ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText()));
             Refresh();
         }
 
@@ -576,46 +549,15 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                int current = ItemWheel.CurrentSlot(slots);
                 int count = Count;
                 for (int i = 0; i < count; i++)
                 {
-                    InventoryItem item = slots.binding[i];
-                    cells[i].SetItem(item);
-                    cells[i].SetRing(i == Hovered);
-                    cells[i].SetAlpha(item != null ? 1f : 0.45f);
-                    cells[i].SetSize(i == current ? CellSize * 1.12f : CellSize);
+                    ring.Icons[i].SetItem(slots.binding[i]);
                 }
+                ring.Draw(ItemWheel.CurrentSlot(slots), i => slots.binding[i] == null);
                 hoveredItem = Hovered >= 0 && Hovered < count ? slots.binding[Hovered] : null;
-                // The marker follows the stick or the mouse (on the D-pad, the slot); lines set the hovered slot's sector apart.
-                if (Hovered >= 0 && Hovered < count)
-                {
-                    Vector2 pointer = cells[Hovered].root.anchoredPosition;
-                    Camera camera = SNCameraRoot.main != null ? SNCameraRoot.main.guiCam : MainCamera.camera;
-                    if (aimFromStick)
-                    {
-                        pointer = aimPoint;
-                    }
-                    else if (!WheelInput.Gamepad && RectTransformUtility.ScreenPointToLocalPointInRectangle(panel, Input.mousePosition, camera, out Vector2 mouse)
-                        && mouse.sqrMagnitude > 1f)
-                    {
-                        pointer = mouse;
-                    }
-                    arrow.Show(pointer, Hovered, count, ringRadius, CellSize, Hovered == ItemWheel.CurrentSlot(slots) ? CellSize * 1.12f : CellSize);
-                }
-                else
-                {
-                    arrow.Hide();
-                }
             }
-            if (itemName != null)
-            {
-                string text = hoveredItem != null ? Language.main.Get(hoveredItem.techType.AsString()) : "";
-                if (itemName.text != text)
-                {
-                    itemName.text = text;
-                }
-            }
+            ring.SetName(hoveredItem != null ? Language.main.Get(hoveredItem.techType.AsString()) : "");
         }
     }
 }

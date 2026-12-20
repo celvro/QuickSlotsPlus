@@ -75,6 +75,9 @@ namespace QuickSlotsPlus
         [Choice(Label = "WheelSelect", TooltipLanguageId = "WheelSelect_Tooltip", Options = new[] { OptionKeys.SelectReleaseKey, OptionKeys.SelectConfirmKey })]
         public int wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
 
+        [Choice(Label = "WheelBackdrop", Options = new[] { OptionKeys.BackdropDarkKey, OptionKeys.BackdropBlurKey })]
+        public int wheelBackdrop = (int)Core.WheelBackdrop.Blur;
+
         [Slider(5, 90, Label = "WheelDeadZone", TooltipLanguageId = "WheelDeadZone_Tooltip", DefaultValue = 40, Step = 5, Format = "{0:0}%")]
         public float wheelDeadZone = 40;
 
@@ -95,6 +98,8 @@ namespace QuickSlotsPlus
         [Newtonsoft.Json.JsonIgnore]
         public Core.HudPosition Position => (Core.HudPosition)Mathf.Clamp(hudPosition, 0, 4);
         [Newtonsoft.Json.JsonIgnore]
+        public Core.WheelBackdrop Backdrop => (Core.WheelBackdrop)Mathf.Clamp(wheelBackdrop, 0, 1);
+
         public Core.WheelSelectMode SelectMode => (Core.WheelSelectMode)Mathf.Clamp(wheelSelect, 0, 1);
         [Newtonsoft.Json.JsonIgnore]
         public Core.OverlayPause Pause => (Core.OverlayPause)Mathf.Clamp(overlayPause, 0, 2);
@@ -167,6 +172,8 @@ namespace QuickSlotsPlus
         public const string TopRightKey = "HudTopRight";
         public const string SelectReleaseKey = "WheelSelectRelease";
         public const string SelectConfirmKey = "WheelSelectConfirm";
+        public const string BackdropDarkKey = "WheelBackdropDark";
+        public const string BackdropBlurKey = "WheelBackdropBlur";
         public const string PauseSameAsPdaKey = "OverlayPauseSameAsPda";
         public const string PauseAlwaysKey = "OverlayPauseAlways";
         public const string PauseNeverKey = "OverlayPauseNever";

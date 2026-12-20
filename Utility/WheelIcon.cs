@@ -153,7 +153,8 @@ namespace QuickSlotsPlus.Utility
         {
             foreach (Graphic graphic in root.GetComponentsInChildren<Graphic>(false))
             {
-                if (graphic == label || !graphic.enabled)
+                // The hotkey label (and the glyphs TMP draws for it) sits under the icon on purpose.
+                if (graphic == label || label != null && graphic.transform.IsChildOf(label.transform) || !graphic.enabled)
                 {
                     continue;
                 }

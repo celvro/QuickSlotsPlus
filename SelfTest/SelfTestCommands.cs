@@ -1,6 +1,7 @@
 ﻿#if SELFTEST
 using System.Collections;
 using System.IO;
+using System.Linq;
 using Nautilus.Commands;
 using Nautilus.Handlers;
 using UnityEngine;
@@ -127,6 +128,133 @@ namespace QuickSlotsPlus.SelfTest
                 QuickSlotsPlus.logger.LogInfo($"TOUR shot {file}");
             }
 
+            /*
+             * All three wheels (quick select, the overlay and the PDA's assign wheel) with 4 to 20
+             * slots, filled with as many different bindable items as the inventory has, to see where
+             * they get crowded; and at 10 slots with the blur backdrop too.
+             */
+            private IEnumerator SlotCounts()
+            {
+                var options = QuickSlotsPlus.Options;
+                QuickSlots slots = Inventory.main.quickSlots;
+                int countWas = options.slotCount;
+                int backdropWas = options.wheelBackdrop;
+                var bound = (InventoryItem[])slots.binding.Clone();
+                // The test save may not carry 20 things to bind: spawn tools (the game's own "item" command) until it does.
+                string[] tools = { "Knife", "Flashlight", "Builder", "Scanner", "Seaglide", "AirBladder", "Welder", "LaserCutter",
+                    "StasisRifle", "PropulsionCannon", "RepulsionCannon", "Beacon", "Flare", "DiveReel", "Gravsphere", "Constructor",
+                    "HeatBlade", "SpyPenguinRemote", "MetalDetector", "Thumper", "TeleportationTool", "FirstAidKit", "FilteredWater", "NutrientBlock", "Pipe", "PipeSurfaceFloater" };
+                foreach (string tool in tools)
+                {
+                    int bindable = Inventory.main.container.Count(i => i.item != null && Inventory.main.GetCanBindItem(i));
+                    if (bindable >= 20)
+                    {
+                        break;
+                    }
+                    if (System.Enum.TryParse(tool, out TechType type) && Inventory.main.container.All(i => i.techType != type))
+                    {
+                        DevConsole.SendConsoleCommand("item " + tool);
+                        yield return new WaitForSecondsRealtime(0.3f);
+                    }
+                }
+                var items = new System.Collections.Generic.List<InventoryItem>();
+                foreach (InventoryItem candidate in Inventory.main.container)
+                {
+                    if (candidate.item != null && Inventory.main.GetCanBindItem(candidate) && items.All(i => i.techType != candidate.techType))
+                    {
+                        items.Add(candidate);
+                    }
+                }
+                // Then second copies, so quick select (filled slots only) gets past the item kinds the save has.
+                foreach (InventoryItem candidate in Inventory.main.container)
+                {
+                    if (candidate.item != null && Inventory.main.GetCanBindItem(candidate) && !items.Contains(candidate))
+                    {
+                        items.Add(candidate);
+                    }
+                }
+                UseDevice(GameInput.Device.Keyboard);
+                try
+                {
+                    foreach (var (count, backdrop) in new[] { (4, 1), (8, 1), (12, 1), (16, 1), (20, 1), (10, 0) })
+                    {
+                        options.wheelBackdrop = backdrop;
+                        options.slotCount = count;
+                        QuickSlotsPlus.RedrawQuickSlots();
+                        yield return null;
+                        slots = Inventory.main.quickSlots;
+                        slots.DeselectImmediate();
+                        for (int i = 0; i < slots.slotCount; i++)
+                        {
+                            slots.Unbind(i);
+                        }
+                        for (int i = 0; i < count && i < items.Count; i++)
+                        {
+                            slots.Bind(i, items[i]);
+                        }
+                        yield return null;
+                        string tag = $"{GameTag}-{(backdrop == 1 ? "blur" : "dark")}-{count:00}";
+                        var wheel = Utility.ItemWheel.Instance;
+
+                        wheel.HoldForTest = true;
+                        if (wheel.OpenWheel(false))
+                        {
+                            var (x, y) = wheel.WheelPosition(1);
+                            wheel.SetPointer(x, y);
+                            yield return new WaitForSecondsRealtime(0.3f);
+                            yield return Shot($"{tag}-wheel");
+                        }
+                        wheel.HoldForTest = false;
+                        wheel.CloseWheel(false);
+                        yield return new WaitForSecondsRealtime(0.2f);
+
+                        if (wheel.OpenOverlay(false))
+                        {
+                            wheel.Overlay.HoverForTest(1);
+                            yield return new WaitForSecondsRealtime(0.3f);
+                            yield return Shot($"{tag}-overlay");
+                            wheel.Overlay.Close();
+                        }
+                        yield return new WaitForSecondsRealtime(0.2f);
+
+                        PDA pda = Player.main.GetPDA();
+                        if (items.Count > 0 && pda != null)
+                        {
+                            pda.Open(PDATab.Inventory);
+                            yield return new WaitForSecondsRealtime(1.2f);
+                            if (wheel.OpenAssignWheel(items[0], false))
+                            {
+                                var (x, y) = wheel.WheelPosition(count - 1);
+                                wheel.SetPointer(x, y);
+                                yield return new WaitForSecondsRealtime(0.3f);
+                                yield return Shot($"{tag}-pda");
+                                wheel.CloseWheel(false);
+                            }
+                            pda.Close();
+                            yield return new WaitForSecondsRealtime(1.2f);
+                        }
+                    }
+                }
+                finally
+                {
+                    options.wheelBackdrop = backdropWas;
+                    options.slotCount = countWas;
+                    QuickSlotsPlus.RedrawQuickSlots();
+                    slots = Inventory.main.quickSlots;
+                    for (int i = 0; i < slots.slotCount; i++)
+                    {
+                        slots.Unbind(i);
+                    }
+                    for (int i = 0; i < bound.Length && i < slots.slotCount; i++)
+                    {
+                        if (bound[i] != null)
+                        {
+                            slots.Bind(i, bound[i]);
+                        }
+                    }
+                }
+            }
+
             private IEnumerator Start()
             {
                 while (SelfTestRunner.Running)
@@ -205,6 +333,7 @@ namespace QuickSlotsPlus.SelfTest
                             }
                         }
                     }
+                    yield return SlotCounts();
                 }
                 finally
                 {

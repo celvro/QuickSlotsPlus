@@ -115,6 +115,10 @@
   <ItemGroup Condition="'$(SelfTest)' == 'true'">
     <Compile Include="SelfTest\SelfTestCommands.cs" />
     <Compile Include="SelfTest\SelfTestRunner.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Wheel.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Classic.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Languages.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Shots.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitignore" />

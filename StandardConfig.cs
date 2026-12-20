@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace QuickSlotsPlus
 {
     /*
-     * TEMPORARY TEST (uncommitted): labels use LabelLanguageId to exercise the Nautilus fix; revert with git checkout StandardConfig.cs.
+     * Labels are passed as Label = "<language id>", deliberately NOT as LabelLanguageId.
      *
      * The game never rebuilds the options panel when the language changes. Every row carries a
      * TranslationLiveUpdate component whose translationKey is the label string it was created with, and
@@ -21,16 +21,16 @@ namespace QuickSlotsPlus
     [Menu("QuickSlots+")]
     public class StandardConfig : ConfigFile
     {
-        [Slider(0, 20, DefaultValue = 10, LabelLanguageId = "SlotCount", TooltipLanguageId = "SlotCount_Tooltip"), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(0, 20, DefaultValue = 10, Label = "SlotCount", TooltipLanguageId = "SlotCount_Tooltip"), OnChange(nameof(RedrawQuickSlots))]
         public int slotCount = 10;
 
-        [Toggle(LabelLanguageId = "DisableBindToEmpty", TooltipLanguageId = "DisableBindToEmpty_Tooltip")]
+        [Toggle(Label = "DisableBindToEmpty", TooltipLanguageId = "DisableBindToEmpty_Tooltip")]
         public bool disableBindToEmpty = true;
 
-        [Toggle(LabelLanguageId = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
+        [Toggle(Label = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
         public bool showLabels = true;
 
-        [Toggle(LabelLanguageId = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
+        [Toggle(Label = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
         public bool showLabelsWhilePiloting = false;
 
 #if BELOWZERO
@@ -38,13 +38,13 @@ namespace QuickSlotsPlus
         public Color color = Color.white;
 #endif
 
-        [Slider(10, 80, LabelLanguageId = "LabelSize", DefaultValue = 20), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(10, 80, Label = "LabelSize", DefaultValue = 20), OnChange(nameof(RedrawQuickSlots))]
         public float labelSize = 20;
 
-        [Slider(-30, 30, LabelLanguageId = "LabelHorizontal", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(-30, 30, Label = "LabelHorizontal", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
         public float labelXpos = 0;
 
-        [Slider(-20, 100, LabelLanguageId = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
+        [Slider(-20, 100, Label = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
         public float labelYpos = 0;
 
 #if BELOWZERO

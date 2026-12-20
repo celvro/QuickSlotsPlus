@@ -53,5 +53,6 @@
 	"OptionSlot18": "Poga 18",
 	"OptionSlot19": "Poga 19",
 	"OptionSlot20": "Poga 20",
-	"ErrorReadingFile": "Kļūda, nolasot {0}"
+	"ErrorReadingFile": "Kļūda, nolasot {0}",
+	"SlotPin": "Piespraust"
 }

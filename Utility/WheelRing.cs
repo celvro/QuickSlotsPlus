@@ -50,6 +50,8 @@ namespace QuickSlotsPlus.Utility
         private readonly Image blurTint;
         private readonly WheelPointer pointerView;
         private readonly List<WheelIcon> icons = new();
+        // Each position's reserved item to show faint while it is empty (the overlay's), or None.
+        private TechType[] faintAt = new TechType[0];
         private readonly WheelIcon centre;
         private readonly TextMeshProUGUI name;
         private readonly TextMeshProUGUI prompt;
@@ -359,14 +361,20 @@ namespace QuickSlotsPlus.Utility
         // ------------------------------------------------------------------------------------ content
 
         /// <summary>Puts item on ring position index, with its hotkey label when the Show Labels option is on.</summary>
-        public void SetIcon(int index, InventoryItem item, string label)
+        public void SetIcon(int index, InventoryItem item, string label, TechType faint = TechType.None, bool pinned = false)
         {
             if (index < 0 || index >= Count)
             {
                 return;
             }
+            if (faintAt.Length < icons.Count)
+            {
+                System.Array.Resize(ref faintAt, icons.Count);
+            }
+            faintAt[index] = faint;
             WheelIcon icon = icons[index];
-            icon.SetItem(item);
+            icon.SetItem(item, faint);
+            icon.SetPinned(pinned);
             if (icon.label != null)
             {
                 bool show = QuickSlotsPlus.Options.wheelShowLabels && !string.IsNullOrEmpty(label);
@@ -554,7 +562,7 @@ namespace QuickSlotsPlus.Utility
             {
                 WheelIcon icon = icons[i];
                 InventoryItem item = itemAt(i);
-                icon.SetItem(item);
+                icon.SetItem(item, i < faintAt.Length ? faintAt[i] : TechType.None);
                 bool hovered = i == Hovered;
                 icon.SetRing(hovered);
                 icon.SetSize(hovered ? HoveredSize : IconSize);

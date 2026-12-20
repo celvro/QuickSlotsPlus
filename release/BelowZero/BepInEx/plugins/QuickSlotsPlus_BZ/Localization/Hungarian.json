@@ -53,5 +53,6 @@
 	"OptionSlot18": "Gyorslista 18",
 	"OptionSlot19": "Gyorslista 19",
 	"OptionSlot20": "Gyorslista 20",
-	"ErrorReadingFile": "Hiba a(z) {0} olvasásakor"
+	"ErrorReadingFile": "Hiba a(z) {0} olvasásakor",
+	"SlotPin": "Rögzítés"
 }

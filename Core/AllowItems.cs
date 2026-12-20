@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 
@@ -27,6 +28,96 @@ namespace QuickSlotsPlus.Core
         {
             return JsonConvert.DeserializeObject<Dictionary<string, int>>(StripComments(json)) ?? new Dictionary<string, int>();
         }
+    }
+
+    /*
+     * Reserving slots without editing the file: the overlay's Pin button pins the hovered slot's item to
+     * that slot, or unpins it, and the table is written back to allowItems.json. A slot holds one pinned
+     * item; pinning another one there unpins the first, and pinning an item somewhere else moves it.
+     * Entries of -1 ("first empty slot") are left alone.
+     */
+    public static class Reservations
+    {
+        private static readonly Regex Comment = new(@"^[ \t]*(//[^\n]*|/\*(\s|\S)*?\*/)[ \t]*\r?$", RegexOptions.Multiline | RegexOptions.Compiled);
+
+        /// <summary>The item reserved for slotNumber (1-based), or null.</summary>
+        public static string ReservedFor(IReadOnlyDictionary<string, int> allowed, int slotNumber)
+        {
+            if (slotNumber < 1)
+            {
+                return null; // -1 is "first empty slot", not a slot
+            }
+            foreach (var pair in allowed)
+            {
+                if (pair.Value == slotNumber)
+                {
+                    return pair.Key;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>For each of count slots, the item reserved for it, or null.</summary>
+        public static string[] PerSlot(IReadOnlyDictionary<string, int> allowed, int count)
+        {
+            var slots = new string[count < 0 ? 0 : count];
+            foreach (var pair in allowed)
+            {
+                if (pair.Value >= 1 && pair.Value <= slots.Length && slots[pair.Value - 1] == null)
+                {
+                    slots[pair.Value - 1] = pair.Key;
+                }
+            }
+            return slots;
+        }
+
+        /// <summary>Pins techType to slotNumber, or unpins it if it already is. Returns the new table.</summary>
+        public static Dictionary<string, int> TogglePin(IReadOnlyDictionary<string, int> allowed, string techType, int slotNumber, out bool pinned)
+        {
+            pinned = !(allowed.TryGetValue(techType, out int at) && at == slotNumber);
+            var result = new Dictionary<string, int>();
+            foreach (var pair in allowed)
+            {
+                // The item itself is added again at the end when pinned; whatever held the slot is unpinned.
+                if (pair.Key != techType && pair.Value != slotNumber)
+                {
+                    result[pair.Key] = pair.Value;
+                }
+            }
+            if (pinned)
+            {
+                result[techType] = slotNumber;
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// The file's new text: table's entries, with the comments the old text had (notes and
+        /// commented-out entries) kept at the top.
+        /// </summary>
+        public static string Write(string oldText, IReadOnlyDictionary<string, int> table)
+        {
+            var text = new StringBuilder("{\n");
+            if (!string.IsNullOrEmpty(oldText))
+            {
+                foreach (Match comment in Comment.Matches(oldText))
+                {
+                    text.Append("    ").Append(comment.Groups[1].Value.Trim()).Append('\n');
+                }
+            }
+            int written = 0;
+            foreach (var pair in table)
+            {
+                text.Append("    ").Append(JsonConvert.ToString(pair.Key)).Append(": ").Append(pair.Value)
+                    .Append(++written < table.Count ? ",\n" : "\n");
+            }
+            return text.Append("}\n").ToString();
+        }
+
+        /// <summary>A reserved slot shows its item faint and grey while it is empty and none is carried.</summary>
+        public static bool ShowFaint(string reserved, bool slotEmpty, int carried) => ShowFaint(reserved != null, slotEmpty, carried);
+
+        public static bool ShowFaint(bool reserved, bool slotEmpty, int carried) => reserved && slotEmpty && carried <= 0;
     }
 
     public static class SlotPicker

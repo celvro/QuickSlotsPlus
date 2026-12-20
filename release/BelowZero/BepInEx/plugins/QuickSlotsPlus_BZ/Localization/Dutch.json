@@ -53,5 +53,6 @@
 	"OptionSlot18": "Vak 18",
 	"OptionSlot19": "Vak 19",
 	"OptionSlot20": "Vak 20",
-	"ErrorReadingFile": "Fout bij het lezen van {0}"
+	"ErrorReadingFile": "Fout bij het lezen van {0}",
+	"SlotPin": "Vastzetten"
 }

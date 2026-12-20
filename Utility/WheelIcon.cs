@@ -25,7 +25,12 @@ namespace QuickSlotsPlus.Utility
         private float alpha = 1f;
         private float size;
 
-        public WheelIcon(Transform parent, uGUI_QuickSlots bar, string name, bool withLabel)
+        // A reserved slot's item drawn faint and grey (SetItem's faint), and the pin on a reserved slot.
+        private const float FaintAlpha = 0.28f;
+        private bool faintShown;
+        private Image pin;
+
+        public WheelIcon(Transform parent, uGUI_QuickSlots bar, string name, bool withLabel, bool withBackground = true)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.layer = parent.gameObject.layer;
@@ -46,7 +51,7 @@ namespace QuickSlotsPlus.Utility
             iconObject.layer = go.layer;
             icon = iconObject.AddComponent<uGUI_ItemIcon>();
             icon.Init(null, root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            icon.SetBackgroundSprite(bar.spriteNormal);
+            icon.SetBackgroundSprite(withBackground ? bar.spriteNormal : null);
             icon.SetBackgroundBlending(Blending.Additive);
             icon.raycastTarget = false;
 
@@ -82,6 +87,7 @@ namespace QuickSlotsPlus.Utility
             icon.SetBackgroundSize(60f * scale, 60f * scale);
             icon.SetBarSize(new Vector2(60f * scale, 60f * scale));
             icon.SetBarRadius(30f * scale);
+            PlacePin();
             ring.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 74f * scale);
             ring.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 74f * scale);
             if (label != null)
@@ -95,13 +101,21 @@ namespace QuickSlotsPlus.Utility
 
         public void SetPosition(float x, float y) => root.anchoredPosition = new Vector2(x, y);
 
-        public void SetItem(InventoryItem item)
+        /// <summary>Shows item, or with none, faint (a reserved slot's item) faint and grey.</summary>
+        public void SetItem(InventoryItem item, TechType faint = TechType.None)
         {
-            TechType techType = item != null ? item.techType : TechType.None;
+            TechType techType = item != null ? item.techType : faint;
             if (techType != shown)
             {
                 shown = techType;
                 icon.SetForegroundSprite(techType != TechType.None ? SpriteManager.Get(techType) : null);
+            }
+            bool isFaint = item == null && faint != TechType.None;
+            if (isFaint != faintShown)
+            {
+                faintShown = isFaint;
+                icon.SetForegroundChroma(isFaint ? 0f : 1f);
+                icon.SetForegroundAlpha(isFaint ? alpha * FaintAlpha : alpha);
             }
             if (item != barItem || Time.unscaledTime - barReadAt >= BarEvery)
             {
@@ -117,6 +131,49 @@ namespace QuickSlotsPlus.Utility
         }
 
         public void SetRing(bool on) => ring.enabled = on;
+
+        /// <summary>Whether the item is shown faint and grey (for the self-test).</summary>
+        internal bool Faint => faintShown;
+
+        /// <summary>Whether the pin shows (for the self-test).</summary>
+        internal bool Pinned => pin != null && pin.enabled;
+
+        /// <summary>The pin in the top right corner, for a reserved slot.</summary>
+        public void SetPinned(bool pinned)
+        {
+            if (pin == null)
+            {
+                if (!pinned)
+                {
+                    return;
+                }
+                var pinObject = new GameObject("Pin", typeof(RectTransform));
+                pinObject.layer = root.gameObject.layer;
+                pin = pinObject.AddComponent<Image>();
+                pin.sprite = PinSprite.Get();
+                pin.color = new Color(0.68f, 0.97f, 1f, 0.95f); // the custom labels' blue
+                pin.raycastTarget = false;
+                RectTransformExtensions.SetParams(pin.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
+                PlacePin();
+            }
+            if (pin.enabled != pinned)
+            {
+                pin.enabled = pinned;
+            }
+        }
+
+        private void PlacePin()
+        {
+            if (pin == null)
+            {
+                return;
+            }
+            float scale = (size > 0f ? size : 60f) / 60f;
+            pin.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 22f * scale);
+            pin.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 22f * scale);
+            pin.rectTransform.anchoredPosition = new Vector2(22f * scale, 22f * scale);
+            pin.transform.SetAsLastSibling();
+        }
 
         private static Sprite ringSprite;
 
@@ -198,6 +255,14 @@ namespace QuickSlotsPlus.Utility
             {
                 alpha = value;
                 icon.SetAlpha(value, value, value);
+                if (faintShown)
+                {
+                    icon.SetForegroundAlpha(value * FaintAlpha);
+                }
+                if (pin != null)
+                {
+                    pin.canvasRenderer.SetAlpha(value);
+                }
             }
         }
     }

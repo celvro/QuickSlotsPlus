@@ -53,5 +53,6 @@
 	"OptionSlot18": "ช่อง 18",
 	"OptionSlot19": "ช่อง 19",
 	"OptionSlot20": "ช่อง 20",
-	"ErrorReadingFile": "เกิดข้อผิดพลาดขณะอ่าน {0}"
+	"ErrorReadingFile": "เกิดข้อผิดพลาดขณะอ่าน {0}",
+	"SlotPin": "ปักหมุด"
 }

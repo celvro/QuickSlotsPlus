@@ -90,13 +90,14 @@ namespace QuickSlotsPlus.Utility
          * and mouse the close shown is the wheel button (middle click by default), which closes the wheel
          * and the overlay alike; right click is Clear in the overlay and the assign wheel.
          */
-        public static string Prompt(string select, string clear = null)
+        public static string Prompt(string select, string clear = null, string pin = null)
         {
             string close = !Gamepad && WheelButtonText() != ""
                 ? WheelButtonText()
                 : Format(GameInput.Button.UICancel);
             string clearPart = string.IsNullOrEmpty(clear) ? "" : $"      {clear} {Word("QuickslotClear", "Clear")}";
-            return $"{select} {Word("ItemSelectorSelect", "Select")}{clearPart}      {close} {Word("Close", "Close")}";
+            string pinPart = string.IsNullOrEmpty(pin) ? "" : $"      {pin} {Translations.Get("SlotPin", "Pin")}";
+            return $"{select} {Word("ItemSelectorSelect", "Select")}{clearPart}{pinPart}      {close} {Word("Close", "Close")}";
         }
 
         /*
@@ -108,6 +109,28 @@ namespace QuickSlotsPlus.Utility
             : Input.GetMouseButtonDown(1);
 
         public static string ClearText(bool fromPad) => Format(fromPad || Gamepad ? GameInput.Button.UIAssign : GameInput.Button.RightHand);
+
+        /*
+         * The overlay's pin button, which reserves the hovered slot for its item (or frees it): the game's
+         * Reload button on every device (R, or X / square on a pad), which nothing else in the overlay uses.
+         */
+        public static bool PinDown
+        {
+            get
+            {
+                if (PinForTest)
+                {
+                    PinForTest = false;
+                    return true;
+                }
+                return GameInput.GetButtonDown(GameInput.Button.Reload);
+            }
+        }
+
+        /// <summary>For the self-test: the next PinDown reads as a press, once.</summary>
+        internal static bool PinForTest;
+
+        public static string PinText() => Format(GameInput.Button.Reload);
 
         /// <summary>The confirm button pressed this frame: Submit on a pad, the left mouse button otherwise.</summary>
         public static bool SubmitDown(bool fromPad)

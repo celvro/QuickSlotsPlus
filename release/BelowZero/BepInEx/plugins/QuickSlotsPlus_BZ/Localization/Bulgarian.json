@@ -53,5 +53,6 @@
 	"OptionSlot18": "Каре 18",
 	"OptionSlot19": "Каре 19",
 	"OptionSlot20": "Каре 20",
-	"ErrorReadingFile": "Грешка при четене на {0}"
+	"ErrorReadingFile": "Грешка при четене на {0}",
+	"SlotPin": "Закачи"
 }

@@ -53,5 +53,6 @@
 	"OptionSlot18": "Brzi pristup 18",
 	"OptionSlot19": "Brzi pristup 19",
 	"OptionSlot20": "Brzi pristup 20",
-	"ErrorReadingFile": "Pogreška pri čitanju datoteke {0}"
+	"ErrorReadingFile": "Pogreška pri čitanju datoteke {0}",
+	"SlotPin": "Prikvači"
 }

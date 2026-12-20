@@ -53,5 +53,6 @@
 	"OptionSlot18": "Слот 18",
 	"OptionSlot19": "Слот 19",
 	"OptionSlot20": "Слот 20",
-	"ErrorReadingFile": "Ошибка чтения {0}"
+	"ErrorReadingFile": "Ошибка чтения {0}",
+	"SlotPin": "Закрепить"
 }

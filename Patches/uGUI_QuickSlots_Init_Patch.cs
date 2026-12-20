@@ -13,6 +13,7 @@ namespace QuickSlotsPlus.Patches
         {
             LabelUtil.DrawLabels(__instance);
             ItemWheel.Attach(__instance);
+            ReservedSlots.Attach(__instance);
 #if SELFTEST
             SelfTest.SelfTestCommands.ArmAutoStart(__instance);
 #endif

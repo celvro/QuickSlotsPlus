@@ -53,5 +53,6 @@
 	"OptionSlot18": "슬롯 18",
 	"OptionSlot19": "슬롯 19",
 	"OptionSlot20": "슬롯 20",
-	"ErrorReadingFile": "{0}을(를) 읽는 중 오류가 발생했습니다"
+	"ErrorReadingFile": "{0}을(를) 읽는 중 오류가 발생했습니다",
+	"SlotPin": "고정"
 }

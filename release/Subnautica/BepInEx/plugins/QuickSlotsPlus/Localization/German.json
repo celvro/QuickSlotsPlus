@@ -53,5 +53,6 @@
 	"OptionSlot18": "Steckplatz 18",
 	"OptionSlot19": "Steckplatz 19",
 	"OptionSlot20": "Steckplatz 20",
-	"ErrorReadingFile": "Fehler beim Lesen von {0}"
+	"ErrorReadingFile": "Fehler beim Lesen von {0}",
+	"SlotPin": "Anheften"
 }

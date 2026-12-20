@@ -53,5 +53,6 @@
 	"OptionSlot18": "Plads 18",
 	"OptionSlot19": "Plads 19",
 	"OptionSlot20": "Plads 20",
-	"ErrorReadingFile": "Fejl ved læsning af {0}"
+	"ErrorReadingFile": "Fejl ved læsning af {0}",
+	"SlotPin": "Fastgør"
 }

@@ -53,5 +53,6 @@
 	"OptionSlot18": "Место 18",
 	"OptionSlot19": "Место 19",
 	"OptionSlot20": "Место 20",
-	"ErrorReadingFile": "Грешка при читању датотеке {0}"
+	"ErrorReadingFile": "Грешка при читању датотеке {0}",
+	"SlotPin": "Закачи"
 }

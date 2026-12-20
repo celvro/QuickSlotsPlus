@@ -53,5 +53,6 @@
 	"OptionSlot18": "Vieta 18",
 	"OptionSlot19": "Vieta 19",
 	"OptionSlot20": "Vieta 20",
-	"ErrorReadingFile": "Klaida skaitant {0}"
+	"ErrorReadingFile": "Klaida skaitant {0}",
+	"SlotPin": "Prisegti"
 }

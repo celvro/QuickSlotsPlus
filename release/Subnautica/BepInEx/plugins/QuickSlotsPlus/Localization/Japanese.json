@@ -53,5 +53,6 @@
 	"OptionSlot18": "スロット18",
 	"OptionSlot19": "スロット19",
 	"OptionSlot20": "スロット20",
-	"ErrorReadingFile": "{0} の読み込み中にエラーが発生しました"
+	"ErrorReadingFile": "{0} の読み込み中にエラーが発生しました",
+	"SlotPin": "ピン留め"
 }

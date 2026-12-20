@@ -250,6 +250,12 @@ namespace QuickSlotsPlus.Utility
                 ClearSlot(Hovered);
                 return;
             }
+            // Reload (R / X / square) pins the hovered slot's item to it, or unpins it.
+            if (WheelInput.PinDown && PickingFor < 0)
+            {
+                PinSlot(Hovered);
+                return;
+            }
             // Closed by its own key, the game's cancel, or (keyboard and mouse) the wheel button, as the
             // prompt shows: right click is Clear here. Right click backs out of the picker.
             if (WheelInput.OverlayDown || GameInput.GetButtonDown(GameInput.Button.UICancel) || (!fromPad && WheelInput.WheelDown)
@@ -391,6 +397,29 @@ namespace QuickSlotsPlus.Utility
             Hovered = ring.Hovered;
         }
 
+        /*
+         * Reserves slot index for the item in it (or, empty, frees the slot): pinned, the item goes back
+         * there when picked up again, and other pickups keep out, as allowItems.json entries do (it is
+         * written there). Pinning a slot that is already pinned to its item unpins it.
+         */
+        public void PinSlot(int index)
+        {
+            QuickSlots slots = Slots;
+            if (!IsOpen || slots == null || index < 0 || index >= slots.slotCount)
+            {
+                return;
+            }
+            InventoryItem item = slots.binding[index];
+            TechType techType = item != null ? item.techType : ReservedSlots.PerSlot(Patches.ItemHelper.Allowed, index + 1)[index];
+            if (techType == TechType.None || !Patches.ItemHelper.TogglePin(techType, index, out _))
+            {
+                return;
+            }
+            ShowSlots();
+            ring.PointAt(index);
+            Hovered = ring.Hovered;
+        }
+
         /// <summary>When a held controller button opened the overlay, its release is timed from the press.</summary>
         internal void PressedAt(float time)
         {
@@ -444,9 +473,15 @@ namespace QuickSlotsPlus.Utility
             int count = Count;
             QuickSlots slots = Slots;
             ring.ShowIcons(true);
+            // Reserved slots show a pin, and while empty with none carried, their item faint and grey.
+            TechType[] reserved = ReservedSlots.PerSlot(Patches.ItemHelper.Allowed, count);
+            Inventory inventory = Inventory.main;
             for (int i = 0; i < count; i++)
             {
-                ring.SetIcon(i, slots.binding[i], LabelUtil.GetSlotKeyText(i));
+                InventoryItem item = slots.binding[i];
+                bool faint = Core.Reservations.ShowFaint(reserved[i] != TechType.None, item == null,
+                    item == null && reserved[i] != TechType.None && inventory != null ? inventory.GetPickupCount(reserved[i]) : 1);
+                ring.SetIcon(i, item, LabelUtil.GetSlotKeyText(i), faint ? reserved[i] : TechType.None, reserved[i] != TechType.None);
             }
             foreach (WheelIcon icon in pickerIcons)
             {
@@ -455,7 +490,7 @@ namespace QuickSlotsPlus.Utility
             ring.ResetLayout();
             // No title: the hovered item's name goes above the ring, where it is on the wheels.
             SetText(title, "", ring.BackdropRadius + 40f);
-            ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad)));
+            ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad), WheelInput.PinText()));
             Refresh();
         }
 

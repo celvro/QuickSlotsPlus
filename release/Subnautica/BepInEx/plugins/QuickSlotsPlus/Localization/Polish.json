@@ -53,5 +53,6 @@
 	"OptionSlot18": "Miejsce 18",
 	"OptionSlot19": "Miejsce 19",
 	"OptionSlot20": "Miejsce 20",
-	"ErrorReadingFile": "Błąd odczytu pliku {0}"
+	"ErrorReadingFile": "Błąd odczytu pliku {0}",
+	"SlotPin": "Przypnij"
 }

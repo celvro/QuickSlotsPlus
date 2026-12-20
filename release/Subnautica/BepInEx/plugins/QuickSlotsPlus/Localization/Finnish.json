@@ -53,5 +53,6 @@
 	"OptionSlot18": "Pikavalinta 18",
 	"OptionSlot19": "Pikavalinta 19",
 	"OptionSlot20": "Pikavalinta 20",
-	"ErrorReadingFile": "Virhe luettaessa tiedostoa {0}"
+	"ErrorReadingFile": "Virhe luettaessa tiedostoa {0}",
+	"SlotPin": "Kiinnitä"
 }

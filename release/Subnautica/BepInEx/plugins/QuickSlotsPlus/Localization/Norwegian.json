@@ -53,5 +53,6 @@
 	"OptionSlot18": "Slot 18",
 	"OptionSlot19": "Slot 19",
 	"OptionSlot20": "Slot 20",
-	"ErrorReadingFile": "Feil ved lesing av {0}"
+	"ErrorReadingFile": "Feil ved lesing av {0}",
+	"SlotPin": "Fest"
 }

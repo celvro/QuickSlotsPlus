@@ -21,6 +21,7 @@ To turn it on: **Options > Mods > QuickSlots+ > Quickbar Style > Item Wheel**.
 | Previous / next item | Mouse wheel | Tap **Cycle previous** / **Cycle next** |
 | See and edit every slot | **G** | Hold **Cycle previous** |
 | Close the wheel or the overlay | Middle mouse button (in the overlay right click clears a slot) | **Cancel** |
+| Pin the item to its slot (overlay) | **R** (Reload) | **Reload** (X / square) |
 | Bind an item from the PDA | Hover it, press the middle mouse button, pick the slot | Hover it, hold **Cycle next**, pick the slot |
 
 The number keys and the hotkeys for slots 6-20 still equip their slots. In vehicles the game's own
@@ -141,6 +142,14 @@ For example, slot 5 for the knife and the first empty slot for flares:
     "Flare": -1
 }
 ```
+
+**Or pin it in the overlay**, with no file to edit: open the overlay (G, or hold Cycle previous;
+Quickbar Style must be Item Wheel), point at a slot holding the item and press **Reload** (R, or X /
+square on a controller). That writes the entry to `allowItems.json` for you, comments kept. Press
+it again to unpin. One item per slot: pinning another item there unpins the first.
+
+A reserved slot shows a small pin. While it's empty and you carry none of its item, the item shows
+in it faint and grey, so you can see what goes there.
 
 To find an item's TechType, go to Options > Mods > Nautilus and set **Extra item info** to
 **Mod name and item ID**. Every item's tooltip then shows its TechType, modded items included.
@@ -292,6 +301,8 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ### Unreleased
 
+* **Pin items to slots** from the overlay (Reload: R, or X / square), instead of editing `allowItems.json`. Pinned slots show a pin, and an empty one shows its item faint and grey while you carry none
+* The open item wheel no longer makes garbage every frame when a controller stick and the mouse are used at once
 * **The Wheel Update:** a new, optional **Item Wheel** quickbar style, with keyboard, mouse and controller support. Off by default (see [The Wheel Update](#the-wheel-update))
 * The options are grouped: Quickbar Style first, then the item wheel's options, then the hotkey labels
 * One size option for the item wheel's HUD: the previous / next popup's items scale with Equipped Item Size, so Popup Item Size is gone

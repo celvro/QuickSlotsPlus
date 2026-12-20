@@ -53,5 +53,6 @@
 	"OptionSlot18": "Compartiment 18",
 	"OptionSlot19": "Compartiment 19",
 	"OptionSlot20": "Compartiment 20",
-	"ErrorReadingFile": "Eroare la citirea {0}"
+	"ErrorReadingFile": "Eroare la citirea {0}",
+	"SlotPin": "Fixează"
 }

@@ -90,6 +90,8 @@
     <Compile Include="Utility\UseTextMover.cs" />
     <Compile Include="Utility\QuickSlotOverlay.cs" />
     <Compile Include="Utility\WheelIcon.cs" />
+    <Compile Include="Utility\PinSprite.cs" />
+    <Compile Include="Utility\ReservedSlots.cs" />
     <Compile Include="Utility\WheelCircleLine.cs" />
     <Compile Include="Utility\WheelCone.cs" />
     <Compile Include="Utility\WheelPointer.cs" />

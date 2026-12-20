@@ -53,5 +53,6 @@
 	"OptionSlot18": "Utrymme 18",
 	"OptionSlot19": "Utrymme 19",
 	"OptionSlot20": "Utrymme 20",
-	"ErrorReadingFile": "Fel vid läsning av {0}"
+	"ErrorReadingFile": "Fel vid läsning av {0}",
+	"SlotPin": "Fäst"
 }

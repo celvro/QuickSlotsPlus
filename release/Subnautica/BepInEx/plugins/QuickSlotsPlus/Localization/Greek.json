@@ -53,5 +53,6 @@
 	"OptionSlot18": "Υποδοχή 18",
 	"OptionSlot19": "Υποδοχή 19",
 	"OptionSlot20": "Υποδοχή 20",
-	"ErrorReadingFile": "Σφάλμα κατά την ανάγνωση του {0}"
+	"ErrorReadingFile": "Σφάλμα κατά την ανάγνωση του {0}",
+	"SlotPin": "Καρφίτσωμα"
 }

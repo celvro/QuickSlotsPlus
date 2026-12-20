@@ -232,6 +232,12 @@ Use the README examples.
       in the first empty slot that isn't reserved.
 - [ ] A reserved slot above the slot count falls back to the first empty slot.
 - [ ] Edits made while the game runs take effect on the next pickup. Deleting the file stops the reservations.
+- [ ] Pin: in the overlay (Item Wheel style), R on a filled slot shows a pin and adds the entry to the
+      file, comments kept; R again removes it. On a controller, X / square does the same, and the
+      prompt shows the button.
+- [ ] A pinned slot shows its pin on the classic bar too. Drop or use up every one of its item: the
+      slot shows it faint and grey. Pick one up: it goes back to the slot, at full colour.
+- [ ] With a malformed file, R shows the file's error and doesn't touch the file.
 - [ ] A custom label (e.g. `"Alpha6": "Six"`) shows on the next redraw (toggle labels). A malformed
       file shows a translated error and the default labels.
 

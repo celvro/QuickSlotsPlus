@@ -53,5 +53,6 @@
 	"OptionSlot18": "快捷欄位18",
 	"OptionSlot19": "快捷欄位19",
 	"OptionSlot20": "快捷欄位20",
-	"ErrorReadingFile": "讀取 {0} 時發生錯誤"
+	"ErrorReadingFile": "讀取 {0} 時發生錯誤",
+	"SlotPin": "固定"
 }

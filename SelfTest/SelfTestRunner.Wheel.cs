@@ -2004,6 +2004,133 @@ namespace QuickSlotsPlus.SelfTest
             }
         }
 
+        /*
+         * Reserving with the overlay's Pin button: pinning writes allowItems.json (its comments kept) and
+         * pressing Pin again unpins; the overlay and the classic bar show a pin; the item shows faint and
+         * grey once its slot is empty and none is carried; picked up again, it goes back to its slot.
+         */
+        private IEnumerator PinnedSlots()
+        {
+            string path = ItemHelper.FilePath;
+            string fileWas = ReadOrNull(path);
+            int styleWas = Options.quickbarStyle, countWas = Options.slotCount;
+            bool bindWas = Options.disableBindToEmpty;
+            var removed = new List<Pickupable>();
+            Dictionary<string, int> Table() => Core.AllowItems.Parse(ReadOrNull(path) ?? "{}");
+            try
+            {
+                WriteOrDelete(path, "{\n    // kept: a note\n}\n");
+                ItemHelper.Invalidate();
+                if (!SetUpWheelBar(out int[] filled))
+                {
+                    yield break;
+                }
+                QuickSlots.DeselectImmediate();
+                yield return Frames(2);
+                int slot = filled[1];
+                TechType tech = QuickSlots.binding[slot].techType;
+                string name = tech.ToString();
+
+                // Pinning in the overlay.
+                if (!Check(Wheel.OpenOverlay(), "the overlay opens to pin"))
+                {
+                    yield break;
+                }
+                yield return Frames(2);
+                Wheel.Overlay.PinSlot(slot);
+                yield return Frames(2);
+                WheelIcon icon = Wheel.Overlay.Ring.Icons[slot];
+                Check(Table().TryGetValue(name, out int at) && at == slot + 1, $"Pin writes \"{name}\": {slot + 1} to allowItems.json (got {at})");
+                Check((ReadOrNull(path) ?? "").Contains("// kept: a note"), "pinning keeps the file's comments");
+                Check(icon.Pinned && !icon.Faint, "the overlay shows the pin; the slot holds its item, so not faint");
+                WheelInput.PinForTest = true; // the Pin button, on the hovered slot (the one just pinned)
+                yield return Frames(2);
+                Check(!Table().ContainsKey(name), "pressing Pin on the pinned slot unpins it");
+                Check(!icon.Pinned, "and its pin goes");
+                Wheel.Overlay.PinSlot(slot);
+                Wheel.Overlay.Close();
+                yield return Frames(2);
+
+                // The classic bar: a pin; faint only once the slot is empty and none is carried.
+                Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+                yield return Redraw();
+                ReservedSlots marks = ReservedSlots.Instance;
+                if (!Check(marks != null, "the classic bar has its reserved-slot marks"))
+                {
+                    yield break;
+                }
+                marks.Refresh(true);
+                WheelIcon mark = marks.MarkAt(slot);
+                Check(mark != null && mark.Active && mark.Pinned && !mark.Faint, "the classic bar shows the pin on the slot, not faint while it holds the item");
+                Check(marks.MarkAt(filled[0]) == null || !marks.MarkAt(filled[0]).Active, "a slot that isn't reserved has no pin");
+                QuickSlots.Unbind(slot);
+                marks.Refresh(true);
+                Check(mark != null && mark.Active && !mark.Faint, "emptied while the item is still carried: the pin, not faint");
+                while (Inventory.main.GetPickupCount(tech) > 0)
+                {
+                    Pickupable taken = Inventory.main.container.RemoveItem(tech);
+                    if (taken == null)
+                    {
+                        break;
+                    }
+                    removed.Add(taken);
+                }
+                marks.Refresh(true);
+                Check(mark != null && mark.Faint, $"none carried: the slot shows {name} faint and grey");
+                yield return Frames(2);
+                yield return Shot("readme-", "reserved-faint-bar");
+                Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+                yield return Redraw();
+                if (Check(Wheel.OpenOverlay(), "the overlay opens with the item gone"))
+                {
+                    yield return Frames(2);
+                    WheelIcon gone = Wheel.Overlay.Ring.Icons[slot];
+                    Check(gone.Pinned && gone.Faint, $"the overlay shows {name} faint, with its pin");
+                    Wheel.Overlay.Ring.PointAt(slot);
+                    yield return Frames(3);
+                    yield return Shot("readme-", "reserved-faint-overlay");
+                    Wheel.Overlay.Close();
+                }
+                Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+                yield return Redraw();
+
+                // Picked up again it goes back to its slot, even with new items kept off the bar.
+                Options.disableBindToEmpty = true;
+                foreach (Pickupable taken in removed)
+                {
+                    if (!Inventory.main.Pickup(taken, true))
+                    {
+                        Inventory.main.ForcePickup(taken);
+                    }
+                }
+                removed.Clear();
+                yield return Frames(2);
+                Check(QuickSlots.binding[slot] != null && QuickSlots.binding[slot].techType == tech, $"picked up again, {name} goes back to slot {slot + 1}");
+                marks = ReservedSlots.Instance;
+                marks.Refresh(true);
+                mark = marks.MarkAt(slot);
+                Check(mark != null && mark.Pinned && !mark.Faint, "and the slot isn't faint any more");
+                Check(PinSprite.Get() != null, PinSprite.FromGame ? $"the pin is the game's own sprite ({PinSprite.Get().name})" : "the pin is drawn (no loaded game sprite is named pin)");
+            }
+            finally
+            {
+                foreach (Pickupable taken in removed)
+                {
+                    Inventory.main.ForcePickup(taken);
+                }
+                if (Wheel != null && Wheel.Overlay.IsOpen)
+                {
+                    Wheel.Overlay.Close();
+                }
+                WriteOrDelete(path, fileWas);
+                ItemHelper.Invalidate();
+                Options.quickbarStyle = styleWas;
+                Options.slotCount = countWas;
+                Options.disableBindToEmpty = bindWas;
+                QuickSlotsPlus.RedrawQuickSlots();
+            }
+        }
+
         // Even frames a controller pushing its left stick forward, odd frames the mouse moving.
         private static void FlipInput(int frame)
         {

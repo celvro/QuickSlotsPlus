@@ -53,5 +53,6 @@
 	"OptionSlot18": "Комірка 18",
 	"OptionSlot19": "Комірка 19",
 	"OptionSlot20": "Комірка 20",
-	"ErrorReadingFile": "Помилка читання {0}"
+	"ErrorReadingFile": "Помилка читання {0}",
+	"SlotPin": "Закріпити"
 }

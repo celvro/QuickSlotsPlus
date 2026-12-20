@@ -68,5 +68,36 @@ namespace QuickSlotsPlus.Patches
         public static string FilePath => file.Path;
 
         internal static void Invalidate() => file.Invalidate();
+
+        /// <summary>Goes up on each pin, so the bar and the overlay show it at once.</summary>
+        internal static int Version { get; private set; }
+
+        /*
+         * Pins techType to slot (0-based), or unpins it if it already is, and writes allowItems.json back,
+         * keeping its comments. A file that doesn't parse is left alone (the error says why), so a typo
+         * can't cost the player their reservations. Returns false when nothing was changed.
+         */
+        internal static bool TogglePin(TechType techType, int slot, out bool pinned)
+        {
+            pinned = false;
+            string path = file.Path;
+            try
+            {
+                string old = File.Exists(path) ? File.ReadAllText(path) : null;
+                Dictionary<string, int> table = string.IsNullOrWhiteSpace(old) ? new Dictionary<string, int>() : AllowItems.Parse(old);
+                File.WriteAllText(path, Reservations.Write(old, Reservations.TogglePin(table, techType.ToString(), slot + 1, out pinned)));
+            }
+            catch (System.Exception ex) when (ex is Newtonsoft.Json.JsonException || ex is IOException || ex is System.UnauthorizedAccessException)
+            {
+                string message = Translations.ErrorReadingFile(FileName, ex.Message);
+                QuickSlotsPlus.logger.LogError(message);
+                new BasicText(0, 100, 20, Color.red).ShowMessage($"[QuickSlotsPlus] {message}", 15);
+                return false;
+            }
+            file.Invalidate();
+            Version++;
+            QuickSlotsPlus.logger.LogInfo($"{(pinned ? "Pinned" : "Unpinned")} {techType} {(pinned ? "to" : "from")} slot {slot + 1} in {FileName}.");
+            return true;
+        }
     }
 }

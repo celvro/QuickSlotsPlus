@@ -21,7 +21,7 @@ namespace QuickSlotsPlus
 
         private const string myGUID = "com.celvro.subnautica.quickslotsplus";
         private const string pluginName = "Quick Slots Plus";
-        internal const string versionString = "3.2.0";
+        internal const string versionString = "4.0.0";
         internal const string Version = versionString;
 
         private Harmony harmony;

@@ -53,5 +53,6 @@
 	"OptionSlot18": "Espaço 18",
 	"OptionSlot19": "Espaço 19",
 	"OptionSlot20": "Espaço 20",
-	"ErrorReadingFile": "Erro ao ler {0}"
+	"ErrorReadingFile": "Erro ao ler {0}",
+	"SlotPin": "Fixar"
 }

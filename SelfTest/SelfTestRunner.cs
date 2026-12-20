@@ -222,6 +222,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Slot names: every read of QuickSlots.slotNames goes to the 20-long array", SlotNamesPatched);
             yield return ("Item wheel: no objects, textures or allocations pile up over redraws", WheelMemory);
             yield return ("Mixed input: a controller stick and the mouse at once redraw nothing, in both styles and with the wheel open", MixedInput);
+            yield return ("Reserved slots: the overlay's Pin writes allowItems.json, pins show, and an empty slot with none carried shows its item faint", PinnedSlots);
             yield return ("Run by name: no objects pile up after quitting to the menu and loading again (-Only WheelReload)", WheelReload);
         }
 

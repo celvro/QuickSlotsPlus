@@ -53,5 +53,6 @@
 	"OptionSlot18": "Ô 18",
 	"OptionSlot19": "Ô 19",
 	"OptionSlot20": "Ô 20",
-	"ErrorReadingFile": "Lỗi khi đọc {0}"
+	"ErrorReadingFile": "Lỗi khi đọc {0}",
+	"SlotPin": "Ghim"
 }

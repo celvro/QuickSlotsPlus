@@ -53,5 +53,6 @@
 	"OptionSlot18": "Ranura 18",
 	"OptionSlot19": "Ranura 19",
 	"OptionSlot20": "Ranura 20",
-	"ErrorReadingFile": "Error al leer {0}"
+	"ErrorReadingFile": "Error al leer {0}",
+	"SlotPin": "Fijar"
 }

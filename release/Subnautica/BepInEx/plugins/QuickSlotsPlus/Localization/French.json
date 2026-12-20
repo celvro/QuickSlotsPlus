@@ -53,5 +53,6 @@
 	"OptionSlot18": "Emplacement 18",
 	"OptionSlot19": "Emplacement 19",
 	"OptionSlot20": "Emplacement 20",
-	"ErrorReadingFile": "Erreur lors de la lecture de {0}"
+	"ErrorReadingFile": "Erreur lors de la lecture de {0}",
+	"SlotPin": "Épingler"
 }

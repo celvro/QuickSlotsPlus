@@ -221,8 +221,12 @@ namespace QuickSlotsPlus
         /*
          * Redraw QuickSlot items while game is currently running. Also destroys and redraws HotKey labels if enabled.
          */
+        // How many times the quickbar was rebuilt, for the self-test (see LabelUtil.DrawCount).
+        internal static int RedrawCount;
+
         public static void RedrawQuickSlots()
         {
+            RedrawCount++;
             if (Inventory.main == null) return;
 
             // Saving the binding allows us to restore QuickSlot items

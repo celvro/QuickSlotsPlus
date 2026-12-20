@@ -48,6 +48,10 @@ No publicized assemblies or game install are needed to compile: game/BepInEx/Nau
 
 **Locating restored NuGet packages/DLLs (e.g. `Nautilus.dll`, game libs):** they land in the default NuGet global-packages folder, `C:\Users\lustick\.nuget\packages\` (`/c/Users/lustick/.nuget/packages/` in Git Bash) — do NOT search the whole drive (`find / -iname ...`) for them. Each package is a subfolder named after its (lowercased) package ID, e.g. `subnautica.nautilus\<version>\lib\net472\Nautilus.dll` or `subnauticazero.nautilus\<version>\lib\net472\Nautilus.dll`. Use `find "/c/Users/lustick/.nuget/packages/<package-name>" -iname "*.dll"` scoped to the specific package folder instead.
 
+**Feature map** — [docs/FEATURES.md](docs/FEATURES.md) lists every feature with its files, expected
+behaviour, status and tests. Update its row when a feature, test or file changes (Test-Release fails
+if a self-test, unit test class or source file isn't on it), and use it for the Nexus description.
+
 **Testing** — see [TESTING.md](TESTING.md), which is run for both games before every release:
 - `.\tools\Test-Release.ps1 [-Build]` runs the unit and performance tests and the static release checks
   (version sync, localization completeness and consistency, code rules, release folder and zip contents).

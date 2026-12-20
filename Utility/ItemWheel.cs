@@ -827,7 +827,7 @@ namespace QuickSlotsPlus.Utility
 
         private bool ShowWheel(QuickSlots slots, bool fromPad, int startIndex, bool inWorld)
         {
-            prompt = null; // keys may have been rebound, or the language changed, since it was last open
+            prompts.Clear(); // keys may have been rebound, or the language changed, since it was last open
             if (!inWorld)
             {
                 uGUI_Tooltip.Clear();
@@ -1003,23 +1003,23 @@ namespace QuickSlotsPlus.Utility
             // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
             bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
             bool padConfirm = Assigning && wheelFromPad;
-            // Built again only when what it says changes (it formats several buttons): once per open,
-            // and when the device or the selection mode does.
+            // Built once per open for each thing it can say (it formats several buttons), and kept for each
+            // device: with mixed input (a stick and the mouse at once) the device flips every frame, and
+            // building it again each time made garbage every frame (MixedInput self-test).
             var key = (confirm || padConfirm, WheelInput.Gamepad, Assigning, wheelFromPad);
-            if (prompt == null || !key.Equals(promptKey))
+            if (!prompts.TryGetValue(key, out string prompt))
             {
-                promptKey = key;
                 string select = confirm || padConfirm ? WheelInput.SubmitText() : WheelInput.WheelButtonText();
                 // Only the PDA's wheel clears slots; on foot that is the overlay's job.
                 prompt = WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null);
+                prompts[key] = prompt;
             }
             ring.SetPrompt(prompt);
         }
 
         // Draw's item lookup, made once rather than a new closure each frame.
         private System.Func<int, InventoryItem> drawItem;
-        private string prompt;
-        private (bool, bool, bool, bool) promptKey;
+        private readonly Dictionary<(bool, bool, bool, bool), string> prompts = new();
 
         // ------------------------------------------------------------------------------------ overlay
 

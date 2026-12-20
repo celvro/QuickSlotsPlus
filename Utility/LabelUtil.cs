@@ -129,8 +129,12 @@ namespace QuickSlotsPlus.Utility
             return LabelText.KeyCodeToString(keyCode, CustomLabels);
         }
 
+        // How many times the labels were drawn, for the self-test to see that nothing redraws them constantly.
+        internal static int DrawCount;
+
         public static void DrawLabels(uGUI_QuickSlots quickSlots)
         {
+            DrawCount++;
             uGUI_ItemIcon[] icons = quickSlots.icons;
             if (icons == null)
             {

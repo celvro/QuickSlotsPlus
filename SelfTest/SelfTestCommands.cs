@@ -18,9 +18,22 @@ namespace QuickSlotsPlus.SelfTest
         {
             ConsoleCommandsHandler.RegisterConsoleCommands(typeof(SelfTestCommands));
             QuickSlotsPlus.logger.LogInfo("SELF-TEST BUILD: qsp_selftest runs by itself once a save has loaded (or type it in the dev console). Do not ship this DLL.");
-            var loader = new GameObject("QuickSlotsPlus SaveLoader");
-            Object.DontDestroyOnLoad(loader);
-            loader.AddComponent<SaveLoader>();
+            // Made again on each scene load: in Subnautica one made at plugin load is gone before the menu.
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, _) => EnsureLoader();
+            EnsureLoader();
+        }
+
+        private static SaveLoader loader;
+
+        private static void EnsureLoader()
+        {
+            if (loader != null)
+            {
+                return;
+            }
+            var holder = new GameObject("QuickSlotsPlus SaveLoader");
+            Object.DontDestroyOnLoad(holder);
+            loader = holder.AddComponent<SaveLoader>();
         }
 
         // tools\Run-SelfTest.ps1 (and WheelReload, before it quits) writes this file: at the main menu, the

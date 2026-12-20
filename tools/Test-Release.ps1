@@ -161,6 +161,27 @@ if ((Read-Utf8 (Join-Path $RepoRoot 'QuickSlotsPlus.csproj')) -match '<AllowUnsa
     Add-Failure 'QuickSlotsPlus.csproj must keep <AllowUnsafeBlocks>true</AllowUnsafeBlocks>: without it the game throws FieldAccessException'
 }
 
+# docs\FEATURES.md maps every feature to its files and tests; it must name each of them.
+$featureMap = Join-Path $RepoRoot 'docs\FEATURES.md'
+if (-not (Test-Path $featureMap)) {
+    Add-Failure 'docs\FEATURES.md is missing'
+} else {
+    $mapText = Read-Utf8 $featureMap
+    $runner = Read-Utf8 (Join-Path $RepoRoot 'SelfTest\SelfTestRunner.cs')
+    $wanted = @()
+    $wanted += [regex]::Matches($runner, 'yield return \("[^"]*", (\w+)\)') | ForEach-Object { "self-test $($_.Groups[1].Value)" }
+    $wanted += Get-ChildItem (Join-Path $RepoRoot 'Tests\QuickSlotsPlus.Tests') -Filter *.cs |
+        ForEach-Object { [regex]::Matches((Read-Utf8 $_.FullName), 'class (\w+Tests)\b') } | ForEach-Object { "unit test class $($_.Groups[1].Value)" }
+    $wanted += $SourceFiles | ForEach-Object { "source file $($_.FullName.Substring($RepoRoot.Length + 1).Replace('\', '/'))" }
+    $wanted += Get-ChildItem (Join-Path $RepoRoot 'tools') -File | Where-Object Extension -in '.ps1', '.py' | ForEach-Object { "source file tools/$($_.Name)" }
+    $missing = @($wanted | Where-Object { $mapText -notmatch ('\b' + [regex]::Escape(($_ -split ' ')[-1]) + '\b') })
+    if ($missing.Count -eq 0) {
+        Write-Pass "docs\FEATURES.md names all $($wanted.Count) self-tests, unit test classes and source files"
+    } else {
+        foreach ($m in $missing) { Add-Failure "docs\FEATURES.md doesn't mention the ${m}: add it to its feature's row" }
+    }
+}
+
 foreach ($file in $SourceFiles) {
     $relative = $file.FullName.Substring($RepoRoot.Length + 1)
     $lines = (Read-Utf8 $file.FullName) -split "`r?`n"

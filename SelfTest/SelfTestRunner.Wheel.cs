@@ -1876,6 +1876,164 @@ namespace QuickSlotsPlus.SelfTest
 
         private static object allocSink;
 
+        /*
+         * Mixed input: moving with a controller stick while using the mouse flips the game's last-used
+         * device every frame. Before 3.0.0 the mod redrew the quickbar on every flip
+         * (GameInput.OnPrimaryDeviceChanged), so with mixed input it redrew constantly. Now nothing may
+         * redraw, pile up or allocate. In Subnautica real pad and mouse events go through the input
+         * system, so the game itself switches; Below Zero's legacy input can't take a fake device, so
+         * there (and in a second pass in Subnautica) the device is flipped directly.
+         */
+        private IEnumerator MixedInput()
+        {
+            int countWas = Options.slotCount, styleWas = Options.quickbarStyle;
+            GameInput.Device deviceWas = CurrentDevice();
+            try
+            {
+                foreach (var style in new[] { Core.QuickbarStyle.Classic, Core.QuickbarStyle.ItemWheel })
+                {
+                    if (!SetUpWheelBar(out _))
+                    {
+                        yield break;
+                    }
+                    Options.quickbarStyle = (int)style;
+                    yield return Redraw();
+                    yield return MixedRound(style == Core.QuickbarStyle.Classic ? "classic bar" : "item wheel HUD", false);
+                    if (style != Core.QuickbarStyle.ItemWheel)
+                    {
+                        continue;
+                    }
+                    Wheel.HoldForTest = true;
+                    try
+                    {
+                        if (Check(Wheel.OpenWheel(), "the wheel opens for mixed input"))
+                        {
+                            yield return MixedRound("the open wheel", true);
+                            Check(Wheel.WheelOpen, "the wheel stays open through mixed input");
+                        }
+                    }
+                    finally
+                    {
+                        Wheel.HoldForTest = false;
+                        Wheel.CloseWheel(false);
+                    }
+                }
+            }
+            finally
+            {
+                WheelInput.SticksForTest = null;
+                WheelRing.MouseForTest = null;
+                SetDevice(deviceWas);
+                Options.slotCount = countWas;
+                Options.quickbarStyle = styleWas;
+                QuickSlotsPlus.RedrawQuickSlots();
+            }
+        }
+
+        private IEnumerator MixedRound(string where, bool wheelOpen)
+        {
+            yield return Settle();
+            var before = CountObjects();
+            int draws = LabelUtil.DrawCount, redraws = QuickSlotsPlus.RedrawCount;
+#if SUBNAUTICA
+            // Real events: a pad's left stick one frame, a mouse move the next.
+            int switches = 0;
+            GameInput.Device last = CurrentDevice();
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            var pad = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>("QuickSlotsPlus test pad");
+            try
+            {
+                for (int i = 0; i < 60; i++)
+                {
+                    if (i % 2 == 0)
+                    {
+                        UnityEngine.InputSystem.InputSystem.QueueStateEvent(pad, new UnityEngine.InputSystem.LowLevel.GamepadState { leftStick = new Vector2(0f, i % 4 == 0 ? 0.8f : 0.7f) });
+                    }
+                    else if (mouse != null)
+                    {
+                        UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = mouse.position.ReadValue(), delta = new Vector2(6f, 0f) });
+                    }
+                    yield return null;
+                    GameInput.Device now = CurrentDevice();
+                    if (now != last)
+                    {
+                        switches++;
+                        last = now;
+                    }
+                }
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(pad, new UnityEngine.InputSystem.LowLevel.GamepadState());
+                yield return null;
+            }
+            finally
+            {
+                UnityEngine.InputSystem.InputSystem.RemoveDevice(pad);
+            }
+            if (switches >= 10)
+            {
+                Log($"    {where}: the game switched device {switches} times over 60 frames of real pad and mouse events");
+            }
+            else
+            {
+                Skip($"{where}: the game switched device only {switches} times on queued pad and mouse events, so the real-event pass proves little; the direct pass below still runs.");
+            }
+#endif
+            // The device the game reports and the stick and mouse the mod reads, flipped every frame.
+            for (int i = 0; i < 60; i++)
+            {
+                FlipInput(i);
+                yield return null;
+            }
+            WheelInput.SticksForTest = null;
+            WheelRing.MouseForTest = null;
+            SetDevice(GameInput.Device.Keyboard);
+            yield return Frames(2);
+            Check(LabelUtil.DrawCount == draws, $"{where}: no labels drawn while the device flips ({LabelUtil.DrawCount - draws} draws)");
+            Check(QuickSlotsPlus.RedrawCount == redraws, $"{where}: the quickbar isn't rebuilt while the device flips ({QuickSlotsPlus.RedrawCount - redraws} rebuilds)");
+            // Unused assets unloaded first, as the memory test does: what is left is held on to.
+            yield return Settle();
+            CheckCounts(before, CountObjects(), $"{where}, after mixed input", "HUD objects", "HUD texts", "materials");
+            if (wheelOpen && BytesPerCall(100, () => allocSink = new byte[256]) >= 256)
+            {
+                int frame = 0;
+                long perCall = BytesPerCall(200, () => { FlipInput(frame++); Wheel.Update(); });
+                WheelInput.SticksForTest = null;
+                WheelRing.MouseForTest = null;
+                SetDevice(GameInput.Device.Keyboard);
+                Log($"    {where}: {perCall} bytes a frame while the device flips");
+                Check(perCall <= BudgetBytesPerFrame, $"{where}: at most {BudgetBytesPerFrame} bytes a frame while the device flips ({perCall})");
+            }
+        }
+
+        // Even frames a controller pushing its left stick forward, odd frames the mouse moving.
+        private static void FlipInput(int frame)
+        {
+            bool padFrame = frame % 2 == 0;
+            SetDevice(padFrame ? GameInput.Device.Controller : GameInput.Device.Keyboard);
+            WheelInput.SticksForTest = padFrame ? (new Vector2(0f, 0.8f), Vector2.zero) : null;
+            WheelRing.MouseForTest = padFrame ? null : new Vector2(40f + frame % 50, 20f);
+#if BELOWZERO
+            // Below Zero raises these only from its own input scan, which a set field doesn't reach.
+            RaiseGameInputEvent("OnPrimaryDeviceChanged");
+            RaiseGameInputEvent("OnBindingsChanged");
+#endif
+        }
+
+#if BELOWZERO
+        private static void RaiseGameInputEvent(string name)
+        {
+            (AccessTools.Field(typeof(GameInput), name)?.GetValue(null) as Action)?.Invoke();
+        }
+#endif
+
+        private static GameInput.Device CurrentDevice()
+        {
+#if SUBNAUTICA
+            return GameInput.input is GameInputSystem system ? system.lastDevice : GameInput.Device.Keyboard;
+#else
+            return GameInput.lastDevice;
+#endif
+        }
+
         // Garbage a frame the open wheel or overlay may make: a few small strings at most.
         private const long BudgetBytesPerFrame = 512;
 

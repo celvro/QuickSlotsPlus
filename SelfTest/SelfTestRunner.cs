@@ -221,6 +221,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: performance", WheelPerformance);
             yield return ("Slot names: every read of QuickSlots.slotNames goes to the 20-long array", SlotNamesPatched);
             yield return ("Item wheel: no objects, textures or allocations pile up over redraws", WheelMemory);
+            yield return ("Mixed input: a controller stick and the mouse at once redraw nothing, in both styles and with the wheel open", MixedInput);
             yield return ("Run by name: no objects pile up after quitting to the menu and loading again (-Only WheelReload)", WheelReload);
         }
 

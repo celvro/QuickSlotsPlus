@@ -96,7 +96,7 @@ namespace QuickSlotsPlus.Utility
             return Format(QuickSlotsPlus.ItemWheel);
 #else
             KeyCode key = QuickSlotsPlus.Options.wheelKey;
-            return key == KeyCode.None ? "" : Glyphs(uGUI.GetDisplayTextForBinding(GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(key))));
+            return key == KeyCode.None ? "" : Glyphs(LabelUtil.KeyText(key));
 #endif
         }
 
@@ -130,12 +130,7 @@ namespace QuickSlotsPlus.Utility
         /// <summary>The confirm button: Submit on a pad, the left mouse button otherwise.</summary>
         public static string SubmitText() => Format(Gamepad ? GameInput.Button.UISubmit : GameInput.Button.LeftHand);
 
-        private static string Word(string key, string english)
-        {
-            Language language = Language.main;
-            string text = language != null ? language.Get(key) : null;
-            return string.IsNullOrEmpty(text) || text == key ? english : text;
-        }
+        private static string Word(string key, string english) => Translations.Get(key, english);
 
         /// <summary>Whichever stick is pushed further, unfiltered (no dead zone), up as up; zero without a controller.</summary>
         public static Vector2 AimRaw()

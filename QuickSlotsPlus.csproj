@@ -80,7 +80,6 @@
     <Compile Include="Utility\WheelPointer.cs" />
     <Compile Include="Utility\WheelRing.cs" />
     <Compile Include="Utility\WheelInput.cs" />
-    <Compile Include="Utility\GameCompat.cs" />
     <Compile Include="Patches\ItemWheel_Patches.cs" />
     <Compile Include="Core\ItemWheel.cs" />
     <Compile Include="Core\RunTimeout.cs" />

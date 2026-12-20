@@ -322,8 +322,11 @@ namespace QuickSlotsPlus.SelfTest
             }
             Options.hudPopupSeconds = 0.5f;
             yield return Redraw();
+            // Start on the first slot (with nothing out, a step brings back the last item: WheelResume).
+            QuickSlots.Select(filled[0]);
+            yield return Frames(3);
 
-            int[] expected = { filled[0], filled[1], filled[2], filled[3], filled[0] }; // wraps past the end
+            int[] expected = { filled[1], filled[2], filled[3], filled[0] }; // wraps past the end
             foreach (int slot in expected)
             {
                 Wheel.Step(1);
@@ -1657,7 +1660,7 @@ namespace QuickSlotsPlus.SelfTest
             Check(QuickSlots.assignSlot < 0, "and not the game's own assign on the hidden bar");
             uGUI_Tooltip.Set(null);
             yield return null;
-            bool tooltip = (bool)HarmonyLib.AccessTools.Field(typeof(uGUI_Tooltip), "visible").GetValue(null);
+            bool tooltip = uGUI_Tooltip.visible;
             Check(!tooltip, "no item tooltip over the assign wheel");
             Canvas wheelCanvas = Wheel.Ring.Canvas;
             Canvas below = null;
@@ -2198,7 +2201,7 @@ namespace QuickSlotsPlus.SelfTest
             return binding == "None" ? null : binding;
 #else
             KeyCode key = HotKeys.Get(6);
-            return key == KeyCode.None ? null : uGUI.GetDisplayTextForBinding(GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(key)));
+            return key == KeyCode.None ? null : LabelUtil.KeyText(key);
 #endif
         }
 

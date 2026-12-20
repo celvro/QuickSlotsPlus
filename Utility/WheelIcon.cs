@@ -16,7 +16,13 @@ namespace QuickSlotsPlus.Utility
         private readonly Image ring;
         public readonly TextMeshProUGUI label;
         private TechType shown = TechType.None;
-        private bool shownEmpty;
+
+        // The charge bar, read again at most BarEvery seconds: GetBarValue looks up up to three components.
+        private const float BarEvery = 0.25f;
+        private InventoryItem barItem;
+        private float barValue = float.NaN, barReadAt;
+
+        private float alpha = 1f;
         private float size;
 
         public WheelIcon(Transform parent, uGUI_QuickSlots bar, string name, bool withLabel)
@@ -40,7 +46,7 @@ namespace QuickSlotsPlus.Utility
             iconObject.layer = go.layer;
             icon = iconObject.AddComponent<uGUI_ItemIcon>();
             icon.Init(null, root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-            GameCompat.SetBackground(icon, bar.spriteNormal);
+            icon.SetBackgroundSprite(bar.spriteNormal);
             icon.SetBackgroundBlending(Blending.Additive);
             icon.raycastTarget = false;
 
@@ -86,20 +92,28 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        public float Size => size;
 
         public void SetPosition(float x, float y) => root.anchoredPosition = new Vector2(x, y);
 
         public void SetItem(InventoryItem item)
         {
             TechType techType = item != null ? item.techType : TechType.None;
-            if (techType != shown || shownEmpty != (item == null))
+            if (techType != shown)
             {
                 shown = techType;
-                shownEmpty = item == null;
-                GameCompat.SetForeground(icon, techType);
+                icon.SetForegroundSprite(techType != TechType.None ? SpriteManager.Get(techType) : null);
             }
-            icon.SetBarValue(item != null ? TooltipFactory.GetBarValue(item) : -1f);
+            if (item != barItem || Time.unscaledTime - barReadAt >= BarEvery)
+            {
+                barItem = item;
+                barReadAt = Time.unscaledTime;
+                float value = item != null ? TooltipFactory.GetBarValue(item) : -1f;
+                if (value != barValue)
+                {
+                    barValue = value;
+                    icon.SetBarValue(value);
+                }
+            }
         }
 
         public void SetRing(bool on) => ring.enabled = on;
@@ -177,6 +191,14 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        public void SetAlpha(float alpha) => icon.SetAlpha(alpha, alpha, alpha);
+        public void SetAlpha(float value)
+        {
+            // uGUI_ItemIcon.SetAlpha recolours its graphics without a check, which dirties the canvas.
+            if (value != alpha)
+            {
+                alpha = value;
+                icon.SetAlpha(value, value, value);
+            }
+        }
     }
 }

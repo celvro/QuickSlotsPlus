@@ -85,7 +85,8 @@ namespace QuickSlotsPlus.Utility
             ring.PointAt(index);
             Hovered = PickingFor >= 0 ? index : ring.Hovered;
         }
-        internal (float x, float y) CellPosition(int slot) => (ring.Icons[slot].root.anchoredPosition.x, ring.Icons[slot].root.anchoredPosition.y);
+        // Draw's item lookup, made once rather than a new closure each frame.
+        private System.Func<int, InventoryItem> drawItem;
         /// <summary>Texts drawn on each slot cell: the hotkey label only, no separate slot number.</summary>
         internal int CellTextCount(int slot) => ring.Icons[slot].root.GetComponentsInChildren<TextMeshProUGUI>(true).Length;
 
@@ -144,15 +145,9 @@ namespace QuickSlotsPlus.Utility
          */
         public bool Open(bool fromPad = false)
         {
-            Player player = Player.main;
-            if (IsOpen || player == null || Slots == null || Slots.slotCount == 0 || Slots.ignoreHotkeyInput || player.GetMode() != Player.Mode.Normal || player.cinematicModeActive)
+            if (IsOpen || !ItemWheel.CanShow(Slots))
             {
                 return false; // with no slots there is nothing to show or fill
-            }
-            PDA pda = player.GetPDA();
-            if (pda != null && pda.isInUse)
-            {
-                return false;
             }
             if (FPSInputModule.current != null && FPSInputModule.current.lastGroup != null)
             {
@@ -238,9 +233,7 @@ namespace QuickSlotsPlus.Utility
             {
                 return;
             }
-            Player player = Player.main;
-            PDA pda = player != null ? player.GetPDA() : null;
-            if (player == null || Slots == null || Slots.slotCount == 0 || Slots.ignoreHotkeyInput || player.GetMode() != Player.Mode.Normal || (pda != null && pda.isInUse))
+            if (!ItemWheel.CanShow(Slots))
             {
                 Close();
                 return;
@@ -543,7 +536,7 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                ring.Draw(i => slots.binding[i], ItemWheel.CurrentSlot(slots));
+                ring.Draw(drawItem ??= i => Slots.binding[i], ItemWheel.CurrentSlot(slots));
                 hoveredItem = Hovered >= 0 && Hovered < Count ? slots.binding[Hovered] : null;
             }
             ring.SetNameFor(hoveredItem);

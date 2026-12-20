@@ -78,14 +78,21 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                KeyCode keyCode = HotKeys.Get(slotId + 1);
-                bindingName = GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(keyCode));
+                return KeyCodeToString(KeyText(HotKeys.Get(slotId + 1)));
             }
 
             string input = uGUI.GetDisplayTextForBinding(bindingName);
             return KeyCodeToString(input);
 #endif
         }
+
+#if BELOWZERO
+        /// <summary>How the game shows a key (Below Zero's own hotkey options hold KeyCodes, not bindings).</summary>
+        internal static string KeyText(KeyCode key)
+        {
+            return uGUI.GetDisplayTextForBinding(GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(key)));
+        }
+#endif
 
         public const string CustomLabelsFileName = "customLabels.json";
 
@@ -198,9 +205,9 @@ namespace QuickSlotsPlus.Utility
         }
 
         /// <summary>A text in the game's HUD font for the item wheel mode, or null before the HUD exists.</summary>
-        internal static TextMeshProUGUI NewText(Transform parent, string name, float fontSize)
+        internal static TextMeshProUGUI NewText(Transform parent, string name, float fontSize, TextMeshProUGUI prefab = null)
         {
-            TextMeshProUGUI prefab = GetTextPrefab();
+            prefab ??= GetTextPrefab();
             if (prefab == null)
             {
                 return null;
@@ -248,25 +255,12 @@ namespace QuickSlotsPlus.Utility
         // Used dnspy to rip the bones from RandyKnapp's version: https://www.nexusmods.com/subnautica/mods/14
         private static TextMeshProUGUI CreateNewText(TextMeshProUGUI prefab, Transform parent, int index = -1)
         {
-            TextMeshProUGUI text = Object.Instantiate(prefab);
-            text.gameObject.layer = parent.gameObject.layer;
-            text.gameObject.name = "QuickSlotText" + ((index >= 0) ? index.ToString() : "");
-            text.transform.SetParent(parent, false);
-            text.transform.localScale = new Vector3(1f, 1f, 1f);
-            text.gameObject.SetActive(true);
-            text.enabled = true;
+            TextMeshProUGUI text = NewText(parent, "QuickSlotText" + ((index >= 0) ? index.ToString() : ""), (int)QuickSlotsPlus.Options.labelSize, prefab);
+            text.enableWordWrapping = prefab.enableWordWrapping; // the bar's labels keep the prefab's wrapping
             text.text = GetSlotKeyText(index);
-            text.alignment = TextAlignmentOptions.Center;
-            RectTransformExtensions.SetParams(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
-            text.rectTransform.SetSizeWithCurrentAnchors(0, 100f);
-            text.rectTransform.SetSizeWithCurrentAnchors((RectTransform.Axis)1, 100f);
-            text.raycastTarget = false;
+            text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 100f);
+            text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 100f);
 
-            // **** Set config options ****
-            text.fontSize = (int)QuickSlotsPlus.Options.labelSize;
-#if BELOWZERO
-            text.color = QuickSlotsPlus.Options.color;
-#endif
             float xPos = QuickSlotsPlus.Options.labelXpos;
             float yPos = QuickSlotsPlus.Options.labelYpos - 36f; // Subtract 36 to make default position be below the icons
             text.rectTransform.anchoredPosition = new Vector3(xPos, yPos);

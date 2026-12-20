@@ -53,10 +53,6 @@ namespace QuickSlotsPlus.Patches
         }
     }
 
-    /*
-     * While the PDA's assign wheel is open, the controller points the wheel only: the PDA must not
-     * also move its own selection with the stick or D-pad, or act on its buttons.
-     */
     // No item tooltip over the PDA's assign wheel: it would cover the wheel's slots.
     [HarmonyPatch(typeof(uGUI_Tooltip), nameof(uGUI_Tooltip.Set))]
     public static class uGUI_Tooltip_Set_Patch
@@ -73,7 +69,11 @@ namespace QuickSlotsPlus.Patches
         }
     }
 
-    [HarmonyPatch(typeof(GamepadInputModule), "ProcessInput")]
+    /*
+     * While the PDA's assign wheel is open, the controller points the wheel only: the PDA must not
+     * also move its own selection with the stick or D-pad, or act on its buttons.
+     */
+    [HarmonyPatch(typeof(GamepadInputModule), nameof(GamepadInputModule.ProcessInput))]
     public static class GamepadInputModule_ProcessInput_Patch
     {
         public static bool Prefix()
@@ -87,7 +87,7 @@ namespace QuickSlotsPlus.Patches
      * The PDA tooltip's "1-5 - bind quick slot": in item wheel mode it names the wheel button, which
      * opens the wheel over the item to pick its slot. The number keys still bind as before.
      */
-    [HarmonyPatch(typeof(TooltipFactory), "ItemActions")]
+    [HarmonyPatch(typeof(TooltipFactory), nameof(TooltipFactory.ItemActions))]
     public static class TooltipFactory_ItemActions_Patch
     {
         private static string original;

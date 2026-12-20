@@ -78,7 +78,6 @@ namespace QuickSlotsPlus.Utility
         public List<int> PopupSlots { get; } = new();
         public bool WheelOpen { get; private set; }
         /// <summary>Open and waiting for a Submit press (Confirm mode, after the wheel button was let go).</summary>
-        public bool WheelAwaitingConfirm => WheelOpen && wheelReleased;
         /// <summary>The wheel is open in the PDA, binding an item to a slot.</summary>
         public bool Assigning => WheelOpen && assignItem != null;
         /// <summary>The stick (or the mouse) has aimed since the wheel opened.</summary>
@@ -317,6 +316,12 @@ namespace QuickSlotsPlus.Utility
                 && (player.GetPDA() == null || !player.GetPDA().isInUse);
         }
 
+        /// <summary>Whether the wheel or the overlay may show: on foot, with slots, and the game not holding the hotkeys back (teleporting, dying).</summary>
+        internal static bool CanShow(QuickSlots slots)
+        {
+            return slots != null && slots.slotCount > 0 && !slots.ignoreHotkeyInput && OnFoot();
+        }
+
         private static bool PdaOpen()
         {
             Player player = Player.main;
@@ -343,7 +348,11 @@ namespace QuickSlotsPlus.Utility
             {
                 root.gameObject.SetActive(hideBar);
             }
-            hud.Active = on && !overlay.IsOpen;
+            // UpdateHud shows it (on foot, something equipped); here it only goes when the HUD does.
+            if (!on)
+            {
+                hud.Active = false;
+            }
             if (inPda && popupGroup.alpha != 0f)
             {
                 popupGroup.alpha = 0f;
@@ -386,7 +395,9 @@ namespace QuickSlotsPlus.Utility
 
         internal static bool IsSelectable(QuickSlots slots, int slot)
         {
-            return GameCompat.IsSelectable(slots.GetSlotBinding(slot));
+            // A tool the player holds, not a passive item.
+            QuickSlotType type = TechData.GetSlotType(slots.GetSlotBinding(slot));
+            return type == QuickSlotType.Selectable || type == QuickSlotType.SelectableChargeable;
         }
 
         private void HandleInput(QuickSlots slots)
@@ -424,10 +435,6 @@ namespace QuickSlotsPlus.Utility
             if (Assigning && WheelInput.ClearDown(wheelFromPad))
             {
                 ClearHovered();
-                if (!WheelOpen)
-                {
-                    return;
-                }
             }
             if (!wheelReleased)
             {
@@ -484,12 +491,8 @@ namespace QuickSlotsPlus.Utility
          */
         internal static bool InterceptCycle(QuickSlots slots, int direction)
         {
+            // Never with the wheel open: it holds the input then, and HandleWheelInput reads Cycle itself.
             ItemWheel wheel = Instance;
-            if (Enabled && wheel != null && wheel.WheelOpen && ReferenceEquals(slots, PlayerSlots))
-            {
-                wheel.MoveHover(direction);
-                return true;
-            }
             if (!Enabled || wheel == null || !ReferenceEquals(slots, PlayerSlots) || !wheel.takenOver)
             {
                 return false;
@@ -500,7 +503,7 @@ namespace QuickSlotsPlus.Utility
             }
             if (WheelInput.Gamepad)
             {
-                // The popup shows at once; letting go soon steps, holding on opens the wheel or overlay.
+                // Letting go soon steps (with the popup); holding on opens the wheel or overlay.
                 wheel.BeginHold(slots, direction);
                 return true;
             }
@@ -715,6 +718,10 @@ namespace QuickSlotsPlus.Utility
          */
         private void MoveUseText(bool up)
         {
+            if (!up && useMover == null)
+            {
+                return; // nothing moved, nothing to put back
+            }
             HandReticle reticle = HandReticle.main;
             if (reticle == null || reticle.compTextUse == null)
             {
@@ -808,31 +815,23 @@ namespace QuickSlotsPlus.Utility
         /// <summary>For the self-test: where the tool prompt's subscript line is, from the root canvas's top edge.</summary>
         internal float UseSubscriptFromTop
         {
-            get
-            {
-                HandReticle reticle = HandReticle.main;
-                if (reticle == null || reticle.compTextUseSubscript == null || reticle.compTextUseSubscript.canvas == null)
-                {
-                    return -1f;
-                }
-                RectTransform canvasRect = (RectTransform)reticle.compTextUseSubscript.canvas.rootCanvas.transform;
-                return canvasRect.rect.yMax - CanvasY(canvasRect, reticle.compTextUseSubscript.rectTransform);
-            }
+            get => FromTop(HandReticle.main != null ? HandReticle.main.compTextUseSubscript : null);
         }
 
         /// <summary>For the self-test: where the tool prompt is, in the root canvas, from its top edge.</summary>
         internal float UseTextFromTop
         {
-            get
+            get => FromTop(HandReticle.main != null ? HandReticle.main.compTextUse : null);
+        }
+
+        private static float FromTop(TextMeshProUGUI text)
+        {
+            if (text == null || text.canvas == null)
             {
-                HandReticle reticle = HandReticle.main;
-                if (reticle == null || reticle.compTextUse == null || reticle.compTextUse.canvas == null)
-                {
-                    return -1f;
-                }
-                RectTransform canvasRect = (RectTransform)reticle.compTextUse.canvas.rootCanvas.transform;
-                return canvasRect.rect.yMax - canvasRect.InverseTransformPoint(reticle.compTextUse.rectTransform.position).y;
+                return -1f;
             }
+            RectTransform canvasRect = (RectTransform)text.canvas.rootCanvas.transform;
+            return canvasRect.rect.yMax - CanvasY(canvasRect, text.rectTransform);
         }
 
 
@@ -842,7 +841,10 @@ namespace QuickSlotsPlus.Utility
             if (WheelOpen || overlay.IsOpen || HudSlot < 0)
             {
                 // With nothing equipped the HUD icon is gone, and its popup goes with it, not after its fade.
-                popupGroup.alpha = 0f;
+                if (popupGroup.alpha != 0f)
+                {
+                    popupGroup.alpha = 0f;
+                }
                 if (HudSlot < 0)
                 {
                     popupShownAt = -100f;
@@ -891,7 +893,7 @@ namespace QuickSlotsPlus.Utility
         {
             QuickSlots slots = PlayerSlots;
             // On foot only: in a vehicle its own bar is in use, and the wheel would show the player's.
-            if (WheelOpen || slots == null || overlay.IsOpen || !OnFoot() || slots.ignoreHotkeyInput)
+            if (WheelOpen || overlay.IsOpen || !CanShow(slots))
             {
                 return false;
             }
@@ -938,6 +940,7 @@ namespace QuickSlotsPlus.Utility
 
         private bool ShowWheel(QuickSlots slots, bool fromPad, int startIndex, bool inWorld)
         {
+            prompt = null; // keys may have been rebound, or the language changed, since it was last open
             if (!inWorld)
             {
                 uGUI_Tooltip.Clear();
@@ -972,7 +975,7 @@ namespace QuickSlotsPlus.Utility
             // On foot over the rest of the HUD (the compass, its beacon markers, the bar); in the PDA over the PDA.
             if (inWorld)
             {
-                ring.Open(this, WheelSlots.Count, false, false, startIndex, root.GetComponentInParent<Canvas>()?.rootCanvas, FindObjectOfType<uGUI_Pings>());
+                ring.Open(this, WheelSlots.Count, false, false, startIndex, root.GetComponentInParent<Canvas>()?.rootCanvas, Pings());
             }
             else
             {
@@ -1046,37 +1049,28 @@ namespace QuickSlotsPlus.Utility
 
         /*
          * The clear button (right click, or the controller's Assign button) empties the hovered slot in
-         * the PDA's wheel, which then shows it empty. (Called on the world's wheel it drops the slot
-         * from the wheel, and closes it when none is left.)
+         * the PDA's wheel, which then shows it empty. On foot the overlay clears slots, not the wheel.
          */
         public void ClearHovered()
         {
             QuickSlots slots = PlayerSlots;
-            if (!WheelOpen || slots == null || HoveredSlot < 0 || slots.binding[HoveredSlot] == null)
+            if (!WheelOpen || !Assigning || slots == null || HoveredSlot < 0 || slots.binding[HoveredSlot] == null)
             {
                 return;
             }
             slots.Unbind(HoveredSlot);
-            if (Assigning)
+        }
+
+        // The HUD's ping markers, which the open wheel draws over; found once, again if they go.
+        private uGUI_Pings pings;
+
+        private uGUI_Pings Pings()
+        {
+            if (pings == null)
             {
-                return;
+                pings = FindObjectOfType<uGUI_Pings>();
             }
-            Vector2 keep = ring.Pointer;
-            bool aimed = WheelAimed;
-            bool released = wheelReleased;
-            bool fromPad = wheelFromPad;
-            float openedAt = wheelOpenedAt;
-            CloseWheel(false);
-            if (OpenWheel(fromPad))
-            {
-                if (aimed)
-                {
-                    ring.SetPointer(keep);
-                }
-                wheelReleased = released;
-                wheelOpenedAt = openedAt;
-                UpdateWheel(slots);
-            }
+            return pings;
         }
 
         /// <summary>Points the wheel at (x, y) from its centre, as the mouse or stick would.</summary>
@@ -1110,16 +1104,29 @@ namespace QuickSlotsPlus.Utility
             int index = ring.Hovered;
             HoveredSlot = index >= 0 && index < WheelSlots.Count ? WheelSlots[index] : -1;
             // Empty slots (only in the PDA's wheel) show dimmer, so the filled ones read first.
-            ring.Draw(i => slots.binding[WheelSlots[i]], WheelSlots.IndexOf(CurrentSlot(slots)));
+            ring.Draw(drawItem ??= i => PlayerSlots.binding[WheelSlots[i]], WheelSlots.IndexOf(CurrentSlot(slots)));
             // The assign wheel names the item being bound, shown in its middle; the others the hovered one.
             ring.SetNameFor(Assigning ? assignItem : HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null);
             // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
             bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
             bool padConfirm = Assigning && wheelFromPad;
-            string select = confirm || padConfirm ? WheelInput.SubmitText() : WheelInput.WheelButtonText();
-            // Only the PDA's wheel clears slots; on foot that is the overlay's job.
-            ring.SetPrompt(WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null));
+            // Built again only when what it says changes (it formats several buttons): once per open,
+            // and when the device or the selection mode does.
+            var key = (confirm || padConfirm, WheelInput.Gamepad, Assigning, wheelFromPad);
+            if (prompt == null || !key.Equals(promptKey))
+            {
+                promptKey = key;
+                string select = confirm || padConfirm ? WheelInput.SubmitText() : WheelInput.WheelButtonText();
+                // Only the PDA's wheel clears slots; on foot that is the overlay's job.
+                prompt = WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null);
+            }
+            ring.SetPrompt(prompt);
         }
+
+        // Draw's item lookup, made once rather than a new closure each frame.
+        private System.Func<int, InventoryItem> drawItem;
+        private string prompt;
+        private (bool, bool, bool, bool) promptKey;
 
         // ------------------------------------------------------------------------------------ overlay
 

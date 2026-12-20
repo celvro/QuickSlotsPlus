@@ -164,8 +164,6 @@ namespace QuickSlotsPlus.Utility
         public bool DarkShown => dark.gameObject.activeSelf;
         public RectTransform CentreIcon => centre.root;
         public bool CentreShown => centre.Active;
-        /// <summary>How far the icons and their labels reach from the middle.</summary>
-        public float OuterEdge => RingLayout.OuterEdge(Radius);
         /// <summary>The cursor is hidden and held still while the ring is open.</summary>
         public bool CursorHidden => cursorHeld;
         /// <summary>The ring belongs to a screen of its own (the overlay), which puts the cursor back itself as it closes.</summary>
@@ -354,7 +352,6 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        /// <summary>Names item in the middle (nothing for none).</summary>
         /// <summary>For the self-test: where the item name is.</summary>
         internal RectTransform NameRect => name.rectTransform;
         /// <summary>For the self-test: the name and the prompt, to see that they do not overlap.</summary>
@@ -478,7 +475,6 @@ namespace QuickSlotsPlus.Utility
         public void UpdateHovered()
         {
             Hovered = WheelGeometry.StickyIndexAt(Pointer.x, Pointer.y, Count, DeadZoneRadius, Hovered);
-            // The stick's direction stays where it was let go; while it is held the glow shows how far it is pushed.
             // The stick's glow follows its push while it is held out, then stays where it was when let go.
             if (pointerFromStick)
             {
@@ -538,7 +534,7 @@ namespace QuickSlotsPlus.Utility
          */
         private void SortOver(Component[] over)
         {
-            var others = (over ?? new Component[0]).Where(c => c != null).ToList();
+            var others = over.Where(c => c != null).ToList();
             if (others.Count == 0)
             {
                 canvas.overrideSorting = false;

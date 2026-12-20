@@ -6,7 +6,7 @@
     Watches Unity's Player.log for the "Loading stage durations:" line the game writes when the world
     is up, so a test can go on as soon as the save is loaded instead of sleeping a fixed time.
     Only lines written after this script starts count, so run it right after the load is started
-    (after the X, X, Down, X presses).
+    (right after Game.ps1 Start: a self-test build then loads the newest save by itself).
 
 .EXAMPLE
     .\tools\Wait-World.ps1
@@ -18,8 +18,8 @@ param(
     [int]$TimeoutSeconds = 120
 )
 
-$folder = if ($Game -eq 'BelowZero') { 'Subnautica Below Zero' } else { 'Subnautica' }
-$log = Join-Path $env:USERPROFILE "AppData\LocalLow\Unknown Worlds\$folder\Player.log"
+. "$PSScriptRoot\GamePaths.ps1"
+$log = (Get-Game $Game).PlayerLog
 $marker = 'Loading stage durations:'
 
 $start = if (Test-Path $log) { (Get-Item $log).Length } else { 0 }
@@ -31,13 +31,7 @@ while ((Get-Date) -lt $deadline) {
     $length = (Get-Item $log).Length
     if ($length -lt $start) { $start = 0 } # a new run replaced the log
     if ($length -eq $start) { continue }
-    $stream = [System.IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
-    try {
-        $stream.Seek($start, 'Begin') | Out-Null
-        $text = (New-Object System.IO.StreamReader($stream)).ReadToEnd()
-    } finally {
-        $stream.Dispose()
-    }
+    $text = Read-LogText $log $start
     if ($text.Contains($marker)) {
         # The HUD fades in just after the line; give it a moment.
         Start-Sleep -Seconds 2
@@ -47,5 +41,5 @@ while ((Get-Date) -lt $deadline) {
 }
 # A warning, not Write-Error: callers running with ErrorActionPreference Stop (Test-Release) would end
 # there instead of reading the exit code and falling back to a load by hand.
-Write-Warning "No '$marker' in $log within $TimeoutSeconds s: the save didn't load (was the game window in front?)."
+Write-Warning "No '$marker' in $log within $TimeoutSeconds s: the save didn't load ."
 exit 1

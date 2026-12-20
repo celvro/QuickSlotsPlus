@@ -39,10 +39,11 @@ param(
 )
 
 $tools = $PSScriptRoot
-$folder = if ($Game -eq 'BelowZero') { 'Subnautica Below Zero' } else { 'Subnautica' }
-$log = Join-Path $env:USERPROFILE "AppData\LocalLow\Unknown Worlds\$folder\Player.log"
+. "$tools\GamePaths.ps1"
+$info = Get-Game $Game
+$log = $info.PlayerLog
 
-$gameDir = if ($Game -eq 'BelowZero') { 'C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero' } else { 'C:\Program Files (x86)\Steam\steamapps\common\Subnautica' }
+$gameDir = $info.Dir
 $tourFolder = Join-Path (Split-Path $tools) 'docs\item-wheel\tour'
 if ($Tour) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-tour') -Value $tourFolder }
 if ($Only) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-only') -Value $Only }
@@ -62,15 +63,7 @@ if ($LASTEXITCODE -ne 0) {
     if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 
-function Read-NewLog {
-    $stream = [System.IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
-    try {
-        $stream.Seek($start, 'Begin') | Out-Null
-        (New-Object System.IO.StreamReader($stream)).ReadToEnd()
-    } finally {
-        $stream.Dispose()
-    }
-}
+function Read-NewLog { Read-LogText $log $start }
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $text = ''

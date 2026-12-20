@@ -32,25 +32,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$steamRoot = 'C:\Program Files (x86)\Steam'
-$games = @{
-    Subnautica = @{ AppId = 264710; Folder = 'Subnautica';     Exe = 'Subnautica';     UnityName = 'Subnautica' }
-    BelowZero  = @{ AppId = 848450; Folder = 'SubnauticaZero'; Exe = 'SubnauticaZero'; UnityName = 'Subnautica Below Zero' }
-}
-$info = $games[$Game]
-$gameDir = Join-Path $steamRoot "steamapps\common\$($info.Folder)"
-$exePath = Join-Path $gameDir "$($info.Exe).exe"
-$bepLog = Join-Path $gameDir 'BepInEx\LogOutput.log'
-$playerLog = Join-Path $env:USERPROFILE "AppData\LocalLow\Unknown Worlds\$($info.UnityName)\Player.log"
+. "$PSScriptRoot\GamePaths.ps1"
+$info = Get-Game $Game
+$gameDir = $info.Dir
+$exePath = $info.ExePath
+$bepLog = $info.BepLog
+$playerLog = $info.PlayerLog
 
 function Get-GameProcess { Get-Process -Name $info.Exe -ErrorAction SilentlyContinue | Select-Object -First 1 }
-
-function Read-LogText([string]$Path) {
-    if (-not (Test-Path $Path)) { return '' }
-    # The game keeps the logs open for writing, so open them with shared access.
-    $stream = [System.IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
-    try { (New-Object System.IO.StreamReader($stream)).ReadToEnd() } finally { $stream.Dispose() }
-}
 
 function Show-RunSummary {
     $lines = (Read-LogText $bepLog) -split "`r?`n"

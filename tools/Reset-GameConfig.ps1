@@ -25,20 +25,17 @@ param(
 
     [switch]$IncludePluginFiles,
 
-    # Defaults to the Steam install, like GameDir in QuickSlotsPlus.csproj.
+    # Defaults to tools\GamePaths.ps1's (the Steam install, or QSP_SUBNAUTICA_DIR / QSP_BELOWZERO_DIR).
     [string]$GameDir
 )
 
 $ErrorActionPreference = 'Stop'
 
-if (-not $GameDir) {
-    $GameDir = @{
-        Subnautica = 'C:\Program Files (x86)\Steam\steamapps\common\Subnautica'
-        BelowZero  = 'C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero'
-    }[$Configuration]
-}
-$exe = @{ Subnautica = 'Subnautica'; BelowZero = 'SubnauticaZero' }[$Configuration]
-$pluginDir = Join-Path $GameDir ("BepInEx\plugins\" + @{ Subnautica = 'QuickSlotsPlus'; BelowZero = 'QuickSlotsPlus_BZ' }[$Configuration])
+. "$PSScriptRoot\GamePaths.ps1"
+$info = Get-Game $Configuration
+if (-not $GameDir) { $GameDir = $info.Dir }
+$exe = $info.Exe
+$pluginDir = Join-Path $GameDir "BepInEx\plugins\$($info.Plugin)"
 $bepinex = Join-Path $GameDir 'BepInEx'
 $config = Join-Path $bepinex 'config'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

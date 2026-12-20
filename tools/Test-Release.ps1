@@ -95,12 +95,10 @@ function Get-GameString([string]$Config, [string]$Language, [string]$Key) {
     return $strings[$Key]
 }
 
-$PluginFolder = @{ Subnautica = 'QuickSlotsPlus'; BelowZero = 'QuickSlotsPlus_BZ' }
+. "$PSScriptRoot\GamePaths.ps1"
+$PluginFolder = @{ Subnautica = (Get-Game Subnautica).Plugin; BelowZero = (Get-Game BelowZero).Plugin }
 $ZipFormat = @{ Subnautica = 'QuickSlotsPlus-{0}.zip'; BelowZero = 'QuickSlotsPlus-BelowZero-{0}.zip' }
-$GameData = @{
-    Subnautica = 'C:\Program Files (x86)\Steam\steamapps\common\Subnautica\Subnautica_Data'
-    BelowZero  = 'C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero\SubnauticaZero_Data'
-}
+$GameData = @{ Subnautica = (Get-Game Subnautica).DataDir; BelowZero = (Get-Game BelowZero).DataDir }
 # The game's LanguageFiles, for when the game is not installed here.
 $KnownLanguages = @(
     'Afrikaans', 'Bulgarian', 'Catalan', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Croatian', 'Czech',

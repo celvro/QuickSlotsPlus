@@ -281,7 +281,7 @@ menu. Tooltips switch the next time the options panel is opened.
 ## Build from source
 
 1. Install Visual Studio or use msbuild. Game assemblies are pulled automatically via NuGet (`Subnautica.GameLibs` / `Subnautica.BelowZero.GameLibs`).
-1. Change the $(GameDir) property in the .csproj file if needed, it defaults to Steam directory on C: drive.
+1. The build installs into the Steam folder on C:. If the game is elsewhere, set the environment variable `QSP_SUBNAUTICA_DIR` (or `QSP_BELOWZERO_DIR`) to its folder, or pass `-p:GameDir=...`.
 1. In VS select Build -> Build Solution (or `msbuild QuickSlotsPlus.csproj /p:Configuration=Subnautica` / `BelowZero`), it will copy the files into your BepInEx folder. The copy into the game folder is skipped while the game is running, because it keeps the DLL locked; close the game and build again.
 1. Launch Subnautica.
 

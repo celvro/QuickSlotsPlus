@@ -32,12 +32,20 @@
     <RestoreAdditionalProjectSources>https://api.nuget.org/v3/index.json;https://nuget.bepinex.dev/v3/index.json</RestoreAdditionalProjectSources>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Subnautica|AnyCPU' ">
-    <GameDir>C:\Program Files (x86)\Steam\steamapps\common\Subnautica</GameDir>
+    <!-- A game installed elsewhere: set the environment variable QSP_SUBNAUTICA_DIR / QSP_BELOWZERO_DIR
+         (tools\GamePaths.ps1 reads the same ones), or pass -p:GameDir=... -->
+    <GameDir Condition="'$(GameDir)' == ''">$(QSP_SUBNAUTICA_DIR)</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildProgramFiles32)\Steam\steamapps\common\Subnautica</GameDir>
+    <GameExe>Subnautica</GameExe>
+    <PluginFolder>QuickSlotsPlus</PluginFolder>
     <OutputPath>build\Subnautica\</OutputPath>
     <DefineConstants>SUBNAUTICA</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'BelowZero|AnyCPU'">
-    <GameDir>C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(QSP_BELOWZERO_DIR)</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildProgramFiles32)\Steam\steamapps\common\SubnauticaZero</GameDir>
+    <GameExe>SubnauticaZero</GameExe>
+    <PluginFolder>QuickSlotsPlus_BZ</PluginFolder>
     <OutputPath>build\BelowZero\</OutputPath>
     <DefineConstants>BELOWZERO</DefineConstants>
   </PropertyGroup>
@@ -127,32 +135,19 @@
     <None Include="README.md" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <PropertyGroup Condition="'$(Configuration)' == 'Subnautica'">
+  <PropertyGroup>
     <PostBuildEvent>rem A self-test build must never reach release\, which is what gets zipped and published.
-if not "$(SelfTest)"=="true" xcopy /F /Y "$(TargetPath)" "$(ProjectDir)release\$(Configuration)\BepInEx\plugins\QuickSlotsPlus\"
+if not "$(SelfTest)"=="true" xcopy /F /Y "$(TargetPath)" "$(ProjectDir)release\$(Configuration)\BepInEx\plugins\$(PluginFolder)\"
 rem The game memory-maps the plugin DLL, so xcopy cannot replace it while the game is running - and it
 rem deletes the old file before discovering that, leaving the install with no mod at all. Skip the copy
 rem into $(GameDir) instead; a running game could not pick up a new DLL anyway.
-tasklist /FI "IMAGENAME eq Subnautica.exe" | find /I "Subnautica.exe" &gt; nul
+tasklist /FI "IMAGENAME eq $(GameExe).exe" | find /I "$(GameExe).exe" &gt; nul
 if not errorlevel 1 goto SkipInstall
-xcopy /F /Y "$(TargetPath)" "$(GameDir)\BepInEx\plugins\QuickSlotsPlus\"
-xcopy /E /I /F /Y "$(ProjectDir)release\$(Configuration)\BepInEx\plugins\QuickSlotsPlus\Localization" "$(GameDir)\BepInEx\plugins\QuickSlotsPlus\Localization\"
+xcopy /F /Y "$(TargetPath)" "$(GameDir)\BepInEx\plugins\$(PluginFolder)\"
+xcopy /E /I /F /Y "$(ProjectDir)release\$(Configuration)\BepInEx\plugins\$(PluginFolder)\Localization" "$(GameDir)\BepInEx\plugins\$(PluginFolder)\Localization\"
 goto InstallDone
 :SkipInstall
-echo Subnautica is running - skipped installing into "$(GameDir)".
-:InstallDone</PostBuildEvent>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)' == 'BelowZero'">
-    <PostBuildEvent>rem A self-test build must never reach release\, which is what gets zipped and published.
-if not "$(SelfTest)"=="true" xcopy /F /Y "$(TargetPath)" "$(ProjectDir)release\$(Configuration)\BepInEx\plugins\QuickSlotsPlus_BZ\"
-rem See the Subnautica PostBuildEvent above for why the install copy is skipped while the game runs.
-tasklist /FI "IMAGENAME eq SubnauticaZero.exe" | find /I "SubnauticaZero.exe" &gt; nul
-if not errorlevel 1 goto SkipInstall
-xcopy /F /Y "$(TargetPath)" "$(GameDir)\BepInEx\plugins\QuickSlotsPlus_BZ\"
-xcopy /E /I /F /Y "$(ProjectDir)release\$(Configuration)\BepInEx\plugins\QuickSlotsPlus_BZ\Localization" "$(GameDir)\BepInEx\plugins\QuickSlotsPlus_BZ\Localization\"
-goto InstallDone
-:SkipInstall
-echo SubnauticaZero is running - skipped installing into "$(GameDir)".
+echo $(GameExe) is running - skipped installing into "$(GameDir)".
 :InstallDone</PostBuildEvent>
   </PropertyGroup>
 </Project>

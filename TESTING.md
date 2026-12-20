@@ -13,6 +13,11 @@ change the language, and run Nitrox.
 
 Close the game before building: the build installs into the game folder and skips that while the game runs.
 
+Run it against the newest Nautilus, since that's what players install. `.\tools\Update-Deps.ps1` shows the
+installed and newest release from GitHub; `-Install` puts the newest into both games (the game closed),
+and `-Restore` puts back what was there. `-Nitrox -Install` unpacks the newest Nitrox into `deps\Nitrox\`
+for the Nitrox checks, which go through its own launcher.
+
 ## 1. Automated checks
 
 ```powershell

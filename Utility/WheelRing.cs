@@ -53,6 +53,9 @@ namespace QuickSlotsPlus.Utility
         private bool iconsShown = true;
         private float backdropRadius;
         private float stickPush;
+        // How far out the stick last put the glow, smoothed; and whether the stick moved the pointer last.
+        private readonly StickGlow stickGlow = new();
+        private bool pointerFromStick;
         private Coroutine capturing;
         private bool cursorHeld;
         private bool cursorLockWas;
@@ -108,6 +111,10 @@ namespace QuickSlotsPlus.Utility
             centre.SetPosition(0f, 0f);
             centre.Active = false;
             name = LabelUtil.NewText(Root, "Name", 26f);
+            // Placed by its bottom edge, so a name long enough to wrap grows up, away from the centre circle.
+            name.alignment = TextAlignmentOptions.Bottom;
+            name.rectTransform.pivot = new Vector2(0.5f, 0f);
+            name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 70f);
             prompt = LabelUtil.NewText(Root, "Prompt", 22f);
             go.SetActive(false);
         }
@@ -191,6 +198,8 @@ namespace QuickSlotsPlus.Utility
             Aimed = false;
             StickHeld = false;
             stick.Reset();
+            stickGlow.Reset(RingLayout.DeadZone(Radius));
+            pointerFromStick = false;
 
             bool useBlur = QuickSlotsPlus.Options.Backdrop == WheelBackdrop.Blur;
             dark.gameObject.SetActive(!useBlur);
@@ -218,8 +227,12 @@ namespace QuickSlotsPlus.Utility
         public void ResetLayout()
         {
             SetBackdropRadius(RingLayout.BackdropRadius(Radius));
-            SetNameAt(centre.Active ? -(CentreSize / 2f + 20f) : 0f);
+            SetNameAt(NameY);
         }
+
+        // The name's bottom edge sits just above the centre circle, clear of its line and of the centre icon.
+        private float NameY => DeadZoneRadius + NameAboveCircle;
+        private const float NameAboveCircle = 6f;
 
         // Half the root canvas's height, which the ring and its prompt must fit in.
         private float HalfHeight()
@@ -270,7 +283,7 @@ namespace QuickSlotsPlus.Utility
                 centre.SetItem(item);
                 centre.SetAlpha(1f);
             }
-            SetNameAt(show ? -(CentreSize / 2f + 20f) : 0f);
+            SetNameAt(NameY);
         }
 
         // ------------------------------------------------------------------------------------ content
@@ -318,6 +331,9 @@ namespace QuickSlotsPlus.Utility
         }
 
         /// <summary>Names item in the middle (nothing for none).</summary>
+        /// <summary>For the self-test: where the item name is.</summary>
+        internal RectTransform NameRect => name.rectTransform;
+
         public void SetNameFor(InventoryItem item) => SetName(item != null ? Language.main.Get(item.techType.AsString()) : "");
 
         public void SetPrompt(string text)
@@ -359,6 +375,7 @@ namespace QuickSlotsPlus.Utility
             Pointer = position;
             Aimed = true;
             StickHeld = false;
+            pointerFromStick = false;
             UpdateHovered();
         }
 
@@ -375,6 +392,7 @@ namespace QuickSlotsPlus.Utility
             if (WheelInput.Gamepad && stick.Update(raw.x, raw.y, WheelInput.StickDeadZone, Time.unscaledTime))
             {
                 Pointer = new Vector2(stick.Direction.x, stick.Direction.y) * Radius;
+                pointerFromStick = true;
                 moved = true;
             }
             else
@@ -384,6 +402,7 @@ namespace QuickSlotsPlus.Utility
                 {
                     var (x, y) = WheelGeometry.MovePointer(Pointer.x, Pointer.y, delta.x, delta.y, Radius);
                     Pointer = new Vector2(x, y);
+                    pointerFromStick = false;
                     moved = true;
                 }
             }
@@ -400,7 +419,19 @@ namespace QuickSlotsPlus.Utility
         {
             Hovered = WheelGeometry.StickyIndexAt(Pointer.x, Pointer.y, Count, DeadZoneRadius, Hovered);
             // The stick's direction stays where it was let go; while it is held the glow shows how far it is pushed.
-            GlowDistance = StickHeld ? ConeGlow.StickDistance(stickPush, WheelInput.StickDeadZone, Radius) : Pointer.magnitude;
+            // The stick's glow follows its push while it is held out, then stays where it was when let go.
+            if (pointerFromStick)
+            {
+                if (StickHeld)
+                {
+                    stickGlow.Follow(ConeGlow.StickDistance(stickPush, WheelInput.StickDeadZone, Radius), Time.unscaledDeltaTime);
+                }
+                GlowDistance = stickGlow.Distance;
+            }
+            else
+            {
+                GlowDistance = Pointer.magnitude;
+            }
             GlowAngle = WheelRules.ArrowAngle(Pointer.x, Pointer.y);
         }
 

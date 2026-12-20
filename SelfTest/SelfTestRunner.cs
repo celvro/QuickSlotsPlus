@@ -467,6 +467,8 @@ namespace QuickSlotsPlus.SelfTest
             float near = disc.AlphaAt(towards, deadZone * 0.6f), far = disc.AlphaAt(towards + 180f, deadZone * 0.6f);
             Check(ring.Hovered < 0 && !ring.PointerView.ConeShown && ring.PointerView.CentreShown && Mathf.Abs(disc.Outer - deadZone) < 0.5f,
                 $"{where}: inside the dead zone nothing is hovered, and the glow moves into a centre circle of radius {disc.Outer:0} px instead of a cone");
+            float nameBottom = ring.NameRect.anchoredPosition.y - ring.NameRect.rect.height * ring.NameRect.pivot.y;
+            Check(nameBottom > deadZone, $"{where}: the item name sits above the centre circle (its bottom {nameBottom:0} px up, circle {deadZone:0} px)");
             WheelCircleLine line = ring.PointerView.CentreLine;
             Check(line.gameObject.activeInHierarchy && Mathf.Abs(line.Radius - deadZone) < 0.5f && line.color.a < 0.5f,
                 $"{where}: a faint circle marks the centre circle's edge ({line.Radius:0} px, alpha {line.color.a:0.00})");
@@ -829,8 +831,16 @@ namespace QuickSlotsPlus.SelfTest
                     Log($"    prompt line parent {tr.name}: layout {tr.GetComponent<UnityEngine.UI.LayoutGroup>()?.GetType().Name ?? "none"}, fitter {tr.GetComponent<UnityEngine.UI.ContentSizeFitter>() != null}");
                 }
                 float useAt = Wheel.UseTextFromTop, subAt = Wheel.UseSubscriptFromTop;
-                Check(useAt > 150f && useAt < 300f && subAt > 150f && subAt < 300f,
-                    $"with the Seaglide out, both prompt lines stay under the compass ({useAt:0} and {subAt:0} px from the top; \"{reticle.compTextUseSubscript.text}\")");
+                bool useShown = reticle.compTextUse.gameObject.activeInHierarchy;
+                Check(Mathf.Abs(subAt - 190f) < 20f && (!useShown || useAt > subAt + 10f && useAt < 300f),
+                    $"with the Seaglide out, its power sits first under the compass and the other line below it ({subAt:0} and {useAt:0} px from the top; \"{reticle.compTextUseSubscript.text}\")");
+                // Cycling to the knife and back: the power line comes back to the same place.
+                QuickSlots.SlotNext();
+                yield return Frames(3);
+                QuickSlots.Select(9);
+                yield return Frames(3);
+                float again = Wheel.UseSubscriptFromTop;
+                Check(Mathf.Abs(again - subAt) < 1f, $"cycling away and back leaves the power line where it was ({again:0} vs {subAt:0} px)");
                 QuickSlots.DeselectImmediate();
                 QuickSlots.Unbind(9);
                 yield return Frames(3);

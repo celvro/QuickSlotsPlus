@@ -74,10 +74,17 @@ namespace QuickSlotsPlus.Core
 
         public static float HalfWidth(int count) => Math.Min(count > 0 ? 180f / count : 180f, MaxHalfWidth);
 
-        /// <summary>How far out a stick pushed push (0-1) puts the pointer: its own dead zone at the ring's dead zone, all the way at the ring.</summary>
+        /// <summary>How much small stick pushes are eased: the push past the dead zone is raised to this power.</summary>
+        public const float StickCurve = 1.7f;
+
+        /*
+         * How far out a stick pushed push (0-1) puts the glow: its own dead zone at the ring's dead
+         * zone, all the way at the ring. Eased (StickCurve), so a small push moves it a little, not a lot.
+         */
         public static float StickDistance(float push, float stickDeadZone, float radius)
         {
             float share = stickDeadZone < 1f ? Clamp01((push - stickDeadZone) / (1f - stickDeadZone)) : 1f;
+            share = (float)Math.Pow(share, StickCurve);
             return RingLayout.DeadZone(radius) + share * (radius - RingLayout.DeadZone(radius));
         }
 
@@ -150,6 +157,30 @@ namespace QuickSlotsPlus.Core
         private static float Clamp01(float value) => value < 0f ? 0f : value > 1f ? 1f : value;
 
         private static float SmoothStep(float t) => t * t * (3f - 2f * t);
+    }
+
+    /*
+     * Smooths how far out the stick puts the glow: it follows the stick out quickly and back slowly,
+     * so the stick springing back to the middle as it is let go barely pulls it in, and once let go
+     * (no more Follow calls) it stays where it was.
+     */
+    public sealed class StickGlow
+    {
+        /// <summary>Time constants (s): how quickly the glow follows the stick out, and back in.</summary>
+        public const float OutSeconds = 0.08f;
+        public const float InSeconds = 0.4f;
+
+        public float Distance { get; private set; }
+
+        public void Reset(float distance) => Distance = distance;
+
+        /// <summary>Moves Distance towards target over dt seconds; returns it.</summary>
+        public float Follow(float target, float dt)
+        {
+            float seconds = target > Distance ? OutSeconds : InSeconds;
+            Distance += (target - Distance) * (1f - (float)Math.Exp(-Math.Max(0f, dt) / seconds));
+            return Distance;
+        }
     }
 
     /*

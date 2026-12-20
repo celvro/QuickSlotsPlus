@@ -102,6 +102,31 @@ namespace QuickSlotsPlus.Tests
         {
             Assert.Equal(RingLayout.DeadZone(200f), ConeGlow.StickDistance(0.4f, 0.4f, 200f), 3);
             Assert.Equal(200f, ConeGlow.StickDistance(1f, 0.4f, 200f), 3);
+            // Half way between the dead zone and all the way, the glow is well under half way out.
+            float deadZone = RingLayout.DeadZone(200f);
+            float half = ConeGlow.StickDistance(0.7f, 0.4f, 200f);
+            Assert.True(half > deadZone && half < deadZone + (200f - deadZone) * 0.35f);
+        }
+
+        [Fact]
+        public void TheStickGlowFollowsOutQuicklyAndBackSlowly()
+        {
+            var glow = new StickGlow();
+            glow.Reset(60f);
+            // Pushed out: most of the way there in a tenth of a second.
+            glow.Follow(200f, 0.1f);
+            Assert.True(glow.Distance > 60f + 140f * 0.65f);
+            glow.Reset(200f);
+            // The stick springing back over 60 ms barely pulls it in.
+            for (int i = 0; i < 4; i++)
+            {
+                glow.Follow(60f, 0.015f);
+            }
+            Assert.True(glow.Distance > 200f - 140f * 0.2f);
+            // No more readings, let go: it stays.
+            float held = glow.Distance;
+            Assert.Equal(held, glow.Distance);
+            Assert.Equal(held, glow.Follow(held, 1f), 3);
         }
 
         [Fact]

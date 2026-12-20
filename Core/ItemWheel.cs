@@ -249,11 +249,14 @@ namespace QuickSlotsPlus.Core
             return Math.Max(clear, spacing * (arcCount - 1) / spanRadians);
         }
 
+        /// <summary>Bottom centre's arc: its ends rise this far above level, clear of the diving mask's rim in the bottom corners of the view.</summary>
+        public const float CentreArcLift = 25f;
+
         public static float ArcSpan(HudPosition position)
         {
             var (x, y) = Anchor(position);
             bool corner = x != 0.5f && y != 0.5f;
-            return corner ? 120f : 180f;
+            return corner ? 120f : position == HudPosition.BottomCenter ? 180f - 2f * CentreArcLift : 180f;
         }
 
         /*

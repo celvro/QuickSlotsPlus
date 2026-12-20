@@ -678,16 +678,23 @@ namespace QuickSlotsPlus.Utility
         }
 
         private const float UseTextBelowTop = 190f;
+        // Half a prompt line: the top line's middle sits on UseTextBelowTop, its top edge this much above.
+        private const float UseLineHalf = 16f;
         // What was moved to put the prompt under the compass, and where it was; null while nothing is moved.
         private RectTransform useMover, useSub;
         private Vector3 useMoverHome, useSubHome;
+        // The subscript's place among the prompt lines before it was put first, or -1.
+        private int useSubIndex = -1;
+        private string useLastText, useLastSub;
+        private static readonly Vector3[] Corners = new Vector3[4];
 
         /*
          * The game's tool and vehicle prompt at the bottom of the screen ("Release (R2)" with a fish in
          * hand, "Power 100 %" under the Seaglide's) sits where the bottom-centre HUD is. With that
-         * layout it moves up under the compass, its subscript line keeping its place below it. The game
-         * can lay the lines out again when their text changes, so this checks every frame where they
-         * actually are and puts them back on their mark.
+         * layout it moves up under the compass. The subscript line (a tool's power) goes first there, so
+         * it stays put while the line under it comes and goes as tools are cycled. The game lays the
+         * lines out again when their text changes, so when it has this lays them out at once and puts
+         * the top of the block back on its mark, rather than a frame late.
          */
         private void MoveUseText(bool up)
         {
@@ -710,15 +717,18 @@ namespace QuickSlotsPlus.Utility
             {
                 mover = group;
             }
-            RectTransform sub = reticle.compTextUseSubscript != null ? reticle.compTextUseSubscript.rectTransform : null;
-            if (sub != null && sub.IsChildOf(mover))
-            {
-                sub = null;
-            }
+            RectTransform subLine = reticle.compTextUseSubscript != null ? reticle.compTextUseSubscript.rectTransform : null;
+            bool inGroup = mover != line && subLine != null && subLine.parent == mover;
+            RectTransform sub = subLine != null && !subLine.IsChildOf(mover) ? subLine : null;
             if (!up)
             {
                 if (useMover != null)
                 {
+                    if (useSubIndex >= 0 && subLine != null && subLine.parent == useMover)
+                    {
+                        subLine.SetSiblingIndex(useSubIndex);
+                    }
+                    useSubIndex = -1;
                     useMover.localPosition = useMoverHome;
                     if (useSub != null)
                     {
@@ -734,6 +744,30 @@ namespace QuickSlotsPlus.Utility
                 useMoverHome = mover.localPosition;
                 useSub = sub;
                 useSubHome = sub != null ? sub.localPosition : Vector3.zero;
+            }
+            if (inGroup)
+            {
+                if (useSubIndex < 0)
+                {
+                    useSubIndex = subLine.GetSiblingIndex();
+                }
+                if (subLine.GetSiblingIndex() > line.GetSiblingIndex())
+                {
+                    subLine.SetSiblingIndex(line.GetSiblingIndex());
+                }
+                // Lay the block out now when its text changed, so it is measured as it will be drawn.
+                string text = reticle.compTextUse.text, subText = reticle.compTextUseSubscript.text;
+                if (text != useLastText || subText != useLastSub)
+                {
+                    useLastText = text;
+                    useLastSub = subText;
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(mover);
+                }
+                // The block's top edge on the mark, whichever lines are showing.
+                mover.GetWorldCorners(Corners);
+                float top = canvasRect.InverseTransformPoint(Corners[1]).y;
+                Nudge(canvasRect, mover, canvasRect.rect.yMax - UseTextBelowTop + UseLineHalf - top);
+                return;
             }
             // Put the tool line itself on the mark, whatever the group's size and pivot.
             float dy = canvasRect.rect.yMax - UseTextBelowTop - CanvasY(canvasRect, line);

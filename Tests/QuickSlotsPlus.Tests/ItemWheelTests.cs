@@ -188,9 +188,11 @@ namespace QuickSlotsPlus.Tests
         [Fact]
         public void BottomCenterArcRunsLeftToRight()
         {
-            Assert.Equal(180f, HudLayout.ArcAngle(0, 5, HudPosition.BottomCenter), 3); // previous items on the left
+            // Previous items on the left, next on the right, the ends lifted clear of the mask's rim.
+            Assert.Equal(180f - HudLayout.CentreArcLift, HudLayout.ArcAngle(0, 5, HudPosition.BottomCenter), 3);
             Assert.Equal(90f, HudLayout.ArcAngle(2, 5, HudPosition.BottomCenter), 3);  // equipped item straight up
-            Assert.Equal(0f, HudLayout.ArcAngle(4, 5, HudPosition.BottomCenter), 3);   // next items on the right
+            Assert.Equal(HudLayout.CentreArcLift, HudLayout.ArcAngle(4, 5, HudPosition.BottomCenter), 3);
+            Assert.InRange(HudLayout.CentreArcLift, 15f, 40f);
             Assert.Equal(90f, HudLayout.ArcAngle(0, 1, HudPosition.BottomCenter), 3);
         }
 

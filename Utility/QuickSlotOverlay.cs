@@ -491,7 +491,7 @@ namespace QuickSlotsPlus.Utility
             float halfWidth = (columns - 1) / 2f * step + PickerSize / 2f;
             // The same backdrop, round the grid, with the name under the grid and the prompt under the backdrop.
             ring.SetBackdropRadius(Mathf.Sqrt(halfWidth * halfWidth + top * top) + RingLayout.BackdropPadding);
-            ring.SetNameAt(-top - 20f);
+            ring.SetNameAt(-top - 50f); // the name's bottom edge: one line under the grid
             // The game's own "Slot N" (OptionSlot1-5; this mod registers OptionSlot6-20).
             SetText(title, Language.main.Get("OptionSlot" + (slot + 1)), ring.BackdropRadius + 40f);
             ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText()));

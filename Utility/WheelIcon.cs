@@ -62,14 +62,6 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        /// <summary>How far an icon of this size's label reaches below the icon's round edge, in px.</summary>
-        public static float LabelOverhang(float size)
-        {
-            float scale = size / 60f;
-            float fontSize = 20f * Mathf.Clamp(scale, 0.7f, 1.6f);
-            return Mathf.Max(0f, 38f * scale + fontSize * 0.6f - size / 2f);
-        }
-
         public void SetSize(float newSize)
         {
             if (Mathf.Approximately(size, newSize))

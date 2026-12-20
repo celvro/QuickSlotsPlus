@@ -116,6 +116,11 @@ namespace QuickSlotsPlus.Utility
 
         public static string ClearText(bool fromPad) => Format(fromPad || Gamepad ? GameInput.Button.UIAssign : GameInput.Button.RightHand);
 
+        /// <summary>The confirm button pressed this frame: Submit on a pad, the left mouse button otherwise.</summary>
+        public static bool SubmitDown(bool fromPad) => fromPad || Gamepad
+            ? GameInput.GetButtonDown(GameInput.Button.UISubmit)
+            : Input.GetMouseButtonDown(0);
+
         /// <summary>The confirm button: Submit on a pad, the left mouse button otherwise.</summary>
         public static string SubmitText() => Format(Gamepad ? GameInput.Button.UISubmit : GameInput.Button.LeftHand);
 
@@ -124,18 +129,6 @@ namespace QuickSlotsPlus.Utility
             Language language = Language.main;
             string text = language != null ? language.Get(key) : null;
             return string.IsNullOrEmpty(text) || text == key ? english : text;
-        }
-
-        /// <summary>The stick that aims (either one), up as up; zero while neither is pushed past the dead zone.</summary>
-        public static Vector2 Aim()
-        {
-            if (!Gamepad)
-            {
-                return Vector2.zero;
-            }
-            var (left, right) = Sticks();
-            var (x, y) = WheelRules.Aim(left.x, left.y, right.x, right.y, StickDeadZone);
-            return new Vector2(x, y);
         }
 
         /// <summary>Whichever stick is pushed further, unfiltered (no dead zone), up as up; zero without a controller.</summary>

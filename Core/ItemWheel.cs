@@ -510,12 +510,6 @@ namespace QuickSlotsPlus.Core
     /// <summary>The full overlay's ring of every quick slot, and moving around it with a controller.</summary>
     public static class OverlayRing
     {
-        /// <summary>The ring is never smaller than this, so a few slots still read as a circle.</summary>
-        public const float MinRadius = 170f;
-
-        /// <summary>The ring's radius for count slots of cellSize: as small as fits them, never below MinRadius.</summary>
-        public static float Radius(int count, float cellSize) => WheelGeometry.Radius(count, cellSize, MinRadius);
-
         /*
          * The slot a controller press moves to: the nearest one in the pressed direction (dx > 0 is
          * right, dy > 0 is down). Along the ring that is the neighbour; across it, the slot opposite.

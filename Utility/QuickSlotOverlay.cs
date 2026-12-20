@@ -75,18 +75,12 @@ namespace QuickSlotsPlus.Utility
         /// <summary>A stick has aimed since it opened.</summary>
         public bool Aimed => ring != null && ring.Aimed;
         internal WheelRing Ring => ring;
-        internal WheelPointer Pointer => ring.PointerView;
-        internal float RingRadius => ring.Radius;
-        internal string PromptText => ring != null ? ring.PromptText : "";
-        internal IReadOnlyList<WheelIcon> Cells => ring.Icons;
         internal void HoverForTest(int index)
         {
             ring.PointAt(index);
-            ring.UpdateHovered();
             Hovered = PickingFor >= 0 ? index : ring.Hovered;
         }
         internal (float x, float y) CellPosition(int slot) => (ring.Icons[slot].root.anchoredPosition.x, ring.Icons[slot].root.anchoredPosition.y);
-        internal bool CellHasLabel(int slot) => ring.Icons[slot].label != null && ring.Icons[slot].label.gameObject.activeSelf;
         /// <summary>Texts drawn on each slot cell: the hotkey label only, no separate slot number.</summary>
         internal int CellTextCount(int slot) => ring.Icons[slot].root.GetComponentsInChildren<TextMeshProUGUI>(true).Length;
 
@@ -267,7 +261,6 @@ namespace QuickSlotsPlus.Utility
             }
 
             int count = PickingFor >= 0 ? PickerItems.Count : Count;
-            ring.LateUpdate();
             if (Navigate(count) < 0)
             {
                 Aim(count);
@@ -295,8 +288,7 @@ namespace QuickSlotsPlus.Utility
             }
 
             // A click or a controller's Submit chooses what the pointer is on.
-            bool submit = Input.GetMouseButtonDown(0) || WheelInput.Gamepad && GameInput.GetButtonDown(GameInput.Button.UISubmit);
-            if (submit)
+            if (WheelInput.SubmitDown(fromPad))
             {
                 Choose(Hovered);
                 if (!IsOpen)
@@ -356,7 +348,6 @@ namespace QuickSlotsPlus.Utility
                 return Hovered;
             }
             ring.PointAt(OverlayRing.Move(Hovered, dx, dy, count));
-            ring.UpdateHovered();
             Hovered = ring.Hovered;
             return Hovered;
         }
@@ -371,14 +362,6 @@ namespace QuickSlotsPlus.Utility
             return Mathf.Clamp(next, 0, count - 1);
         }
 
-        private void LateUpdate()
-        {
-            if (IsOpen)
-            {
-                ring?.LateUpdate();
-            }
-        }
-
         /// <summary>Empties a slot, as the clear button does on the hovered one.</summary>
         public void ClearSlot(int index)
         {
@@ -391,7 +374,6 @@ namespace QuickSlotsPlus.Utility
             ShowSlots();
             // Stays on the slot just emptied, ready to pick something else for it.
             ring.PointAt(index);
-            ring.UpdateHovered();
             Hovered = ring.Hovered;
         }
 
@@ -422,7 +404,6 @@ namespace QuickSlotsPlus.Utility
                 PickingFor = -1;
                 ShowSlots();
                 ring.PointAt(slot);
-                ring.UpdateHovered();
                 Hovered = ring.Hovered;
                 return;
             }
@@ -457,9 +438,7 @@ namespace QuickSlotsPlus.Utility
             {
                 icon.Active = false;
             }
-            ring.SetBackdropRadius(ring.OuterEdge + WheelRing.BackdropPadding);
-            ring.SetNameAt(0f);
-            ring.SetPromptBelow(ring.BackdropRadius);
+            ring.ResetLayout();
             // The title above the ring, the hovered item's name in its middle.
             SetText(title, Translations.Get(TitleKey, TitleEnglish), ring.BackdropRadius + 40f);
             ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad)));
@@ -511,9 +490,8 @@ namespace QuickSlotsPlus.Utility
             float top = rows / 2f * step;
             float halfWidth = (columns - 1) / 2f * step + PickerSize / 2f;
             // The same backdrop, round the grid, with the name under the grid and the prompt under the backdrop.
-            ring.SetBackdropRadius(Mathf.Sqrt(halfWidth * halfWidth + top * top) + WheelRing.BackdropPadding);
+            ring.SetBackdropRadius(Mathf.Sqrt(halfWidth * halfWidth + top * top) + RingLayout.BackdropPadding);
             ring.SetNameAt(-top - 20f);
-            ring.SetPromptBelow(ring.BackdropRadius);
             // The game's own "Slot N" (OptionSlot1-5; this mod registers OptionSlot6-20).
             SetText(title, Language.main.Get("OptionSlot" + (slot + 1)), ring.BackdropRadius + 40f);
             ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText()));
@@ -549,15 +527,10 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                int count = Count;
-                for (int i = 0; i < count; i++)
-                {
-                    ring.Icons[i].SetItem(slots.binding[i]);
-                }
-                ring.Draw(ItemWheel.CurrentSlot(slots), i => slots.binding[i] == null);
-                hoveredItem = Hovered >= 0 && Hovered < count ? slots.binding[Hovered] : null;
+                ring.Draw(i => slots.binding[i], ItemWheel.CurrentSlot(slots));
+                hoveredItem = Hovered >= 0 && Hovered < Count ? slots.binding[Hovered] : null;
             }
-            ring.SetName(hoveredItem != null ? Language.main.Get(hoveredItem.techType.AsString()) : "");
+            ring.SetNameFor(hoveredItem);
         }
     }
 }

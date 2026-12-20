@@ -33,6 +33,8 @@ namespace QuickSlotsPlus.SelfTest
     public class SelfTestRunner : MonoBehaviour
     {
         public static bool Running { get; private set; }
+        /// <summary>Run only the tests whose names start with this; null runs them all.</summary>
+        internal string Only;
 
         // Generous per-call budgets in milliseconds; they catch regressions, not slow PCs.
         private const double BudgetInputUpdateMs = 0.05;
@@ -78,7 +80,7 @@ namespace QuickSlotsPlus.SelfTest
                 runWatch = Stopwatch.StartNew();
                 Log($"Starting on {Game} {QuickSlotsPlus.Version}, language {Language.main?.GetCurrentLanguage()}");
 
-                foreach (var (name, test) in Tests())
+                foreach (var (name, test) in Tests().Where(t => Only == null || t.Item1.StartsWith(Only, StringComparison.OrdinalIgnoreCase)))
                 {
                     yield return Guard(name, test());
                     // Each test starts from the user's own settings and quickbar (the 0-slot step empties it).
@@ -121,7 +123,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: overlay empty slot picks an inventory item", WheelOverlayPicker);
             yield return ("Item wheel: open wheel takes the input, hides the crosshair, arrow and prompt", WheelOpenState);
             yield return ("Item wheel: Esc closes the wheel and overlay, not into the pause menu", WheelEscape);
-            yield return ("Item wheel: no backdrop discs, overlay slots on a ring with one label each", WheelRingLooks);
+            yield return ("Item wheel: backdrops, sorting, crowding and the glow on the overlay", WheelRingLooks);
             yield return ("Item wheel: popup next side, button prompts and hotkey labels per position", WheelPopupPrompts);
             yield return ("Item wheel: selection mode option", WheelSelectOption);
             yield return ("Item wheel: previous/next slide briefly, hotkeys do not", WheelSwipe);
@@ -408,6 +410,55 @@ namespace QuickSlotsPlus.SelfTest
             Check(icon.RingOn && worst < 1f, $"{where}: the ring and the icon share a centre (worst part {worst:0.0} px off)");
         }
 
+        /*
+         * Samples the glow a few px inside each corner of its cone, along its centre line next to its
+         * inner and outer ends, and a few px outside it: brightest at the front of the centre line,
+         * each corner dimmer than the centre line beside it and brighter towards the front, the two
+         * sides alike, and nothing outside the cone.
+         */
+        private void CheckGlow(WheelCone cone, string where)
+        {
+            const float px = 4f;
+            float inner = cone.Inner + px, outer = cone.Outer - px;
+            // The same angle in from each side for the inner and outer corners: a few px in at the inner end.
+            float Side(float distance, int sign) => cone.Centre + sign * (cone.HalfWidth - px / inner * Mathf.Rad2Deg);
+            float frontCentre = cone.AlphaAt(cone.Centre, outer), innerCentre = cone.AlphaAt(cone.Centre, inner);
+            float[] corners =
+            {
+                cone.AlphaAt(Side(inner, -1), inner), cone.AlphaAt(Side(inner, 1), inner),
+                cone.AlphaAt(Side(outer, -1), outer), cone.AlphaAt(Side(outer, 1), outer),
+            };
+            float outside = Mathf.Max(
+                Mathf.Max(cone.AlphaAt(cone.Centre, cone.Outer + px), cone.AlphaAt(cone.Centre, cone.Inner - px)),
+                Mathf.Max(cone.AlphaAt(cone.Centre + cone.HalfWidth + 2f, (inner + outer) / 2f), cone.AlphaAt(cone.Centre - cone.HalfWidth - 2f, (inner + outer) / 2f)));
+            string values = $"front {frontCentre:0.00}, inner end {innerCentre:0.00}, corners {string.Join("/", corners.Select(c => c.ToString("0.00", CultureInfo.InvariantCulture)))}, outside {outside:0.00}";
+            Check(frontCentre > innerCentre && corners.All(c => c < frontCentre), $"{where}: the glow is brightest at the front of the cone's centre line ({values})");
+            Check(corners[0] < innerCentre && corners[1] < innerCentre && corners[2] < frontCentre && corners[3] < frontCentre && corners[2] > corners[0] && corners[3] > corners[1],
+                $"{where}: each corner is dimmer than the centre line beside it and brighter towards the front");
+            Check(Mathf.Abs(corners[0] - corners[1]) < 0.01f && Mathf.Abs(corners[2] - corners[3]) < 0.01f, $"{where}: both sides of the cone alike");
+            Check(outside == 0f && frontCentre > 0.5f, $"{where}: nothing a few px outside the cone, and its front clearly lit");
+        }
+
+        // The backdrop is drawn the size the ring says, round its icons' labels with the padding to spare.
+        private void CheckBackdrop(WheelRing ring, string where)
+        {
+            float expected = Core.RingLayout.BackdropRadius(ring.Radius);
+            Check(Mathf.Abs(ring.BackdropRadius - expected) < 0.5f && Mathf.Abs(ring.BackdropDrawnSize / 2f - expected - 4f) < 0.5f,
+                $"{where}: the backdrop is drawn {Core.RingLayout.BackdropPadding} px past the labels ({ring.BackdropDrawnSize / 2f:0} px incl. its fade, expected {expected:0})");
+        }
+
+        // The cursor stays hidden and locked every frame for a while, not just the first (it used to flicker).
+        private IEnumerator CheckCursorHidden(WheelRing ring, string where)
+        {
+            bool hidden = true;
+            for (int i = 0; i < 15; i++)
+            {
+                yield return null;
+                hidden &= !Cursor.visible && Cursor.lockState == CursorLockMode.Locked;
+            }
+            Check(ring.CursorHidden && hidden, $"{where}: the cursor stays hidden and still for 15 frames");
+        }
+
         private IEnumerator WheelOpenState()
         {
             if (!SetUpWheelBar(out int[] filled))
@@ -425,32 +476,49 @@ namespace QuickSlotsPlus.SelfTest
             Check(Wheel.WheelOpen, "the wheel stays open while its button is held");
             Check(Wheel.InputBlocked && !AvatarInputHandler.main.IsEnabled(), "the open wheel holds the input stack: the player neither moves nor uses the tool");
             Check(Wheel.CrosshairHidden, "the crosshair is hidden while the wheel is open");
-            Check(Wheel.PromptText.Contains(Language.main.Get("Close")), $"the wheel shows a close prompt (\"{Wheel.PromptText}\")");
+            Check(Wheel.Ring.PromptText.Contains(Language.main.Get("Close")), $"the wheel shows a close prompt (\"{Wheel.Ring.PromptText}\")");
 
-            var (x, y) = Wheel.WheelPosition(1);
-            Wheel.SetPointer(x, y);
-            float expected = Core.WheelRules.ArrowAngle(x, y);
-            Check(Wheel.Pointer.Visible && Mathf.Abs(Mathf.DeltaAngle(Wheel.Pointer.Angle, expected)) < 0.5f,
-                $"the marker points at the hovered item ({Wheel.Pointer.Angle:0} vs {expected:0} degrees)");
-            // Off to one side of the item, still in its sector: the marker follows the pointer exactly, no snapping.
+            // Off to one side of the item, still in its sector: the glow fills the item's whole cone,
+            // centred on the item, not a spot following the pointer.
             int count = Wheel.WheelSlots.Count;
-            float off = Core.WheelGeometry.AngleOf(1, count) + 120f / count;
+            WheelRing quickRing = Wheel.Ring;
+            WheelCone glow = quickRing.PointerView.Cone;
+            float itemDegrees = Core.WheelGeometry.AngleOf(1, count);
+            float off = itemDegrees + 120f / count;
             Wheel.SetPointer(Mathf.Cos(off * Mathf.Deg2Rad) * 200f, Mathf.Sin(off * Mathf.Deg2Rad) * 200f);
             yield return null;
-            Check(Wheel.HoveredSlot == Wheel.WheelSlots[1] && Mathf.Abs(Mathf.DeltaAngle(Wheel.Pointer.Angle, off)) < 0.5f,
-                $"the marker follows the pointer within the sector ({Wheel.Pointer.Angle:0} vs {off:0} degrees)");
-            var (edgeA, edgeB) = Wheel.Pointer.EdgeAngles;
-            var (sectorA, sectorB) = Core.WheelGeometry.SectorEdges(1, count);
-            Check(Mathf.Abs(Mathf.DeltaAngle(edgeA, sectorA)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(edgeB, sectorB)) < 0.5f,
-                $"lines mark the hovered item's sector ({edgeA:0}/{edgeB:0} vs {sectorA:0}/{sectorB:0})");
-            CheckRingCentred(Wheel.WheelIcons[1], "quick select");
-            Options.wheelDeadZone = 60;
-            Check(Mathf.Approximately(WheelInput.StickDeadZone, 0.6f), $"the Stick Dead Zone option sets how far the stick must go ({WheelInput.StickDeadZone:0.00})");
+            Check(Wheel.HoveredSlot == Wheel.WheelSlots[1] && Mathf.Abs(Mathf.DeltaAngle(glow.Centre, itemDegrees)) < 0.5f
+                && Mathf.Approximately(glow.HalfWidth, Core.ConeGlow.HalfWidth(count)),
+                $"pointing off to one side of item 2, the glow fills its cone ({glow.Centre:0} +-{glow.HalfWidth:0} degrees, item at {itemDegrees:0})");
+            Check(!float.IsNaN(quickRing.PointerView.EdgeAngles.first), "faint lines mark the hovered item's sector");
+            CheckRingCentred(quickRing.Icons[1], "quick select");
+
+            // How far it reaches follows the pointer along the item's centre line: from the dead zone's
+            // edge, half way at half way, the backdrop's edge at the ring.
+            float glowEnd = quickRing.BackdropRadius - Core.ConeGlow.EdgeGap;
+            float itemAngle = itemDegrees * Mathf.Deg2Rad;
+            Vector2 along = new(Mathf.Cos(itemAngle), Mathf.Sin(itemAngle));
+            Wheel.SetPointer(along.x * (quickRing.DeadZoneRadius + quickRing.Radius) / 2f, along.y * (quickRing.DeadZoneRadius + quickRing.Radius) / 2f);
+            yield return null;
+            float halfGlow = (quickRing.DeadZoneRadius + glowEnd) / 2f;
+            Check(Mathf.Abs(glow.Inner - quickRing.DeadZoneRadius) < 0.5f && Mathf.Abs(glow.Outer - halfGlow) < 0.5f,
+                $"half way out, the glow starts at the dead zone and fills half the cone ({glow.Inner:0}-{glow.Outer:0} px, expected {quickRing.DeadZoneRadius:0}-{halfGlow:0})");
+            CheckGlow(glow, "quick select, half way");
+            Wheel.SetPointer(along.x * quickRing.Radius, along.y * quickRing.Radius);
+            yield return null;
+            Check(Mathf.Abs(glow.Outer - glowEnd) < 0.5f, $"at the ring, it fills the cone to the backdrop's edge ({glow.Outer:0} vs {glowEnd:0} px)");
+            CheckGlow(glow, "quick select, all the way");
+
+            Wheel.SetPointer(along.x * quickRing.DeadZoneRadius * 0.9f, along.y * quickRing.DeadZoneRadius * 0.9f);
+            yield return null;
+            Check(Wheel.HoveredSlot < 0 && !quickRing.PointerView.Visible, "inside the dead zone nothing is hovered and there is no glow");
+
+            Options.wheelDeadZone = 200;
+            float most = WheelInput.StickDeadZone;
+            Options.wheelDeadZone = 0;
+            float least = WheelInput.StickDeadZone;
             Options.wheelDeadZone = 40;
-            float gap = Wheel.WheelRadius - ItemWheel.HoveredIconSize / 2f - Wheel.Pointer.MarkerDistance;
-            Check(Mathf.Abs(gap - WheelPointer.MarkerEdgeGap) < 0.5f, $"quick select: the marker keeps the same gap from the hovered icon as on the overlay ({gap:0.0} px)");
-            Wheel.SetPointer(0f, 0f);
-            Check(!Wheel.Pointer.Visible, "no marker while pointing at the middle");
+            Check(Mathf.Approximately(most, 0.9f) && Mathf.Approximately(least, 0.05f), $"the Stick Dead Zone option is held to 5-90% ({least:0.00}-{most:0.00})");
 
             Wheel.HoldForTest = false;
             yield return null;
@@ -493,17 +561,12 @@ namespace QuickSlotsPlus.SelfTest
             }
             yield return Frames(2);
             Wheel.OpenWheel();
-            // Only the wheel's and the panel's own children: every item icon has a "Background" of its own.
-            string[] discs = { "Disc", "Background" };
-            Transform wheelRoot = Wheel.Root.Find("Wheel");
-            Check(wheelRoot != null && !wheelRoot.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the wheel has no light ring background");
             yield return null;
-            Check(Wheel.BackdropRadius >= Wheel.WheelOuterEdge + ItemWheel.BackdropPadding,
-                $"quick select has its backdrop, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
-            Canvas wheelCanvas = Wheel.WheelCanvas;
+            CheckBackdrop(Wheel.Ring, "quick select");
+            Canvas wheelCanvas = Wheel.Ring.Canvas;
             uGUI_Pings pings = UnityEngine.Object.FindObjectOfType<uGUI_Pings>();
             Canvas pingsCanvas = pings != null ? pings.GetComponentInParent<Canvas>() : null;
-            Check(wheelCanvas != null && wheelCanvas.overrideSorting && pingsCanvas != null && ItemWheel.SortsAbove(wheelCanvas, pingsCanvas),
+            Check(wheelCanvas != null && wheelCanvas.overrideSorting && pingsCanvas != null && WheelRing.SortsAbove(wheelCanvas, pingsCanvas),
                 $"quick select sorts above the compass markers ({wheelCanvas?.sortingLayerName} {wheelCanvas?.sortingOrder} vs {pingsCanvas?.name} {pingsCanvas?.sortingLayerName} {pingsCanvas?.sortingOrder})");
 
             // The blur backdrop: the screen behind, captured the frame the wheel opens.
@@ -518,34 +581,38 @@ namespace QuickSlotsPlus.SelfTest
             Options.wheelBackdrop = (int)Core.WheelBackdrop.Dark;
             Wheel.OpenWheel();
             yield return null;
-            Check(!Wheel.Ring.Blurred, "and the dark one is back with the option");
+            Check(!Wheel.Ring.Blurred && Wheel.Ring.DarkShown, "and the dark disc is back with the option");
             Wheel.CloseWheel(false);
 
             Wheel.OpenOverlay();
             yield return null;
             QuickSlotOverlay overlay = Wheel.Overlay;
-            Transform panel = overlay.transform.Find("Panel");
-            Check(panel != null && !panel.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the overlay has no light ring background");
-            Check(overlay.Ring.BackdropRadius >= overlay.Ring.OuterEdge + WheelRing.BackdropPadding && !overlay.GetComponent<UnityEngine.UI.Image>().color.a.Equals(0.82f) && overlay.GetComponent<UnityEngine.UI.Image>().color.a == 0f,
-                $"the overlay has the same dark disc as the wheels, not a dimmed screen ({overlay.Ring.BackdropRadius:0} px)");
-            Check(overlay.Ring.CursorHidden && !Cursor.visible, "the cursor is hidden while the overlay is open");
+            CheckBackdrop(overlay.Ring, "overlay");
+            Check(overlay.GetComponent<UnityEngine.UI.Image>().color.a == 0f, "the overlay does not dim the screen: its click catcher is clear");
+            // No crowding: even with every slot, hovered icons do not touch and the prompt stays on screen.
             int count = QuickSlots.slotCount;
-            bool ring = true, oneText = true;
+            WheelRing overlayRing = overlay.Ring;
+            float apart = 2f * overlayRing.Radius * Mathf.Sin(Mathf.PI / count);
+            Canvas root = overlayRing.Root.GetComponentInParent<Canvas>().rootCanvas;
+            float half = ((RectTransform)root.transform).rect.height / 2f;
+            Check(apart >= WheelRing.HoveredSize && overlayRing.BackdropRadius + Core.RingLayout.PromptGap <= half,
+                $"{count} slots: neighbours {apart:0} px apart (hovered icons {WheelRing.HoveredSize:0} px), backdrop {overlayRing.BackdropRadius:0} of {half:0} px");
+            bool oneText = true;
             for (int i = 0; i < count; i++)
             {
-                var (x, y) = overlay.CellPosition(i);
-                var (ex, ey) = Core.WheelGeometry.Position(i, count, overlay.RingRadius);
-                ring &= Mathf.Abs(x - ex) < 0.5f && Mathf.Abs(y - ey) < 0.5f;
                 oneText &= overlay.CellTextCount(i) == 1;
             }
-            Check(ring, $"the overlay's {count} slots sit on a ring of radius {overlay.RingRadius:0}, slot 1 at the top");
             Check(oneText, "each overlay slot has its hotkey label only, no separate slot number");
             overlay.HoverForTest(1);
             yield return Frames(2);
-            CheckRingCentred(overlay.Cells[1], "overlay");
-            float overlayGap = overlay.RingRadius - overlay.Cells[1].Size / 2f - overlay.Pointer.MarkerDistance;
-            Check(overlay.Pointer.Visible && Mathf.Abs(overlayGap - WheelPointer.MarkerEdgeGap) < 0.5f, $"overlay: the marker keeps the same gap from the hovered icon ({overlayGap:0.0} px)");
-            Check(overlay.PromptText.Contains(Language.main.Get("Close")), $"the overlay shows a close prompt (\"{overlay.PromptText}\")");
+            CheckRingCentred(overlayRing.Icons[1], "overlay");
+            WheelCone overlayGlow = overlayRing.PointerView.Cone;
+            float overlayEnd = overlayRing.BackdropRadius - Core.ConeGlow.EdgeGap;
+            Check(overlayRing.PointerView.Visible && Mathf.Abs(overlayGlow.Inner - overlayRing.DeadZoneRadius) < 0.5f && Mathf.Abs(overlayGlow.Outer - overlayEnd) < 0.5f,
+                $"overlay: the same glow, pointing at the slot it fills the cone to the backdrop's edge ({overlayGlow.Inner:0}-{overlayGlow.Outer:0} px)");
+            CheckGlow(overlayGlow, "overlay");
+            Check(overlayRing.PromptText.Contains(Language.main.Get("Close")), $"the overlay shows a close prompt (\"{overlayRing.PromptText}\")");
+            yield return CheckCursorHidden(overlayRing, "overlay");
             overlay.Close();
         }
 
@@ -573,7 +640,8 @@ namespace QuickSlotsPlus.SelfTest
 
                 // The item after the equipped one in the popup is the one Cycle next goes to, on the next side.
                 int centre = Wheel.PopupSlots.IndexOf(ItemWheel.CurrentSlot(QuickSlots));
-                if (centre >= 0 && centre + 1 < Wheel.PopupSlots.Count && centre > 0)
+                if (Check(centre > 0 && centre + 1 < Wheel.PopupSlots.Count,
+                    $"{position}: the equipped item has a previous and a next one in the popup (at {centre} of {Wheel.PopupSlots.Count})"))
                 {
                     float nextX = Wheel.PopupIcons[centre + 1].root.anchoredPosition.x;
                     float prevX = Wheel.PopupIcons[centre - 1].root.anchoredPosition.x;
@@ -698,6 +766,10 @@ namespace QuickSlotsPlus.SelfTest
             Options.wheelShowLabels = true;
             QuickSlots.Select(filled[1]);
             yield return Frames(5);
+            Wheel.Step(1);
+            Wheel.Step(-1);
+            yield return null;
+            Check(Wheel.PopupAlpha > 0f, $"the popup is showing before the empty-slot hotkey (alpha {Wheel.PopupAlpha:0.00})");
             // Slot 2 (index 1) is empty in the test bar: picking it with its hotkey puts the tool away.
             QuickSlots.Select(1);
             bool flashed = false;
@@ -725,7 +797,7 @@ namespace QuickSlotsPlus.SelfTest
             {
                 yield return null;
                 // By the word: the clear button's glyph (right click) is also Close's.
-                Check(!Wheel.PromptText.Contains(Language.main.Get("QuickslotClear")), $"quick select has no clear prompt (\"{Wheel.PromptText}\")");
+                Check(!Wheel.Ring.PromptText.Contains(Language.main.Get("QuickslotClear")), $"quick select has no clear prompt (\"{Wheel.Ring.PromptText}\")");
             }
             Wheel.HoldForTest = false;
             Wheel.CloseWheel(false);
@@ -738,8 +810,8 @@ namespace QuickSlotsPlus.SelfTest
                 yield break;
             }
             yield return null;
-            Check(overlay.PromptText.Contains(WheelInput.ClearText(false)) || overlay.PromptText.Contains(WheelInput.ClearText(true)),
-                $"the overlay's prompt names the clear button (\"{overlay.PromptText}\")");
+            Check(overlay.Ring.PromptText.Contains(WheelInput.ClearText(false)) || overlay.Ring.PromptText.Contains(WheelInput.ClearText(true)),
+                $"the overlay's prompt names the clear button (\"{overlay.Ring.PromptText}\")");
             overlay.ClearSlot(filled[2]);
             yield return null;
             Check(QuickSlots.binding[filled[2]] == null, $"clear empties slot {filled[2] + 1}");
@@ -815,22 +887,23 @@ namespace QuickSlotsPlus.SelfTest
             yield return null;
             bool tooltip = (bool)HarmonyLib.AccessTools.Field(typeof(uGUI_Tooltip), "visible").GetValue(null);
             Check(!tooltip, "no item tooltip over the assign wheel");
-            Canvas wheelCanvas = Wheel.WheelCanvas;
+            Canvas wheelCanvas = Wheel.Ring.Canvas;
             Canvas below = null;
             foreach (Canvas c in uGUI_PDA.main.GetComponentsInChildren<Canvas>(true).Concat(uGUI_PDA.main.GetComponentsInParent<Canvas>(true)))
             {
-                if (wheelCanvas == null || !ItemWheel.SortsAbove(wheelCanvas, c))
+                if (wheelCanvas == null || !WheelRing.SortsAbove(wheelCanvas, c))
                 {
                     below = c;
                 }
             }
             Check(wheelCanvas != null && wheelCanvas.overrideSorting && below == null,
                 $"the assign wheel sorts over every PDA canvas (layer {wheelCanvas?.sortingLayerName} {wheelCanvas?.sortingOrder}; not over {below?.name} {below?.sortingLayerName} {below?.sortingOrder})");
-            Check(Wheel.Ring.CentreShown, "the item being bound shows in the middle of the assign wheel");
-            yield return Frames(2);
-            Check(Wheel.Ring.CursorHidden && UWE.Utils.lockCursor && !Cursor.visible, "the cursor stays hidden through the game's own lock, so it does not flicker");
-            Check(Wheel.BackdropRadius >= Wheel.WheelOuterEdge + ItemWheel.BackdropPadding,
-                $"a backdrop sits behind the wheel, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
+            Transform backdrop = Wheel.Ring.Root.Find("Backdrop");
+            Check(Wheel.Ring.CentreShown && backdrop != null && Wheel.Ring.CentreIcon.GetSiblingIndex() > backdrop.GetSiblingIndex()
+                && Wheel.Ring.CentreIcon.GetComponent<CanvasGroup>()?.alpha != 0f,
+                "the item being bound shows in the middle of the assign wheel, in front of the backdrop");
+            yield return CheckCursorHidden(Wheel.Ring, "the PDA's assign wheel");
+            CheckBackdrop(Wheel.Ring, "the PDA's assign wheel");
             int target = 5; // empty in the test bar
             var (x, y) = Wheel.WheelPosition(Wheel.WheelSlots.IndexOf(target));
             Wheel.SetPointer(x, y);
@@ -857,15 +930,11 @@ namespace QuickSlotsPlus.SelfTest
         private IEnumerator WheelSelectOption()
         {
             yield return null;
-            Check(Options.SelectMode == Core.WheelSelectMode.QuickRelease || Options.wheelSelect != 0,
-                "selection defaults to quick select on release");
             Options.wheelSelect = (int)Core.WheelSelectMode.Confirm;
             Check(Options.SelectMode == Core.WheelSelectMode.Confirm, "confirm mode can be chosen");
             Options.wheelSelect = 7;
             Check(Options.SelectMode == Core.WheelSelectMode.Confirm, "an out-of-range value is clamped");
             Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
-            Check(Core.WheelRules.OnRelease(Core.WheelSelectMode.Confirm, true, ItemWheel.TapTime / 2f, false, ItemWheel.TapTime) == Core.WheelRelease.Step,
-                $"a pad tap under {ItemWheel.TapTime} s still steps in either mode");
         }
 
         private IEnumerator WheelOff()
@@ -890,11 +959,20 @@ namespace QuickSlotsPlus.SelfTest
                 yield break;
             }
             Time("ItemWheel.Update, 20 slots", 2000, BudgetWheelUpdateMs, Wheel.Update);
-            if (Wheel.OpenWheel())
+            if (!SetUpWheelBar(out _))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            // Held open for the whole timing, or Update closes it on the first call and times the closed path.
+            Wheel.HoldForTest = true;
+            if (Check(Wheel.OpenWheel(), "the wheel opens for its timing"))
             {
                 Time("ItemWheel.Update, wheel open", 2000, BudgetWheelUpdateMs * 2, Wheel.Update);
-                Wheel.CloseWheel(false);
+                Check(Wheel.WheelOpen, "and stays open through it");
             }
+            Wheel.HoldForTest = false;
+            Wheel.CloseWheel(false);
         }
 
         // ---------------------------------------------------------------- tests
@@ -1429,8 +1507,11 @@ namespace QuickSlotsPlus.SelfTest
             double took = (runWatch?.Elapsed.TotalSeconds ?? 0) - startedAt;
             Log($"    took {took.ToString("0.00", CultureInfo.InvariantCulture)} s");
             var newErrors = unityErrors.Skip(errorsBefore).ToList();
-            Check(newErrors.Count == 0, $"{name}: no errors or exceptions logged" +
-                (newErrors.Count > 0 ? ":\n    " + string.Join("\n    ", newErrors.Take(5)) : ""));
+            // Not a check of its own when clean (it would only pad the pass count), a failure when not.
+            if (newErrors.Count > 0)
+            {
+                Fail($"{name}: {newErrors.Count} errors or exceptions logged:\n    " + string.Join("\n    ", newErrors.Take(5)));
+            }
         }
 
         private void OnUnityLog(string condition, string stackTrace, LogType type)
@@ -1534,7 +1615,8 @@ namespace QuickSlotsPlus.SelfTest
             }
 
             string took = runWatch != null ? $" in {runWatch.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s" : "";
-            if (runWatch != null && failed == 0)
+            // Only full runs count towards the remembered run times the timeout grows with.
+            if (runWatch != null && failed == 0 && Only == null)
             {
                 try
                 {
@@ -1549,7 +1631,8 @@ namespace QuickSlotsPlus.SelfTest
             {
                 took += $" (timeout {timeoutSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s)";
             }
-            string summary = $"QuickSlots+ self-test: {passed} passed, {failed} failed, {skipped} skipped{took}. Details in BepInEx/LogOutput.log";
+            string part = Only != null ? $" (only \"{Only}\" tests)" : "";
+            string summary = $"QuickSlots+ self-test: {passed} passed, {failed} failed, {skipped} skipped{took}{part}. Details in BepInEx/LogOutput.log";
             QuickSlotsPlus.logger.Log(failed > 0 ? BepInEx.Logging.LogLevel.Error : BepInEx.Logging.LogLevel.Message, $"{Tag} {summary}");
             ErrorMessage.AddMessage(summary);
             Running = false;

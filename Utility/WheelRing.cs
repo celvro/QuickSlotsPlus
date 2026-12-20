@@ -13,10 +13,10 @@ namespace QuickSlotsPlus.Utility
      * the full overlay. One look and one way of pointing for all of them; only what they show in the
      * prompt and what letting go or choosing does differ, and that stays with their owners.
      *
-     * It has its own canvas, so it can sort over the HUD's compass markers or the PDA; a backdrop (a
-     * near-black disc, or the screen behind blurred) reaching BackdropPadding past the icons; the PDA
-     * tab marker and two faint lines for where the pointer is; the hovered item's name in the middle
-     * and the button prompts under the ring.
+     * It has its own canvas, so it can sort over the HUD's compass markers or the PDA; a backdrop (the
+     * screen behind blurred, or a near-black disc) reaching RingLayout.BackdropPadding past the icons'
+     * labels; the cone glow and two faint lines for where the pointer is (WheelPointer); the hovered
+     * item's name in the middle and the button prompts under the backdrop. Sizes are RingLayout's.
      *
      * The pointer runs from the middle: the stick sets its direction (through StickFilter), the mouse
      * moves it (the cursor is hidden and held still while the ring is open), and whichever item's
@@ -24,18 +24,12 @@ namespace QuickSlotsPlus.Utility
      */
     internal sealed class WheelRing
     {
-        public const float IconSize = 72f;
-        public const float HoveredSize = IconSize * 1.2f;
-        public const float BackdropPadding = 5f;
-        // Icons sit this many icon widths apart (with the quarter Radius adds), so a full ring has room.
-        private const float Spread = 1.45f;
+        public const float IconSize = RingLayout.IconSize;
+        public const float HoveredSize = RingLayout.HoveredSize;
         private const float CentreSize = IconSize * 1.25f;
-        private const float LabelBelowIcon = 24f;
         private const float DiscFeather = 4f;
         // How far the mouse moves the pointer for each unit of its look delta.
         private const float MouseScale = 12f;
-        // Inside this share of the radius the mouse pointer hovers nothing.
-        private const float MouseDeadZone = 0.3f;
         private static readonly Color DarkColour = new(0.01f, 0.02f, 0.03f, 0.94f);
         private static readonly Color BlurTint = new(0.01f, 0.02f, 0.03f, 0.45f);
 
@@ -52,15 +46,16 @@ namespace QuickSlotsPlus.Utility
         private readonly Image blurTint;
         private readonly WheelPointer pointerView;
         private readonly List<WheelIcon> icons = new();
+        private readonly WheelIcon centre;
         private readonly TextMeshProUGUI name;
         private readonly TextMeshProUGUI prompt;
         private readonly StickFilter stick = new();
         private bool iconsShown = true;
         private float backdropRadius;
+        private float stickPush;
         private Coroutine capturing;
         private bool cursorHeld;
         private bool cursorLockWas;
-        private readonly WheelIcon centre;
 
         public WheelRing(Transform parent, uGUI_QuickSlots bar, string objectName)
         {
@@ -117,10 +112,11 @@ namespace QuickSlotsPlus.Utility
             go.SetActive(false);
         }
 
-        private Image NewImage(string objectName, Transform parent)
+        /// <summary>A plain image centred in parent that takes no clicks.</summary>
+        internal static Image NewImage(string objectName, Transform parent)
         {
             var go = new GameObject(objectName, typeof(RectTransform));
-            go.layer = Root.gameObject.layer;
+            go.layer = parent.gameObject.layer;
             var image = go.AddComponent<Image>();
             image.raycastTarget = false;
             RectTransformExtensions.SetParams(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
@@ -136,6 +132,9 @@ namespace QuickSlotsPlus.Utility
         public bool Aimed { get; private set; }
         /// <summary>The stick is held out right now (rather than the pointer resting where it was left).</summary>
         public bool StickHeld { get; private set; }
+        /// <summary>How far out the pointer is for the glow: along the hovered sector's centre line, or the stick's push.</summary>
+        public float GlowDistance { get; private set; }
+        public float DeadZoneRadius => RingLayout.DeadZone(Radius);
         /// <summary>The ring position the pointer is in, or -1 in the middle.</summary>
         public int Hovered { get; private set; } = -1;
         public IReadOnlyList<WheelIcon> Icons => icons;
@@ -143,11 +142,18 @@ namespace QuickSlotsPlus.Utility
         public Canvas Canvas => canvas;
         public string PromptText => prompt.text;
         public float BackdropRadius => backdropRadius;
+        /// <summary>The size the backdrop is drawn at (it fades over its last few pixels).</summary>
+        public float BackdropDrawnSize => (Blurred ? blurMask.sizeDelta.x : dark.rectTransform.sizeDelta.x);
         public bool Blurred => blurMask.gameObject.activeSelf;
+        public bool DarkShown => dark.gameObject.activeSelf;
+        public RectTransform CentreIcon => centre.root;
+        public bool CentreShown => centre.Active;
         /// <summary>How far the icons and their labels reach from the middle.</summary>
-        public float OuterEdge => Radius + HoveredSize / 2f + LabelBelowIcon;
+        public float OuterEdge => RingLayout.OuterEdge(Radius);
         /// <summary>The cursor is hidden and held still while the ring is open.</summary>
         public bool CursorHidden => cursorHeld;
+        /// <summary>The ring belongs to a screen of its own (the overlay), which puts the cursor back itself as it closes.</summary>
+        public bool UiOwner { get; set; }
 
         /*
          * Opens with count slots. wide: the PDA's ring, wider so it sits clear of the item grid's
@@ -157,10 +163,7 @@ namespace QuickSlotsPlus.Utility
         public void Open(MonoBehaviour host, int count, bool wide, bool catchClicks, int startAt, params Component[] sortOver)
         {
             Count = Mathf.Min(count, icons.Count);
-            Radius = WheelGeometry.Radius(Count, IconSize * Spread, wide ? 230f : 150f);
-            // Never wider than the screen leaves room for, with the prompt under it (the PDA's 20 slots
-            // ran off the bottom); the icons still sit apart at the smallest radius that allows.
-            Radius = Mathf.Max(WheelGeometry.Radius(Count, IconSize * 1.05f, 150f), Mathf.Min(Radius, MaxRadius()));
+            Radius = RingLayout.FitRadius(Count, wide, HalfHeight());
             for (int i = 0; i < icons.Count; i++)
             {
                 icons[i].Active = i < Count;
@@ -173,10 +176,9 @@ namespace QuickSlotsPlus.Utility
                 }
             }
             iconsShown = true;
-            SetBackdropRadius(OuterEdge + BackdropPadding);
             prompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 900f);
             name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Radius * 1.4f);
-            SetPromptBelow(OuterEdge);
+            ResetLayout();
             catcher.gameObject.SetActive(catchClicks);
             SetName("");
             SetCentreItem(null);
@@ -210,13 +212,18 @@ namespace QuickSlotsPlus.Utility
             HoldCursor(true);
         }
 
-        // Half the canvas height, less the prompt, the hovered icon, the backdrop's edge and the helmet's
-        // frame along the bottom of the screen, which covered the PDA wheel's prompt at 20 slots.
-        private float MaxRadius()
+        /// <summary>The ring's own layout: the backdrop round the icons, the name in the middle, the prompt under the backdrop.</summary>
+        public void ResetLayout()
+        {
+            SetBackdropRadius(RingLayout.BackdropRadius(Radius));
+            SetNameAt(centre.Active ? -(CentreSize / 2f + 20f) : 0f);
+        }
+
+        // Half the root canvas's height, which the ring and its prompt must fit in.
+        private float HalfHeight()
         {
             Canvas rootCanvas = Root.parent != null ? Root.parent.GetComponentInParent<Canvas>()?.rootCanvas : null;
-            float half = rootCanvas != null ? ((RectTransform)rootCanvas.transform).rect.height / 2f : 540f;
-            return half - (HoveredSize / 2f + LabelBelowIcon + BackdropPadding + 34f + 145f);
+            return rootCanvas != null ? ((RectTransform)rootCanvas.transform).rect.height / 2f : 540f;
         }
 
         public void Close()
@@ -225,11 +232,6 @@ namespace QuickSlotsPlus.Utility
             pointerView.Hide();
             Root.gameObject.SetActive(false);
             Hovered = -1;
-        }
-
-        /// <summary>Kept for the owners' LateUpdate; the game's own cursor lock keeps the cursor hidden.</summary>
-        public void LateUpdate()
-        {
         }
 
         /*
@@ -256,9 +258,6 @@ namespace QuickSlotsPlus.Utility
             cursorHeld = hold;
         }
 
-        /// <summary>The ring belongs to a screen of its own (the overlay), which puts the cursor back itself as it closes.</summary>
-        public bool UiOwner { get; set; }
-
         /// <summary>Shows item in the middle of the ring (the PDA's assign wheel), or nothing.</summary>
         public void SetCentreItem(InventoryItem item)
         {
@@ -272,10 +271,9 @@ namespace QuickSlotsPlus.Utility
             SetNameAt(show ? -(CentreSize / 2f + 20f) : 0f);
         }
 
-        public bool CentreShown => centre.Active;
-
         // ------------------------------------------------------------------------------------ content
 
+        /// <summary>Puts item on ring position index, with its hotkey label when the Show Labels option is on.</summary>
         public void SetIcon(int index, InventoryItem item, string label)
         {
             if (index < 0 || index >= Count)
@@ -286,7 +284,7 @@ namespace QuickSlotsPlus.Utility
             icon.SetItem(item);
             if (icon.label != null)
             {
-                bool show = !string.IsNullOrEmpty(label);
+                bool show = QuickSlotsPlus.Options.wheelShowLabels && !string.IsNullOrEmpty(label);
                 if (icon.label.gameObject.activeSelf != show)
                 {
                     icon.label.gameObject.SetActive(show);
@@ -317,6 +315,9 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
+        /// <summary>Names item in the middle (nothing for none).</summary>
+        public void SetNameFor(InventoryItem item) => SetName(item != null ? Language.main.Get(item.techType.AsString()) : "");
+
         public void SetPrompt(string text)
         {
             if (prompt.text != text)
@@ -325,11 +326,9 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        /// <summary>Puts the prompt just below distance from the middle.</summary>
-        public void SetPromptBelow(float distance) => prompt.rectTransform.anchoredPosition = new Vector2(0f, -(distance + 34f));
-
         public void SetNameAt(float y) => name.rectTransform.anchoredPosition = new Vector2(0f, y);
 
+        /// <summary>Sizes the backdrop and puts the prompt under it.</summary>
         public void SetBackdropRadius(float radius)
         {
             backdropRadius = radius;
@@ -338,24 +337,27 @@ namespace QuickSlotsPlus.Utility
             dark.rectTransform.sizeDelta = new Vector2(size, size);
             blurMask.sizeDelta = new Vector2(size, size);
             blurTint.rectTransform.sizeDelta = new Vector2(size, size);
+            prompt.rectTransform.anchoredPosition = new Vector2(0f, -(radius + RingLayout.PromptGap));
         }
 
         // ------------------------------------------------------------------------------------ pointing
 
-        /// <summary>Points at ring position index, as the D-pad or a test does.</summary>
+        /// <summary>Points at ring position index, as the D-pad or a test does, and hovers it.</summary>
         public void PointAt(int index)
         {
             if (index >= 0 && index < Count)
             {
-                Pointer = ToVector(WheelGeometry.Position(index, Count, Radius));
-                Aimed = true;
+                SetPointer(ToVector(WheelGeometry.Position(index, Count, Radius)));
             }
         }
 
+        /// <summary>Puts the pointer at position from the middle and works out the hovered item.</summary>
         public void SetPointer(Vector2 position)
         {
             Pointer = position;
             Aimed = true;
+            StickHeld = false;
+            UpdateHovered();
         }
 
         /*
@@ -367,6 +369,7 @@ namespace QuickSlotsPlus.Utility
             bool moved = false;
             Vector2 raw = WheelInput.AimRaw();
             StickHeld = WheelInput.Gamepad && raw.magnitude > WheelInput.StickDeadZone;
+            stickPush = raw.magnitude;
             if (WheelInput.Gamepad && stick.Update(raw.x, raw.y, WheelInput.StickDeadZone, Time.unscaledTime))
             {
                 Pointer = new Vector2(stick.Direction.x, stick.Direction.y) * Radius;
@@ -390,16 +393,22 @@ namespace QuickSlotsPlus.Utility
             return moved;
         }
 
+        /// <summary>Works out the hovered ring position from the pointer, and how far out the glow is.</summary>
         public void UpdateHovered()
         {
-            Hovered = WheelGeometry.StickyIndexAt(Pointer.x, Pointer.y, Count, Radius * MouseDeadZone, Hovered);
+            Hovered = WheelGeometry.StickyIndexAt(Pointer.x, Pointer.y, Count, DeadZoneRadius, Hovered);
+            // The stick's direction stays where it was let go; while it is held the glow shows how far it is pushed.
+            GlowDistance = StickHeld
+                ? ConeGlow.StickDistance(stickPush, WheelInput.StickDeadZone, Radius)
+                : Hovered >= 0 ? ConeGlow.AlongCentre(Pointer.x, Pointer.y, WheelGeometry.AngleOf(Hovered, Count)) : 0f;
         }
 
         /*
-         * Draws the ring: the hovered icon bigger with its ring, the equipped one and the hovered one at
-         * full strength, the others a little faded and empty slots dimmer still; and the pointer.
+         * Draws the ring with itemAt(i) on ring position i: the hovered icon bigger with its ring, the
+         * equipped one (current) and the hovered one at full strength, the others a little faded and
+         * empty slots dimmer still; and the pointer's glow.
          */
-        public void Draw(int current, System.Func<int, bool> isEmpty)
+        public void Draw(System.Func<int, InventoryItem> itemAt, int current)
         {
             if (!iconsShown)
             {
@@ -408,19 +417,16 @@ namespace QuickSlotsPlus.Utility
             for (int i = 0; i < Count; i++)
             {
                 WheelIcon icon = icons[i];
+                InventoryItem item = itemAt(i);
+                icon.SetItem(item);
                 bool hovered = i == Hovered;
                 icon.SetRing(hovered);
                 icon.SetSize(hovered ? HoveredSize : IconSize);
-                float alpha = hovered || i == current ? 1f : 0.7f;
-                if (!hovered && isEmpty(i))
-                {
-                    alpha = 0.45f;
-                }
-                icon.SetAlpha(alpha);
+                icon.SetAlpha(hovered || i == current ? 1f : item == null ? 0.45f : 0.7f);
             }
             if (Hovered >= 0)
             {
-                pointerView.Show(Pointer, Hovered, Count, Radius, IconSize, HoveredSize);
+                pointerView.Show(Hovered, Count, Radius, GlowDistance, backdropRadius, IconSize);
             }
             else
             {

@@ -100,6 +100,7 @@ namespace QuickSlotsPlus
         [Newtonsoft.Json.JsonIgnore]
         public Core.WheelBackdrop Backdrop => (Core.WheelBackdrop)Mathf.Clamp(wheelBackdrop, 0, 1);
 
+        [Newtonsoft.Json.JsonIgnore]
         public Core.WheelSelectMode SelectMode => (Core.WheelSelectMode)Mathf.Clamp(wheelSelect, 0, 1);
         [Newtonsoft.Json.JsonIgnore]
         public Core.OverlayPause Pause => (Core.OverlayPause)Mathf.Clamp(overlayPause, 0, 2);

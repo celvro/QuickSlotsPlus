@@ -13,18 +13,24 @@
     save yourself when asked and the script carries on from there.
 
     -Tour: afterwards the self-test build shows the HUD popup in every position, with keyboard and
-    then controller prompts, and saves a screenshot of each to docs\item-wheel\tour\.
+    then controller prompts, and all three wheels at 4 to 20 slots, and saves a screenshot of each to
+    docs\item-wheel\tour\. It spawns tools only until the inventory holds 20 bindable items.
+
+    -Only <prefix>: run just the tests whose names start with it, e.g. -Only "Item wheel" while
+    tuning the wheels. Keep the full run for checkpoints such as before a commit.
 
 .EXAMPLE
     .\tools\Run-SelfTest.ps1
     .\tools\Run-SelfTest.ps1 -Tour
+    .\tools\Run-SelfTest.ps1 -Only "Item wheel" -Tour
     .\tools\Run-SelfTest.ps1 -Game BelowZero
 #>
 param(
     [ValidateSet('Subnautica', 'BelowZero')]
     [string]$Game = 'Subnautica',
     [int]$TimeoutSeconds = 60,
-    [switch]$Tour
+    [switch]$Tour,
+    [string]$Only
 )
 
 $tools = $PSScriptRoot
@@ -35,6 +41,7 @@ $process = if ($Game -eq 'BelowZero') { 'SubnauticaZero' } else { 'Subnautica' }
 $gameDir = if ($Game -eq 'BelowZero') { 'C:\Program Files (x86)\Steam\steamapps\common\SubnauticaZero' } else { 'C:\Program Files (x86)\Steam\steamapps\common\Subnautica' }
 $tourFolder = Join-Path (Split-Path $tools) 'docs\item-wheel\tour'
 if ($Tour) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-tour') -Value $tourFolder }
+if ($Only) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-only') -Value $Only }
 
 & "$tools\Game.ps1" Start -Game $Game | Select-Object -Last 1
 Start-Sleep -Seconds 5

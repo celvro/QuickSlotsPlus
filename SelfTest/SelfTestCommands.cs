@@ -75,7 +75,13 @@ namespace QuickSlotsPlus.SelfTest
                 if (Time.unscaledTime >= readyAt)
                 {
                     autoStarted = true;
-                    QuickSlotsPlus.logger.LogInfo(RunSelfTest());
+                    string only = null;
+                    if (File.Exists(OnlyFlag))
+                    {
+                        only = File.ReadAllText(OnlyFlag).Trim();
+                        File.Delete(OnlyFlag);
+                    }
+                    QuickSlotsPlus.logger.LogInfo(StartSelfTest(only));
                     if (File.Exists(TourFlag))
                     {
                         string folder = File.ReadAllText(TourFlag).Trim();
@@ -92,6 +98,9 @@ namespace QuickSlotsPlus.SelfTest
         // tools\Run-SelfTest.ps1 -Tour writes this file, holding the folder for the screenshots; the next
         // run then shows every HUD layout after the self-test.
         private static string TourFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-tour");
+
+        // tools\Run-SelfTest.ps1 -Only "<prefix>" writes this file: the next run does only the tests whose names start with it.
+        private static string OnlyFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-selftest-only");
 
         /*
          * After the self-test: shows the HUD popup in every position, with keyboard and then controller
@@ -203,6 +212,13 @@ namespace QuickSlotsPlus.SelfTest
                             wheel.SetPointer(x, y);
                             yield return new WaitForSecondsRealtime(0.3f);
                             yield return Shot($"{tag}-wheel");
+                            if (count == 8)
+                            {
+                                // Half way out: the glow reaches only part of the cone.
+                                wheel.SetPointer(x * 0.65f, y * 0.65f);
+                                yield return new WaitForSecondsRealtime(0.2f);
+                                yield return Shot($"{tag}-wheel-half");
+                            }
                         }
                         wheel.HoldForTest = false;
                         wheel.CloseWheel(false);
@@ -261,6 +277,8 @@ namespace QuickSlotsPlus.SelfTest
                 {
                     yield return null;
                 }
+                // After the self-test's own summary, so the wheels it opens are not taken for tests still running.
+                ErrorMessage.AddMessage("QuickSlots+ tour: taking screenshots of the wheels, about a minute...");
                 var options = QuickSlotsPlus.Options;
                 int style = options.quickbarStyle, position = options.hudPosition;
                 float seconds = options.hudPopupSeconds;
@@ -343,13 +361,17 @@ namespace QuickSlotsPlus.SelfTest
                     options.wheelShowLabels = labels;
                     QuickSlotsPlus.RedrawQuickSlots();
                     QuickSlotsPlus.logger.LogInfo("TOUR done");
+                    ErrorMessage.AddMessage("QuickSlots+ tour: done");
                     Destroy(gameObject);
                 }
             }
         }
 
         [ConsoleCommand("qsp_selftest")]
-        public static string RunSelfTest()
+        public static string RunSelfTest() => StartSelfTest(null);
+
+        // only: run just the tests whose names start with it (null or empty: all of them).
+        private static string StartSelfTest(string only)
         {
             if (SelfTestRunner.Running)
             {
@@ -358,8 +380,8 @@ namespace QuickSlotsPlus.SelfTest
 
             var host = new GameObject("QuickSlotsPlus SelfTest");
             Object.DontDestroyOnLoad(host);
-            host.AddComponent<SelfTestRunner>();
-            return "QuickSlots+ self-test started. Don't touch the keyboard until it reports back (about 10 seconds).";
+            host.AddComponent<SelfTestRunner>().Only = string.IsNullOrEmpty(only) ? null : only;
+            return "QuickSlots+ self-test started" + (string.IsNullOrEmpty(only) ? "" : $" (only \"{only}\" tests)") + ". Don't touch the keyboard until it reports back (about 10 seconds).";
         }
 
         /*

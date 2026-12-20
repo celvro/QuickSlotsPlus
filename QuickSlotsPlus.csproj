@@ -72,6 +72,7 @@
     <Compile Include="Utility\ItemWheel.cs" />
     <Compile Include="Utility\QuickSlotOverlay.cs" />
     <Compile Include="Utility\WheelIcon.cs" />
+    <Compile Include="Utility\WheelCone.cs" />
     <Compile Include="Utility\WheelPointer.cs" />
     <Compile Include="Utility\WheelRing.cs" />
     <Compile Include="Utility\WheelInput.cs" />
@@ -79,6 +80,7 @@
     <Compile Include="Patches\ItemWheel_Patches.cs" />
     <Compile Include="Core\ItemWheel.cs" />
     <Compile Include="Core\RunTimeout.cs" />
+    <Compile Include="Core\WheelLook.cs" />
     <!-- Core\ uses no Unity or game types; Tests\ compiles the same files to unit test them. -->
     <Compile Include="Core\AllowItems.cs" />
     <Compile Include="Core\CachedJsonFile.cs" />

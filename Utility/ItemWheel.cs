@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using QuickSlotsPlus.Core;
 using TMPro;
 using UnityEngine;
@@ -88,18 +87,9 @@ namespace QuickSlotsPlus.Utility
         public QuickSlotOverlay Overlay => overlay;
         internal RectTransform Root => root;
         internal WheelRing Ring => ring;
-        internal WheelPointer Pointer => ring.PointerView;
-        internal float BackdropRadius => ring.BackdropRadius;
-        internal float WheelOuterEdge => ring.OuterEdge;
-        internal float WheelRadius => ring.Radius;
-        internal const float HoveredIconSize = WheelRing.HoveredSize;
-        internal const float BackdropPadding = WheelRing.BackdropPadding;
-        internal Canvas WheelCanvas => ring?.Canvas;
-        internal string PromptText => ring != null ? ring.PromptText : "";
         internal TextMeshProUGUI PopupPreviousText => popupPrevious;
         internal TextMeshProUGUI PopupNextText => popupNext;
         internal IReadOnlyList<WheelIcon> PopupIcons => popupIcons;
-        internal IReadOnlyList<WheelIcon> WheelIcons => ring.Icons;
         internal WheelIcon HudIcon => hud;
         internal bool Swiping => swipeStartedAt > 0f;
         internal bool InputBlocked => inputBlocker != null && inputBlocker.activeSelf;
@@ -456,10 +446,7 @@ namespace QuickSlotsPlus.Utility
             }
             else
             {
-                bool submit = wheelFromPad || WheelInput.Gamepad
-                    ? GameInput.GetButtonDown(GameInput.Button.UISubmit)
-                    : Input.GetMouseButtonDown(0);
-                if (submit)
+                if (WheelInput.SubmitDown(wheelFromPad))
                 {
                     CloseWheel(true);
                     return;
@@ -499,11 +486,6 @@ namespace QuickSlotsPlus.Utility
             }
             if (wheel.overlay.IsOpen)
             {
-                return true;
-            }
-            if (wheel.WheelOpen && ReferenceEquals(slots, PlayerSlots))
-            {
-                wheel.MoveHover(direction);
                 return true;
             }
             if (WheelInput.Gamepad)
@@ -625,7 +607,6 @@ namespace QuickSlotsPlus.Utility
             int arcCount = 2 * perSide + 1;
             int offset = perSide - centreIndex;
             HudPosition position = options.Position;
-            float spanRadians = HudLayout.ArcSpan(position) * Mathf.Deg2Rad;
             float radius = HudLayout.PopupRadius(position, options.hudIconSize, options.hudPopupIconSize, arcCount);
 
             bool labels = options.wheelShowLabels;
@@ -803,7 +784,6 @@ namespace QuickSlotsPlus.Utility
             }
         }
 
-        internal static bool SortsAbove(Canvas a, Canvas b) => WheelRing.SortsAbove(a, b);
 
         private void UpdatePopup(QuickSlots slots)
         {
@@ -1068,17 +1048,10 @@ namespace QuickSlotsPlus.Utility
             ring.UpdatePointer();
             int index = ring.Hovered;
             HoveredSlot = index >= 0 && index < WheelSlots.Count ? WheelSlots[index] : -1;
-            int current = WheelSlots.IndexOf(CurrentSlot(slots));
-            for (int i = 0; i < WheelSlots.Count; i++)
-            {
-                ring.Icons[i].SetItem(slots.binding[WheelSlots[i]]);
-            }
             // Empty slots (only in the PDA's wheel) show dimmer, so the filled ones read first.
-            ring.Draw(current, i => slots.binding[WheelSlots[i]] == null);
-
+            ring.Draw(i => slots.binding[WheelSlots[i]], WheelSlots.IndexOf(CurrentSlot(slots)));
             // The assign wheel names the item being bound, shown in its middle; the others the hovered one.
-            InventoryItem item = Assigning ? assignItem : HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null;
-            ring.SetName(item != null ? Language.main.Get(item.techType.AsString()) : "");
+            ring.SetNameFor(Assigning ? assignItem : HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null);
             // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
             bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
             bool padConfirm = Assigning && wheelFromPad;
@@ -1086,11 +1059,6 @@ namespace QuickSlotsPlus.Utility
             // Only the PDA's wheel clears slots; on foot that is the overlay's job.
             ring.SetPrompt(WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null));
         }
-
-        // After the game's own cursor handling, so the wheels keep the cursor hidden.
-        private void LateUpdate() => ring?.LateUpdate();
-
-        private static Vector2 ToVector((float x, float y) p) => new(p.x, p.y);
 
         // ------------------------------------------------------------------------------------ overlay
 

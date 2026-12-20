@@ -536,13 +536,5 @@ namespace QuickSlotsPlus.Tests
             }
         }
 
-        [Fact]
-        public void RadiusFitsTheSlots()
-        {
-            Assert.Equal(OverlayRing.MinRadius, OverlayRing.Radius(4, 76f));
-            float r = OverlayRing.Radius(20, 76f);
-            // Neighbouring centres at least one cell apart.
-            Assert.True(2 * r * System.Math.Sin(System.Math.PI / 20) >= 76f);
-        }
     }
 }

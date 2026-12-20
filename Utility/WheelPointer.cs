@@ -1,32 +1,23 @@
-﻿using System.Linq;
-using QuickSlotsPlus.Core;
+﻿using QuickSlotsPlus.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace QuickSlotsPlus.Utility
 {
     /*
-     * What the item wheel and the overlay ring show of where the stick or mouse points: the PDA tab
-     * bar's selection marker on a circle inside the ring, at exactly the pointer's angle (no easing,
-     * no snapping), and two faint lines at the edges of the hovered item's sector that set it apart
-     * from the others.
+     * What every wheel shows of where the stick or mouse points: a glow filling the hovered item's
+     * cone (WheelCone, ConeGlow) from the dead zone's edge out as far as the pointer is out along the
+     * sector's centre line, to the backdrop's edge at the furthest; and two faint lines at the edges
+     * of the hovered item's sector that set it apart from the others.
      */
     internal sealed class WheelPointer
     {
-        private static readonly Color MarkerColour = new(0.75f, 0.97f, 1f, 0.95f);
+        private static readonly Color GlowColour = new(0.3f, 0.78f, 1f, 1f);
         private static readonly Color LineColour = new(0.75f, 0.97f, 1f, 0.22f);
         private const float LineThickness = 2f;
-        /// <summary>The gap between the marker and the inner edge of the hovered icon, on every wheel.</summary>
-        internal const float MarkerGap = 12f;
-        private static readonly Vector2 MarkerSize = new Vector2(28f, 19f) * 1.2f;
-
-        /// <summary>From the hovered icon's inner edge to the marker's centre.</summary>
-        internal static float MarkerEdgeGap => MarkerGap + MarkerSize.y / 2f;
-        private static Sprite markerSprite;
-        private static bool markerSearched;
 
         private readonly RectTransform root;
-        private readonly Image marker;
+        private readonly WheelCone cone;
         private readonly RectTransform[] edges = new RectTransform[2];
 
         public WheelPointer(Transform parent)
@@ -36,34 +27,26 @@ namespace QuickSlotsPlus.Utility
             root = (RectTransform)go.transform;
             RectTransformExtensions.SetParams(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
             root.SetAsFirstSibling();
+
+            var coneObject = new GameObject("Glow", typeof(RectTransform));
+            coneObject.layer = go.layer;
+            cone = coneObject.AddComponent<WheelCone>();
+            cone.raycastTarget = false;
+            cone.color = GlowColour;
+            RectTransformExtensions.SetParams(cone.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
+
             for (int i = 0; i < edges.Length; i++)
             {
-                Image line = NewImage("Edge" + i);
+                Image line = WheelRing.NewImage("Edge" + i, root);
                 line.color = LineColour;
                 line.rectTransform.pivot = new Vector2(0f, 0.5f);
                 edges[i] = line.rectTransform;
             }
-            marker = NewImage("Marker");
-            marker.sprite = MarkerSprite();
-            marker.color = MarkerColour;
             go.SetActive(false);
         }
 
-        private Image NewImage(string name)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.layer = root.gameObject.layer;
-            var image = go.AddComponent<Image>();
-            image.raycastTarget = false;
-            RectTransformExtensions.SetParams(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
-            return image;
-        }
-
         public bool Visible => root.gameObject.activeSelf;
-
-        /// <summary>The marker's angle, in degrees as WheelRules.ArrowAngle gives them.</summary>
-        public float Angle { get; private set; }
-
+        public WheelCone Cone => cone;
         /// <summary>The angles of the two sector lines, or NaN while there are none.</summary>
         public (float first, float second) EdgeAngles { get; private set; } = (float.NaN, float.NaN);
 
@@ -76,27 +59,18 @@ namespace QuickSlotsPlus.Utility
         }
 
         /*
-         * pointer: where the stick or mouse points, from the middle. hovered and count: the hovered
-         * item's index on a ring of count items of iconSize at radius.
+         * hovered and count: the hovered item's index on a ring of count items of iconSize at radius;
+         * distance: how far out the pointer is for the glow; backdropRadius: where the glow ends at the
+         * furthest.
          */
-        /// <summary>From the middle to the marker's centre, set by the last Show.</summary>
-        public float MarkerDistance { get; private set; }
-
-        // hoveredSize: how big the hovered icon is drawn, so the marker keeps MarkerGap from its edge.
-        public void Show(Vector2 pointer, int hovered, int count, float radius, float iconSize, float hoveredSize)
+        public void Show(int hovered, int count, float radius, float distance, float backdropRadius, float iconSize)
         {
             if (!root.gameObject.activeSelf)
             {
                 root.gameObject.SetActive(true);
             }
-            Angle = WheelRules.ArrowAngle(pointer.x, pointer.y);
-            float radians = Angle * Mathf.Deg2Rad;
-            Vector2 direction = new(Mathf.Cos(radians), Mathf.Sin(radians));
-            marker.rectTransform.sizeDelta = MarkerSize;
-            MarkerDistance = radius - hoveredSize / 2f - MarkerGap - MarkerSize.y / 2f;
-            marker.rectTransform.anchoredPosition = direction * MarkerDistance;
-            // The tab marker points up at its tab; here it points out at the ring.
-            marker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Angle - 90f);
+            cone.Set(WheelGeometry.AngleOf(hovered, count), ConeGlow.HalfWidth(count), RingLayout.DeadZone(radius),
+                ConeGlow.Reach(distance, radius, backdropRadius));
 
             bool lines = count >= 2 && hovered >= 0;
             var (a, b) = lines ? WheelGeometry.SectorEdges(hovered, count) : (float.NaN, float.NaN);
@@ -121,17 +95,6 @@ namespace QuickSlotsPlus.Utility
             edge.anchoredPosition = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * inner;
             edge.sizeDelta = new Vector2(outer - inner, LineThickness);
             edge.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
-
-        // The PDA tab bar's selection marker (Toolbar/SelectionMarker); a plain bar if it isn't loaded.
-        private static Sprite MarkerSprite()
-        {
-            if (!markerSearched)
-            {
-                markerSearched = true;
-                markerSprite = Resources.FindObjectsOfTypeAll<Sprite>().FirstOrDefault(s => s.name == "TabSelectionMarker");
-            }
-            return markerSprite;
         }
     }
 }

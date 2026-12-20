@@ -53,12 +53,10 @@ save further down the list, before the last X.
    Loading ends with the player in the water or in the base, with the PDA closed.
 6. From here the keyboard works: Shift+Enter opens the dev console (for `qsp_selftest`).
 
-## Below Zero: ask the user
+## Below Zero
 
-On 2026-12-20 the virtual pad loaded a Subnautica save, but not a Below Zero one. Below Zero's menu
-switched to controller prompts ("A Select") yet ignored every press. That held for a DS4 and an Xbox
-360 pad (`--pad x360`), with `--settle 6 --delay 0.5`, and with the window clicked to the front.
-Xbox Game Bar also popped up each time the virtual pad connected. Until that is solved, ask the
-user to load the Below Zero save (X, X, Down, X on their controller), then run the rest yourself.
+Below Zero loads the same way (same buttons). On 2026-12-20 its menu once ignored the virtual pad;
+that no longer happens. If the menu doesn't react, bring the window to the front and try again
+before asking the user to press X, X, Down, X on their controller.
 
 Don't click or keyboard-navigate the main menu (see CLAUDE.md, "Debugging in game").

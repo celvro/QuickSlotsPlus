@@ -9,8 +9,8 @@
     tools\Wait-World.ps1. Then it waits for the "QuickSlots+ self-test:" summary line in Player.log and
     prints it with every [FAIL] / [SKIP] line and the slowest tests. Exit code 0 when nothing failed.
 
-    Below Zero's menu ignores the virtual pad (see the load-save skill): with -Game BelowZero, load the
-    save yourself when asked and the script carries on from there.
+    Both games load with the virtual pad. If the world hasn't loaded 90 s after the presses (the window
+    wasn't in front, say), it asks you to load the save by hand and waits 180 s more.
 
     -Tour: afterwards the self-test build shows the HUD popup in every position, with keyboard and
     then controller prompts, and all three wheels at 4 to 20 slots, and saves a screenshot of each to
@@ -75,13 +75,13 @@ $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($screen.X + $screen.Width / 2), ($screen.Y + 5))
 
 $start = if (Test-Path $log) { (Get-Item $log).Length } else { 0 }
-if ($Game -eq 'BelowZero') {
-    Write-Host 'Load the newest save now (X, X, Down, X on your controller).'
-} else {
-    python "$tools\Press-Pad.py" --settle 3 X X down X | Out-Null
+python "$tools\Press-Pad.py" --settle 3 X X down X | Out-Null
+& "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 90
+if ($LASTEXITCODE -ne 0) {
+    Write-Host 'The save did not load from the virtual pad. Load the newest save now (X, X, Down, X on your controller).'
+    & "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 180
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 }
-& "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 180
-if ($LASTEXITCODE -ne 0) { exit 1 }
 
 function Read-NewLog {
     $stream = [System.IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')

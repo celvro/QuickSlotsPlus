@@ -21,7 +21,7 @@
 
     -InGame adds the in-game release checks for each game: it builds the self-test, runs the full
     qsp_selftest regression and the screenshot tour (tools\Run-SelfTest.ps1 -Tour, which closes and
-    starts the game; Below Zero asks you to load its save), then installs the normal build again.
+    starts the game and loads the save from a virtual pad), then installs the normal build again.
     While working on something, run single tests with Run-SelfTest.ps1 -Only <name> instead.
 
     tools\Package-Release.ps1 runs this (without -InGame) for each game before it keeps a zip. The

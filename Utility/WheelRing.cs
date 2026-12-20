@@ -42,6 +42,9 @@ namespace QuickSlotsPlus.Utility
         private readonly Image catcher;
         private readonly Image dark;
         private readonly RectTransform blurMask;
+        private readonly Image blurMaskImage;
+        // The box backdrop's corner radius (px), when it is a box rather than a disc.
+        private const float BoxCorner = 22f;
         private readonly RawImage blur;
         private readonly Image blurTint;
         private readonly WheelPointer pointerView;
@@ -56,6 +59,9 @@ namespace QuickSlotsPlus.Utility
         // How far out the stick last put the glow, smoothed; and whether the stick moved the pointer last.
         private readonly StickGlow stickGlow = new();
         private bool pointerFromStick;
+
+        /// <summary>Quick select with a controller: letting the stick go puts the pointer back in the middle, on nothing.</summary>
+        public bool StickReturnsToCentre { get; set; }
         private Coroutine capturing;
         private bool cursorHeld;
         private bool cursorLockWas;
@@ -85,6 +91,7 @@ namespace QuickSlotsPlus.Utility
             mask.sprite = DiscSprite();
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             blurMask = mask.rectTransform;
+            blurMaskImage = mask;
             var blurObject = new GameObject("Blur", typeof(RectTransform));
             blurObject.layer = go.layer;
             blur = blurObject.AddComponent<RawImage>();
@@ -171,23 +178,8 @@ namespace QuickSlotsPlus.Utility
          */
         public void Open(MonoBehaviour host, int count, bool wide, bool catchClicks, int startAt, params Component[] sortOver)
         {
-            Count = Mathf.Min(count, icons.Count);
-            Radius = RingLayout.FitRadius(Count, wide, HalfHeight());
-            for (int i = 0; i < icons.Count; i++)
-            {
-                icons[i].Active = i < Count;
-                if (i < Count)
-                {
-                    var (x, y) = WheelGeometry.Position(i, Count, Radius);
-                    icons[i].SetPosition(x, y);
-                    icons[i].SetRing(false);
-                    icons[i].SetSize(IconSize);
-                }
-            }
-            iconsShown = true;
-            prompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 900f);
-            name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Radius * 1.4f);
-            ResetLayout();
+            this.wide = wide;
+            LayOut(count);
             catcher.gameObject.SetActive(catchClicks);
             SetName("");
             SetCentreItem(null);
@@ -221,6 +213,38 @@ namespace QuickSlotsPlus.Utility
                 capturing = host.StartCoroutine(CaptureBlur());
             }
             HoldCursor(true);
+        }
+
+        private bool wide;
+
+        /// <summary>The open ring with count positions now (the bar changed under it): laid out again, nothing hovered.</summary>
+        public void Resize(int count)
+        {
+            LayOut(count);
+            Hovered = -1;
+            Pointer = Vector2.zero;
+        }
+
+        // Count positions round the ring, spread to fit, and the backdrop, name and prompt round them.
+        private void LayOut(int count)
+        {
+            Count = Mathf.Min(count, icons.Count);
+            Radius = RingLayout.FitRadius(Count, wide, HalfHeight());
+            for (int i = 0; i < icons.Count; i++)
+            {
+                icons[i].Active = i < Count;
+                if (i < Count)
+                {
+                    var (x, y) = WheelGeometry.Position(i, Count, Radius);
+                    icons[i].SetPosition(x, y);
+                    icons[i].SetRing(false);
+                    icons[i].SetSize(IconSize);
+                }
+            }
+            iconsShown = true;
+            prompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 900f);
+            name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Radius * 1.4f);
+            ResetLayout();
         }
 
         /// <summary>The ring's own layout: the backdrop round the icons, the name in the middle, the prompt under the backdrop.</summary>
@@ -333,6 +357,9 @@ namespace QuickSlotsPlus.Utility
         /// <summary>Names item in the middle (nothing for none).</summary>
         /// <summary>For the self-test: where the item name is.</summary>
         internal RectTransform NameRect => name.rectTransform;
+        /// <summary>For the self-test: the name and the prompt, to see that they do not overlap.</summary>
+        internal TextMeshProUGUI NameText => name;
+        internal TextMeshProUGUI PromptLabel => prompt;
 
         public void SetNameFor(InventoryItem item) => SetName(item != null ? Language.main.Get(item.techType.AsString()) : "");
 
@@ -350,12 +377,36 @@ namespace QuickSlotsPlus.Utility
         public void SetBackdropRadius(float radius)
         {
             backdropRadius = radius;
+            BackdropIsBox = false;
             // Solid out to radius; its last few pixels fade so the edge is not jagged.
             float size = (radius + DiscFeather) * 2f;
-            dark.rectTransform.sizeDelta = new Vector2(size, size);
-            blurMask.sizeDelta = new Vector2(size, size);
-            blurTint.rectTransform.sizeDelta = new Vector2(size, size);
+            SetBackdropShape(Image.Type.Simple, new Vector2(size, size));
             prompt.rectTransform.anchoredPosition = new Vector2(0f, -(radius + RingLayout.PromptGap));
+        }
+
+        /// <summary>A rounded box backdrop instead of the disc, halfWidth by halfHeight from the middle, with the prompt under it.</summary>
+        public void SetBackdropBox(float halfWidth, float halfHeight)
+        {
+            backdropRadius = halfHeight;
+            BackdropIsBox = true;
+            SetBackdropShape(Image.Type.Sliced, new Vector2(halfWidth + DiscFeather, halfHeight + DiscFeather) * 2f);
+            prompt.rectTransform.anchoredPosition = new Vector2(0f, -(halfHeight + RingLayout.PromptGap));
+        }
+
+        /// <summary>The backdrop is the picker's rounded box, not the ring's disc.</summary>
+        public bool BackdropIsBox { get; private set; }
+        /// <summary>The backdrop's drawn size (px, with its soft edge).</summary>
+        public Vector2 BackdropDrawnBox => Blurred ? blurMask.sizeDelta : dark.rectTransform.sizeDelta;
+
+        // The disc sprite drawn whole is the disc; nine-sliced, its quarters are a box's rounded corners.
+        private void SetBackdropShape(Image.Type type, Vector2 size)
+        {
+            foreach (Image image in new[] { dark, blurMaskImage, blurTint })
+            {
+                image.type = type;
+                image.pixelsPerUnitMultiplier = DiscSprite().rect.width / 2f / BoxCorner;
+                image.rectTransform.sizeDelta = size;
+            }
         }
 
         // ------------------------------------------------------------------------------------ pointing
@@ -394,6 +445,15 @@ namespace QuickSlotsPlus.Utility
                 Pointer = new Vector2(stick.Direction.x, stick.Direction.y) * Radius;
                 pointerFromStick = true;
                 moved = true;
+            }
+            else if (WheelInput.Gamepad && pointerFromStick && !StickHeld && StickReturnsToCentre)
+            {
+                // Let go: back to the middle, so releasing the wheel button now selects nothing.
+                if (Pointer != Vector2.zero)
+                {
+                    Pointer = Vector2.zero;
+                    moved = true;
+                }
             }
             else
             {
@@ -598,7 +658,10 @@ namespace QuickSlotsPlus.Utility
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            discSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            // Borders just short of the middle, so sliced it is four rounded corners and straight edges.
+            float border = size / 2f - 1f;
+            discSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                new Vector4(border, border, border, border));
             discSprite.name = "QuickSlotsPlusDisc";
             return discSprite;
         }

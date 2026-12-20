@@ -29,12 +29,17 @@ namespace QuickSlotsPlus.Utility
         private const float PickerStep = 96f;
         private const int PickerColumns = 8;
         private const int PickerMax = 32;
+        // Room under the picker's grid for the item's name, and the box's least half width, so a name fits on one line.
+        private const float PickerNameRoom = 44f;
+        private const float PickerMinHalfWidth = 170f;
 
         public const string TitleKey = "OverlayTitle";
         private const string TitleEnglish = "Quick Slots";
 
         private RectTransform panel;
         private TextMeshProUGUI title;
+        /// <summary>For the self-test: the "Quick Slots" / "Slot N" title.</summary>
+        internal TextMeshProUGUI TitleText => title;
         private WheelRing ring;
         private readonly List<WheelIcon> pickerIcons = new();
         private uGUI_QuickSlots bar;
@@ -113,7 +118,8 @@ namespace QuickSlotsPlus.Utility
             title = LabelUtil.NewText(panel, "Title", 40f);
             for (int i = 0; i < PickerMax; i++)
             {
-                pickerIcons.Add(new WheelIcon(panel, bar, "Pick" + i, false));
+                // In the ring's own root, over its backdrop: on the panel the blur backdrop covered them.
+                pickerIcons.Add(new WheelIcon(ring.Root, bar, "Pick" + i, false));
             }
         }
 
@@ -139,9 +145,9 @@ namespace QuickSlotsPlus.Utility
         public bool Open(bool fromPad = false)
         {
             Player player = Player.main;
-            if (IsOpen || player == null || Slots == null || player.GetMode() != Player.Mode.Normal || player.cinematicModeActive)
+            if (IsOpen || player == null || Slots == null || Slots.slotCount == 0 || Slots.ignoreHotkeyInput || player.GetMode() != Player.Mode.Normal || player.cinematicModeActive)
             {
-                return false;
+                return false; // with no slots there is nothing to show or fill
             }
             PDA pda = player.GetPDA();
             if (pda != null && pda.isInUse)
@@ -234,9 +240,18 @@ namespace QuickSlotsPlus.Utility
             }
             Player player = Player.main;
             PDA pda = player != null ? player.GetPDA() : null;
-            if (player == null || Slots == null || player.GetMode() != Player.Mode.Normal || (pda != null && pda.isInUse))
+            if (player == null || Slots == null || Slots.slotCount == 0 || Slots.ignoreHotkeyInput || player.GetMode() != Player.Mode.Normal || (pda != null && pda.isInUse))
             {
                 Close();
+                return;
+            }
+            // The slot count changed under it (the options, a redraw): lay the ring out again for the new bar.
+            if (Mathf.Min(Slots.slotCount, ring.Icons.Count) != ring.Count || PickingFor >= Slots.slotCount)
+            {
+                PickingFor = -1;
+                Hovered = -1;
+                ring.Resize(Count);
+                ShowSlots();
                 return;
             }
 
@@ -484,14 +499,15 @@ namespace QuickSlotsPlus.Utility
                 }
                 int column = i % PickerColumns, row = i / PickerColumns;
                 int inRow = Mathf.Min(columns, count - row * PickerColumns);
-                icon.SetPosition((column - (inRow - 1) / 2f) * step, ((rows - 1) / 2f - row) * step);
+                // The grid sits a little high in the box, leaving the bottom for the name.
+                icon.SetPosition((column - (inRow - 1) / 2f) * step, ((rows - 1) / 2f - row) * step + PickerNameRoom / 2f);
                 icon.SetItem(PickerItems[i]);
             }
             float top = rows / 2f * step;
-            float halfWidth = (columns - 1) / 2f * step + PickerSize / 2f;
-            // The same backdrop, round the grid, with the name under the grid and the prompt under the backdrop.
-            ring.SetBackdropRadius(Mathf.Sqrt(halfWidth * halfWidth + top * top) + RingLayout.BackdropPadding);
-            ring.SetNameAt(-top - 50f); // the name's bottom edge: one line under the grid
+            float halfWidth = Mathf.Max((columns - 1) / 2f * step + PickerSize / 2f, PickerMinHalfWidth);
+            // A rounded box round the grid and the name under it, the prompt under the box, so no text crosses another.
+            ring.SetBackdropBox(halfWidth + RingLayout.BackdropPadding * 3f, top + PickerNameRoom / 2f + RingLayout.BackdropPadding * 2f);
+            ring.SetNameAt(-top - PickerNameRoom / 2f + 4f); // the name's bottom edge, under the grid
             // The game's own "Slot N" (OptionSlot1-5; this mod registers OptionSlot6-20).
             SetText(title, Language.main.Get("OptionSlot" + (slot + 1)), ring.BackdropRadius + 40f);
             ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText()));

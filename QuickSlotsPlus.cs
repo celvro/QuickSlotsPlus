@@ -228,6 +228,11 @@ namespace QuickSlotsPlus
             // Saving the binding allows us to restore QuickSlot items
             var oldSlots = Inventory.main.quickSlots;
             var oldBinding = oldSlots.binding;
+            // The game turns the hotkeys off on this object while it teleports or kills the player
+            // (Below Zero's Seatruck teleportation tool, death) and back on later on whichever one is
+            // there then: the new one must start off the same, or the hotkeys come back mid-sequence.
+            bool ignoreHotkeys = oldSlots.ignoreHotkeyInput;
+            bool ignoreScroll = oldSlots.ignoreScrollInput;
 
             // In case QuickSlot size is reduced and held item no longer fits on bar
             oldSlots.DeselectImmediate();
@@ -237,6 +242,8 @@ namespace QuickSlotsPlus
 
             // Restore QuickSlot selections so items don't get cleared off the bar
             Inventory.main.quickSlots.binding = Bindings.Resize(oldBinding, Inventory.main.quickSlots.slotCount);
+            Inventory.main.quickSlots.SetIgnoreHotkeyInput(ignoreHotkeys);
+            Inventory.main.quickSlots.SetIgnoreScrollInput(ignoreScroll);
         }
     }
 }

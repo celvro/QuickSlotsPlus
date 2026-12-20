@@ -16,13 +16,17 @@
     then controller prompts, and all three wheels at 4 to 20 slots, and saves a screenshot of each to
     docs\item-wheel\tour\. It spawns tools only until the inventory holds 20 bindable items.
 
-    -Only <prefix>: run just the tests whose names start with it, e.g. -Only "Item wheel" while
-    tuning the wheels. Keep the full run for checkpoints such as before a commit.
+    -Only <names>: run just these tests, comma separated. Each name is a test's method name or
+    the start of one (or of its description): -Only WheelVehicles runs the vehicle test,
+    -Only "WheelPadRelease,WheelOverlayPicker" those two, -Only Wheel every item wheel test. The
+    log lists every test's name at the start of a run. Use it while working on something; the full
+    run (no -Only) and -Tour are release checks (TESTING.md).
 
 .EXAMPLE
     .\tools\Run-SelfTest.ps1
     .\tools\Run-SelfTest.ps1 -Tour
-    .\tools\Run-SelfTest.ps1 -Only "Item wheel" -Tour
+    .\tools\Run-SelfTest.ps1 -Only WheelVehicles
+    .\tools\Run-SelfTest.ps1 -Only "WheelPadRelease,WheelOverlayPicker"
     .\tools\Run-SelfTest.ps1 -Game BelowZero
 #>
 param(

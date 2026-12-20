@@ -151,4 +151,32 @@ namespace QuickSlotsPlus.Patches
             return true;
         }
     }
+
+    /*
+     * After the wheel closes with a stick still held out, that stick does not also walk the player
+     * or turn the camera until it is let go or turned away (StickLatch).
+     */
+    [HarmonyPatch(typeof(GameInput), nameof(GameInput.GetMoveDirection))]
+    public static class GameInput_GetMoveDirection_Patch
+    {
+        public static void Postfix(ref UnityEngine.Vector3 __result)
+        {
+            if (ItemWheel.StickLatch.Blocks(true))
+            {
+                __result = UnityEngine.Vector3.zero;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(GameInput), nameof(GameInput.GetLookDelta))]
+    public static class GameInput_GetLookDelta_Patch
+    {
+        public static void Postfix(ref UnityEngine.Vector2 __result)
+        {
+            if (ItemWheel.StickLatch.Blocks(false))
+            {
+                __result = UnityEngine.Vector2.zero;
+            }
+        }
+    }
 }

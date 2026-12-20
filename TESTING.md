@@ -7,7 +7,7 @@ change the language, and run Nitrox.
 | # | What | How long |
 | --- | --- | --- |
 | 1 | Automated checks | 1 min |
-| 2 | In-game self-test (`qsp_selftest`) | 2 min per game |
+| 2 | In-game self-test and screenshot tour (`Test-Release.ps1 -InGame`) | 5 min per game |
 | 3 | In-game checklist | about 30 min per game |
 | 4 | Install the release zip | 5 min |
 
@@ -40,6 +40,31 @@ This builds both games and runs:
 It deletes the zip if any check fails.
 
 ## 2. In-game self-test
+
+The full regression and the screenshot tour are release checks. One command runs both, in each game:
+
+```powershell
+.\tools\Test-Release.ps1 -Build -InGame
+```
+
+For each game it builds the self-test, runs `tools\Run-SelfTest.ps1 -Tour` (closes and starts the
+game, loads the newest save, runs every test, then saves the tour's screenshots to
+`docs\item-wheel\tour\`), and installs the normal build again. Below Zero's menu ignores the virtual
+pad, so load its save yourself when asked. Look through the tour's screenshots for anything out of place.
+
+**While working on something, run only the tests it touches.** Each test has a name, its method name
+in [SelfTestRunner.cs](SelfTest/SelfTestRunner.cs), which every run lists at the top of the log:
+
+```powershell
+.\tools\Run-SelfTest.ps1 -Only WheelVehicles
+.\tools\Run-SelfTest.ps1 -Only "WheelPadRelease,WheelOverlayPicker"
+.\tools\Run-SelfTest.ps1 -Only Wheel
+```
+
+A name also picks the tests that start with it (`Wheel` is every item wheel test). Build the
+self-test first (`-p:SelfTest=true`, below).
+
+To run it by hand instead:
 
 ```powershell
 msbuild QuickSlotsPlus.csproj /restore /p:Configuration=Subnautica /p:SelfTest=true

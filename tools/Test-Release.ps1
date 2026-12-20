@@ -19,8 +19,13 @@
       - the release zip, when given or present for the current version: forward-slash paths and
         exactly the files in release\<game>\
 
-    tools\Package-Release.ps1 runs this for each game before it keeps a zip. The in-game part of the
-    release checklist is in TESTING.md.
+    -InGame adds the in-game release checks for each game: it builds the self-test, runs the full
+    qsp_selftest regression and the screenshot tour (tools\Run-SelfTest.ps1 -Tour, which closes and
+    starts the game; Below Zero asks you to load its save), then installs the normal build again.
+    While working on something, run single tests with Run-SelfTest.ps1 -Only <name> instead.
+
+    tools\Package-Release.ps1 runs this (without -InGame) for each game before it keeps a zip. The
+    rest of the in-game release checklist is in TESTING.md.
 
     Keep this file ASCII-only: Windows PowerShell 5.1 reads BOM-less scripts as ANSI.
 
@@ -28,6 +33,7 @@
     .\tools\Test-Release.ps1
     .\tools\Test-Release.ps1 -Configuration BelowZero -Build
     .\tools\Test-Release.ps1 -SkipUnitTests
+    .\tools\Test-Release.ps1 -Build -InGame
 #>
 param(
     [ValidateSet('Subnautica', 'BelowZero')]
@@ -39,7 +45,10 @@ param(
     # Check this zip instead of release\<game>\<zip for the current version>. Needs one -Configuration.
     [string]$ZipPath,
 
-    [switch]$SkipUnitTests
+    [switch]$SkipUnitTests,
+
+    # Also run the full in-game self-test and the screenshot tour in each game (several minutes).
+    [switch]$InGame
 )
 
 $ErrorActionPreference = 'Stop'
@@ -317,6 +326,26 @@ foreach ($config in $Configuration) {
         Add-Failure "$ZipPath does not exist"
     } else {
         Write-Pass "no $(Split-Path -Leaf $zip) yet (Package-Release.ps1 checks it once made)"
+    }
+}
+
+# --------------------------------------------------------------------------------------- in game
+
+if ($InGame) {
+    $msbuild = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
+    $project = Join-Path $RepoRoot 'QuickSlotsPlus.csproj'
+    foreach ($config in $Configuration) {
+        Write-Section "In game: $config self-test and tour"
+        & (Join-Path $PSScriptRoot 'Game.ps1') Stop -Game $config | Out-Null
+        & $msbuild $project -restore "-p:Configuration=$config" -p:SelfTest=true -nologo -v:m | Out-Null
+        if ($LASTEXITCODE -ne 0) { Add-Failure "$config self-test build failed"; continue }
+        & (Join-Path $PSScriptRoot 'Run-SelfTest.ps1') -Game $config -Tour
+        if ($LASTEXITCODE -ne 0) { Add-Failure "$config in-game self-test failed (see its [FAIL] lines above)" }
+        else { Write-Pass "$config in-game self-test and tour passed (screenshots in docs\item-wheel\tour\)" }
+        & (Join-Path $PSScriptRoot 'Game.ps1') Stop -Game $config | Out-Null
+        # Back to the normal build in the game folder.
+        & $msbuild $project -restore "-p:Configuration=$config" -nologo -v:m | Out-Null
+        if ($LASTEXITCODE -ne 0) { Add-Failure "$config normal build failed after the self-test" }
     }
 }
 

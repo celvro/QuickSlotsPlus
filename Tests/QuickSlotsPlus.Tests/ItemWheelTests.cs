@@ -539,4 +539,47 @@ namespace QuickSlotsPlus.Tests
         }
 
     }
+
+    public class StickLatchTests
+    {
+        [Fact]
+        public void AStickLeftInItsDeadZoneIsNotHeldBack()
+        {
+            var latch = new StickLatch();
+            latch.Latch(false, 0.05f, 0.05f, 0.4f);
+            Assert.False(latch.Latched);
+        }
+
+        [Fact]
+        public void HeldBackUntilItGoesThroughTheDeadZone()
+        {
+            var latch = new StickLatch();
+            latch.Latch(true, 0f, 0.9f, 0.4f);
+            Assert.True(latch.Blocks(true));
+            Assert.False(latch.Blocks(false)); // only the stick that aimed
+            latch.Update(0.2f, 0.7f, 0.4f);   // still out, under 45 degrees off
+            Assert.True(latch.Latched);
+            latch.Update(0f, 0.3f, 0.4f);     // back in the dead zone
+            Assert.False(latch.Latched);
+            latch.Update(0f, 0.9f, 0.4f);     // out again: it is the player's now
+            Assert.False(latch.Latched);
+        }
+
+        [Theory]
+        [InlineData(40f, true)]
+        [InlineData(-40f, true)]
+        [InlineData(50f, false)]
+        [InlineData(-50f, false)]
+        [InlineData(180f, false)]
+        public void HeldBackUntilItTurnsFortyFiveDegrees(float turn, bool stillHeld)
+        {
+            var latch = new StickLatch();
+            // Released pointing up-left, across the 180 degree line, so the turn wraps round.
+            float start = 170f * (float)Math.PI / 180f;
+            latch.Latch(false, (float)Math.Cos(start), (float)Math.Sin(start), 0.4f);
+            float now = (170f + turn) * (float)Math.PI / 180f;
+            latch.Update((float)Math.Cos(now), (float)Math.Sin(now), 0.4f);
+            Assert.Equal(stillHeld, latch.Latched);
+        }
+    }
 }

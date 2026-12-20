@@ -57,7 +57,13 @@ namespace QuickSlotsPlus.Utility
         public static string Format(GameInput.Button button) => Glyphs(uGUI.FormatButton(button));
 #endif
 
-        public static bool Gamepad => GameInput.IsPrimaryDeviceGamepad();
+        public static bool Gamepad => SticksForTest != null || GameInput.IsPrimaryDeviceGamepad();
+
+        /// <summary>For the self-test: stick readings to use instead of the pad's, as if a controller were in use.</summary>
+        internal static (Vector2 left, Vector2 right)? SticksForTest;
+
+        /// <summary>The left (moving) and right (looking) sticks, raw, up as +y.</summary>
+        public static (Vector2 left, Vector2 right) RawSticks() => SticksForTest ?? Sticks();
 
         private static readonly System.Text.RegularExpressions.Regex MiddleButton = new(
             @"(?:<color=(#[0-9A-Fa-f]{6,8})>)?(?<!name="")\b(?:middleButton|MouseButtonMiddle|Mouse2)\b(?:</color>)?",
@@ -138,7 +144,7 @@ namespace QuickSlotsPlus.Utility
             {
                 return Vector2.zero;
             }
-            var (left, right) = Sticks();
+            var (left, right) = RawSticks();
             var (x, y) = WheelRules.Aim(left.x, left.y, right.x, right.y, 0f);
             return new Vector2(x, y);
         }

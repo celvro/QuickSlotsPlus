@@ -23,6 +23,9 @@ namespace QuickSlotsPlus.Utility
     {
         public static ItemWheel Instance { get; private set; }
 
+        /// <summary>Holds back the stick that aimed the wheel after it closes (GameInput_Look_Patch reads it).</summary>
+        internal static readonly StickLatch StickLatch = new();
+
         public static bool Enabled => QuickSlotsPlus.Options.Style == QuickbarStyle.ItemWheel;
 
         // A controller press shorter than this, without aiming, is a step rather than a selection.
@@ -256,6 +259,12 @@ namespace QuickSlotsPlus.Utility
 
         public void Update()
         {
+            if (StickLatch.Latched)
+            {
+                var (left, right) = WheelInput.RawSticks();
+                Vector2 held = StickLatch.LeftStick ? left : right;
+                StickLatch.Update(held.x, held.y, WheelInput.StickDeadZone);
+            }
             if (bar == null || root == null)
             {
                 return;
@@ -265,7 +274,8 @@ namespace QuickSlotsPlus.Utility
             bool wheelMode = Enabled && slots != null && ReferenceEquals(bar.target, slots);
             bool on = wheelMode && OnFoot();
             bool inPda = wheelMode && !on && PdaOpen();
-            if (WheelOpen && !(Assigning ? inPda : on))
+            // Closed too while the game has the hotkeys off (teleporting, dying).
+            if (WheelOpen && (!(Assigning ? inPda : on) || (!Assigning && slots.ignoreHotkeyInput)))
             {
                 CloseWheel(false);
             }
@@ -499,9 +509,9 @@ namespace QuickSlotsPlus.Utility
         }
 
         /*
-         * A controller's Cycle next (+1) or previous (-1) went down: show the popup around the equipped
-         * item now, and let UpdateHold decide between a step (let go within TapTime) and opening the
-         * wheel (next) or the overlay (previous) once it has been held that long.
+         * A controller's Cycle next (+1) or previous (-1) went down: let UpdateHold decide between a
+         * step (let go within TapTime), which shows the popup, and opening the wheel (next) or the
+         * overlay (previous) once it has been held that long, which does not.
          */
         internal void BeginHold(QuickSlots slots, int direction)
         {
@@ -511,11 +521,6 @@ namespace QuickSlotsPlus.Utility
             }
             holdDirection = direction;
             holdStartedAt = Time.unscaledTime;
-            int current = CurrentSlot(slots);
-            if (current >= 0 && current < selectable.Length && selectable[current])
-            {
-                ShowPopup(current);
-            }
         }
 
         /// <summary>For the self-test: a controller hold that has not yet become a tap or a hold.</summary>
@@ -873,7 +878,8 @@ namespace QuickSlotsPlus.Utility
         public bool OpenWheel(bool fromPad = false)
         {
             QuickSlots slots = PlayerSlots;
-            if (WheelOpen || slots == null || overlay.IsOpen)
+            // On foot only: in a vehicle its own bar is in use, and the wheel would show the player's.
+            if (WheelOpen || slots == null || overlay.IsOpen || !OnFoot() || slots.ignoreHotkeyInput)
             {
                 return false;
             }
@@ -961,6 +967,7 @@ namespace QuickSlotsPlus.Utility
                 ring.Open(this, WheelSlots.Count, true, true, startIndex, uGUI_PDA.main);
             }
             ring.SetCentreItem(inWorld ? null : assignItem);
+            ring.StickReturnsToCentre = inWorld && QuickSlotsPlus.Options.SelectMode == WheelSelectMode.QuickRelease;
             bool labels = QuickSlotsPlus.Options.wheelShowLabels;
             for (int i = 0; i < WheelSlots.Count; i++)
             {
@@ -1002,6 +1009,14 @@ namespace QuickSlotsPlus.Utility
             }
             // Whatever was pressed to close it must not also reach the player this frame.
             GameInput.ClearInput();
+            // Nor the stick that aimed it, while it is still held out the way it was.
+            if (WheelInput.Gamepad)
+            {
+                var (left, right) = WheelInput.RawSticks();
+                bool leftAimed = left.sqrMagnitude > right.sqrMagnitude;
+                Vector2 aimed = leftAimed ? left : right;
+                StickLatch.Latch(leftAimed, aimed.x, aimed.y, WheelInput.StickDeadZone);
+            }
             InventoryItem item = assignItem;
             assignItem = null;
             if (apply && HoveredSlot >= 0)
@@ -1099,7 +1114,12 @@ namespace QuickSlotsPlus.Utility
         public bool OpenOverlay(bool fromPad = false)
         {
             CloseWheel(false);
-            return overlay.Open(fromPad);
+            if (!overlay.Open(fromPad))
+            {
+                return false;
+            }
+            popupGroup.alpha = 0f; // a popup still fading from a step would show through it
+            return true;
         }
     }
 }

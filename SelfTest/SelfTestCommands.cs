@@ -99,7 +99,7 @@ namespace QuickSlotsPlus.SelfTest
         // run then shows every HUD layout after the self-test.
         private static string TourFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-tour");
 
-        // tools\Run-SelfTest.ps1 -Only "<prefix>" writes this file: the next run does only the tests whose names start with it.
+        // tools\Run-SelfTest.ps1 -Only "<names>" writes this file: the next run does only those tests (SelfTestRunner.Picked).
         private static string OnlyFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-selftest-only");
 
         /*
@@ -153,6 +153,19 @@ namespace QuickSlotsPlus.SelfTest
                 string[] tools = { "Knife", "Flashlight", "Builder", "Scanner", "Seaglide", "AirBladder", "Welder", "LaserCutter",
                     "StasisRifle", "PropulsionCannon", "RepulsionCannon", "Beacon", "Flare", "DiveReel", "Gravsphere", "Constructor",
                     "HeatBlade", "SpyPenguinRemote", "MetalDetector", "Thumper", "TeleportationTool", "FirstAidKit", "FilteredWater", "NutrientBlock", "Pipe", "PipeSurfaceFloater" };
+                // Room for them first: the test save's other things (materials, food) go, as they would fill the inventory.
+                if (Inventory.main.container.Count(i => i.item != null && Inventory.main.GetCanBindItem(i)) < 20)
+                {
+                    foreach (InventoryItem other in Inventory.main.container.ToList())
+                    {
+                        if (other.item != null && !Inventory.main.GetCanBindItem(other))
+                        {
+                            Inventory.main.container.RemoveItem(other.item, true);
+                            Object.Destroy(other.item.gameObject);
+                        }
+                    }
+                    yield return null;
+                }
                 foreach (string tool in tools)
                 {
                     int bindable = Inventory.main.container.Count(i => i.item != null && Inventory.main.GetCanBindItem(i));
@@ -235,6 +248,23 @@ namespace QuickSlotsPlus.SelfTest
                             wheel.Overlay.HoverForTest(1);
                             yield return new WaitForSecondsRealtime(0.3f);
                             yield return Shot($"{tag}-overlay");
+                            if (count == 8)
+                            {
+                                // The item picker for an emptied slot, in its box.
+                                InventoryItem was = slots.binding[1];
+                                slots.Unbind(1);
+                                wheel.Overlay.Choose(1);
+                                yield return new WaitForSecondsRealtime(0.3f);
+                                yield return Shot($"{tag}-picker");
+                                wheel.Overlay.Close();
+                                if (was != null)
+                                {
+                                    slots.Bind(1, was);
+                                }
+                                yield return new WaitForSecondsRealtime(0.2f);
+                                wheel.OpenOverlay(false);
+                                yield return new WaitForSecondsRealtime(0.2f);
+                            }
                             wheel.Overlay.Close();
                         }
                         yield return new WaitForSecondsRealtime(0.2f);

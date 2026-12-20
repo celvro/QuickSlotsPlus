@@ -510,6 +510,53 @@ namespace QuickSlotsPlus.Core
         }
     }
 
+    /*
+     * Keeps the stick that aimed the wheel from also moving the player or the camera once the wheel
+     * closes with it still held out: it is held back until it goes back through its dead zone or
+     * turns more than TurnDegrees from where it was when the wheel closed.
+     */
+    public sealed class StickLatch
+    {
+        public const float TurnDegrees = 45f;
+
+        private float angle;
+
+        public bool Latched { get; private set; }
+        /// <summary>Which stick is held back: the left (moving) or the right (looking).</summary>
+        public bool LeftStick { get; private set; }
+
+        /// <summary>The wheel closed with this stick at (x, y): hold it back if it is out past deadZone.</summary>
+        public void Latch(bool leftStick, float x, float y, float deadZone)
+        {
+            Latched = x * x + y * y > deadZone * deadZone;
+            LeftStick = leftStick;
+            angle = WheelRules.ArrowAngle(x, y);
+        }
+
+        /// <summary>Feeds the held-back stick's reading; lets it go back to the player once it is centred or turned away.</summary>
+        public void Update(float x, float y, float deadZone)
+        {
+            if (!Latched)
+            {
+                return;
+            }
+            if (x * x + y * y <= deadZone * deadZone)
+            {
+                Latched = false;
+                return;
+            }
+            float turned = Math.Abs(WheelGeometry.Normalize(WheelRules.ArrowAngle(x, y) - angle + 180f) - 180f);
+            if (turned > TurnDegrees)
+            {
+                Latched = false;
+            }
+        }
+
+        public void Clear() => Latched = false;
+
+        public bool Blocks(bool leftStick) => Latched && LeftStick == leftStick;
+    }
+
     /// <summary>The full overlay's ring of every quick slot, and moving around it with a controller.</summary>
     public static class OverlayRing
     {

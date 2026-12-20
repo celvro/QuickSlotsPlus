@@ -561,7 +561,14 @@ namespace QuickSlotsPlus.SelfTest
             Check(ring.Hovered < 0 && !ring.PointerView.ConeShown && ring.PointerView.CentreShown && Mathf.Abs(disc.Outer - deadZone) < 0.5f,
                 $"{where}: inside the dead zone nothing is hovered, and the glow moves into a centre circle of radius {disc.Outer:0} px instead of a cone");
             float nameBottom = ring.NameRect.anchoredPosition.y - ring.NameRect.rect.height * ring.NameRect.pivot.y;
-            Check(nameBottom > deadZone, $"{where}: the item name sits above the centre circle (its bottom {nameBottom:0} px up, circle {deadZone:0} px)");
+            if (ring.NameAboveRing)
+            {
+                Check(nameBottom >= ring.BackdropRadius, $"{where}: the item name sits above the whole ring (its bottom {nameBottom:0} px up, backdrop {ring.BackdropRadius:0} px)");
+            }
+            else
+            {
+                Check(nameBottom > deadZone, $"{where}: the item name sits above the centre circle (its bottom {nameBottom:0} px up, circle {deadZone:0} px)");
+            }
             WheelCircleLine line = ring.PointerView.CentreLine;
             Check(line.gameObject.activeInHierarchy && Mathf.Abs(line.Radius - deadZone) < 0.5f && line.color.a < 0.5f,
                 $"{where}: a faint circle marks the centre circle's edge ({line.Radius:0} px, alpha {line.color.a:0.00})");
@@ -644,7 +651,15 @@ namespace QuickSlotsPlus.SelfTest
             if (name.Item1 != null)
             {
                 float edge = overlay.Ring.BackdropRadius;
-                Check(name.Item2.yMin > -edge && name.Item2.yMax < edge, $"{where}: the name is inside the backdrop ({name.Item2.yMin:0}..{name.Item2.yMax:0}, edge {edge:0})");
+                if (overlay.Ring.BackdropIsBox)
+                {
+                    Check(name.Item2.yMin > -edge && name.Item2.yMax < edge, $"{where}: the name is inside the picker's box ({name.Item2.yMin:0}..{name.Item2.yMax:0}, edge {edge:0})");
+                }
+                else
+                {
+                    Check(name.Item2.yMin >= edge, $"{where}: the name is above the ring, as on the wheels ({name.Item2.yMin:0}..{name.Item2.yMax:0}, backdrop {edge:0})");
+                    Check(overlay.TitleText == null || string.IsNullOrEmpty(overlay.TitleText.text), $"{where}: no title over the slot ring (\"{overlay.TitleText?.text}\")");
+                }
             }
         }
 
@@ -811,9 +826,13 @@ namespace QuickSlotsPlus.SelfTest
                 Wheel.HoldForTest = false;
                 yield return Frames(2);
                 Check(ItemWheel.StickLatch.Blocks(true) && GameInput.GetMoveDirection() == Vector3.zero, "aimed with the left stick, it does not walk the player once the wheel closes");
-                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                // Let go, it springs back past the middle: still held through that, given back once it rests.
+                WheelInput.SticksForTest = (-towards * 0.3f, Vector2.zero);
                 yield return Frames(2);
-                Check(!ItemWheel.StickLatch.Latched, "let go through its dead zone, the player has it back");
+                Check(ItemWheel.StickLatch.Blocks(true), "springing back past the middle it is still held back (no snapback)");
+                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                yield return new WaitForSecondsRealtime(Core.StickLatch.RestSeconds + 0.1f);
+                Check(!ItemWheel.StickLatch.Latched, "resting in the middle, the player has it back");
             }
             finally
             {
@@ -1496,7 +1515,25 @@ namespace QuickSlotsPlus.SelfTest
             {
                 QuickSlots.Bind(9, glide);
                 QuickSlots.Select(9);
-                yield return new WaitForSecondsRealtime(1.5f);
+                // Every frame as drawn (end of frame), from the moment it is drawn: the power line is on
+                // its mark whenever it shows, never a frame elsewhere first (it used to jump into place).
+                float worst = 0f, worstAt = 0f;
+                float drawStart = UnityEngine.Time.unscaledTime;
+                while (UnityEngine.Time.unscaledTime - drawStart < 1.5f)
+                {
+                    yield return new WaitForEndOfFrame();
+                    TMPro.TextMeshProUGUI sub = HandReticle.main.compTextUseSubscript;
+                    if (sub.gameObject.activeInHierarchy && !string.IsNullOrEmpty(sub.text) && sub.alpha > 0f)
+                    {
+                        float off = Mathf.Abs(Wheel.UseSubscriptFromTop - 190f);
+                        if (off > worst)
+                        {
+                            worst = off;
+                            worstAt = Wheel.UseSubscriptFromTop;
+                        }
+                    }
+                }
+                Check(worst < 20f, $"the power line is drawn on its mark from its first frame (furthest off: {worstAt:0} px from the top)");
                 HandReticle reticle = HandReticle.main;
                 for (Transform tr = reticle.compTextUseSubscript.transform; tr != null && tr != reticle.transform.parent; tr = tr.parent)
                 {
@@ -1697,9 +1734,21 @@ namespace QuickSlotsPlus.SelfTest
                 Check(during == WheelInput.WheelButtonText() && TooltipFactory.stringKeyRange15 == before,
                     $"the PDA tooltip binds with the wheel button (\"{during}\" instead of \"{before}\")");
             }
+            // Closing the PDA with the assign wheel still open (its own button, not Cancel): the wheel
+            // goes, and the camera turns again (it once put back the PDA's "off" as it closed).
+            QuickSlots.BeginAssign(item);
+            yield return null;
+            Check(Wheel.Assigning, "Assign opens the wheel again");
             pda.Close();
             yield return Frames(40);
             Check(!Wheel.WheelOpen, "closing the PDA leaves no wheel open");
+            Check(MainCameraControl.main == null || MainCameraControl.main.mouseLookEnabled, "and mouse look works again after the PDA closed under the assign wheel");
+
+            // Out of the PDA, the game's Assign is the game's own: the wheel only opens in the PDA.
+            QuickSlots.BeginAssign(item);
+            yield return null;
+            Check(!Wheel.WheelOpen, "Assign outside the PDA opens no wheel");
+            QuickSlots.EndAssign();
         }
 
         private IEnumerator WheelSelectOption()

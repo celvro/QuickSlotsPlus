@@ -569,18 +569,36 @@ namespace QuickSlotsPlus.Tests
         }
 
         [Fact]
-        public void HeldBackUntilItGoesThroughTheDeadZone()
+        public void HeldBackUntilItRestsInTheMiddle()
         {
             var latch = new StickLatch();
             latch.Latch(true, 0f, 0.9f, 0.4f);
             Assert.True(latch.Blocks(true));
             Assert.False(latch.Blocks(false)); // only the stick that aimed
-            latch.Update(0.2f, 0.7f, 0.4f);   // still out, under 45 degrees off
+            latch.Update(0.2f, 0.7f, 0.4f, 0f);    // still out, under 45 degrees off
             Assert.True(latch.Latched);
-            latch.Update(0f, 0.3f, 0.4f);     // back in the dead zone
+            latch.Update(0f, 0.3f, 0.4f, 0.02f);   // springing back, inside the dead zone
+            Assert.True(latch.Latched);
+            latch.Update(0f, -0.3f, 0.4f, 0.04f);  // overshooting the middle the other way
+            Assert.True(latch.Latched);
+            latch.Update(0f, 0.05f, 0.4f, 0.06f);  // resting...
+            Assert.True(latch.Latched);
+            latch.Update(0f, 0f, 0.4f, 0.06f + StickLatch.RestSeconds); // ...long enough
             Assert.False(latch.Latched);
-            latch.Update(0f, 0.9f, 0.4f);     // out again: it is the player's now
+            latch.Update(0f, 0.9f, 0.4f, 1f);      // out again: it is the player's now
             Assert.False(latch.Latched);
+        }
+
+        [Fact]
+        public void ABriefPassThroughTheMiddleDoesNotLetGo()
+        {
+            var latch = new StickLatch();
+            latch.Latch(false, 0.9f, 0f, 0.4f);
+            latch.Update(0.1f, 0f, 0.4f, 0f);
+            latch.Update(-0.35f, 0f, 0.4f, 0.05f); // the overshoot resets the rest
+            latch.Update(0f, 0f, 0.4f, 0.1f);
+            latch.Update(0f, 0f, 0.4f, 0.1f + StickLatch.RestSeconds * 0.9f);
+            Assert.True(latch.Latched);
         }
 
         [Theory]
@@ -596,7 +614,7 @@ namespace QuickSlotsPlus.Tests
             float start = 170f * (float)Math.PI / 180f;
             latch.Latch(false, (float)Math.Cos(start), (float)Math.Sin(start), 0.4f);
             float now = (170f + turn) * (float)Math.PI / 180f;
-            latch.Update((float)Math.Cos(now), (float)Math.Sin(now), 0.4f);
+            latch.Update((float)Math.Cos(now), (float)Math.Sin(now), 0.4f, 0f);
             Assert.Equal(stillHeld, latch.Latched);
         }
     }

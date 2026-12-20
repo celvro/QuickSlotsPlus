@@ -54,7 +54,8 @@ namespace QuickSlotsPlus.Utility
         private readonly List<Vector2> swipeTo = new();
 
         private WheelRing ring;
-        private bool cameraWasEnabled;
+        // Set while the world's wheel holds mouse look off; the PDA's wheel leaves it to the PDA.
+        private bool mouseLookTaken;
         private GameObject inputBlocker;
         private bool crosshairHidden;
 
@@ -109,6 +110,20 @@ namespace QuickSlotsPlus.Utility
         {
             Instance = this;
         }
+
+        /*
+         * The tool prompt is placed just before the canvases are drawn: HandReticle writes its text in
+         * LateUpdate, after this Update, and the layout then moved it for one frame before it was put back.
+         */
+        private void OnEnable() => Canvas.willRenderCanvases += PlaceUseText;
+
+        private void OnDisable()
+        {
+            Canvas.willRenderCanvases -= PlaceUseText;
+            MoveUseText(false);
+        }
+
+        private void PlaceUseText() => MoveUseText(useTextUp);
 
         private void OnDestroy()
         {
@@ -193,7 +208,7 @@ namespace QuickSlotsPlus.Utility
                 popupPrevious = LabelUtil.NewText(popupRoot, "Previous", 28f);
                 popupNext = LabelUtil.NewText(popupRoot, "Next", 28f);
 
-                ring = new WheelRing(root, bar, "Wheel");
+                ring = new WheelRing(root, bar, "Wheel") { NameAboveRing = true };
 
                 var overlayObject = new GameObject("Overlay", typeof(RectTransform));
                 overlayObject.layer = go.layer;
@@ -262,8 +277,9 @@ namespace QuickSlotsPlus.Utility
             {
                 var (left, right) = WheelInput.RawSticks();
                 Vector2 held = StickLatch.LeftStick ? left : right;
-                StickLatch.Update(held.x, held.y, WheelInput.StickDeadZone);
+                StickLatch.Update(held.x, held.y, WheelInput.StickDeadZone, Time.unscaledTime);
             }
+            useTextUp = false; // UpdatePopup sets it while on foot
             if (bar == null || root == null)
             {
                 return;
@@ -282,7 +298,6 @@ namespace QuickSlotsPlus.Utility
             SetTakenOver(on, inPda);
             if (inPda)
             {
-                MoveUseText(false);
                 UpdateSelectable(slots);
                 HandlePdaInput(slots);
                 if (WheelOpen)
@@ -293,7 +308,6 @@ namespace QuickSlotsPlus.Utility
             }
             if (!on)
             {
-                MoveUseText(false);
                 return;
             }
 
@@ -706,6 +720,8 @@ namespace QuickSlotsPlus.Utility
         // The subscript's place among the prompt lines before it was put first, or -1.
         private int useSubIndex = -1;
         private string useLastText, useLastSub;
+        // Whether the prompt goes under the compass this frame (Update decides, PlaceUseText moves it).
+        private bool useTextUp;
         private static readonly Vector3[] Corners = new Vector3[4];
 
         /*
@@ -837,7 +853,7 @@ namespace QuickSlotsPlus.Utility
 
         private void UpdatePopup(QuickSlots slots)
         {
-            MoveUseText(QuickSlotsPlus.Options.Position == HudPosition.BottomCenter);
+            useTextUp = QuickSlotsPlus.Options.Position == HudPosition.BottomCenter;
             if (WheelOpen || overlay.IsOpen || HudSlot < 0)
             {
                 // With nothing equipped the HUD icon is gone, and its popup goes with it, not after its fade.
@@ -915,7 +931,8 @@ namespace QuickSlotsPlus.Utility
         public bool OpenAssignWheel(InventoryItem item, bool fromPad)
         {
             QuickSlots slots = PlayerSlots;
-            if (WheelOpen || slots == null || item == null || overlay.IsOpen)
+            // Only where Update keeps it open: the PDA showing the player's own bar (not a vehicle's).
+            if (WheelOpen || slots == null || item == null || overlay.IsOpen || !Enabled || !PdaOpen() || bar == null || !ReferenceEquals(bar.target, slots))
             {
                 return false;
             }
@@ -952,12 +969,12 @@ namespace QuickSlotsPlus.Utility
 
             // In the PDA its own input group keeps the input; taking it would close the PDA.
             MainCameraControl camera = MainCameraControl.main;
-            cameraWasEnabled = camera == null || camera.mouseLookEnabled;
             if (inWorld)
             {
-                if (camera != null)
+                if (camera != null && camera.mouseLookEnabled)
                 {
                     camera.mouseLookEnabled = false;
+                    mouseLookTaken = true;
                 }
                 if (InputHandlerStack.main != null && !inputBlocker.activeSelf)
                 {
@@ -1003,10 +1020,16 @@ namespace QuickSlotsPlus.Utility
             WheelOpen = false;
             wheelReleased = false;
             ring?.Close();
+            // Only what the wheel turned off: in the PDA the game's input lock owns it (FPSInputModule
+            // turns it back on as the PDA closes, which an "off" saved at opening then undid).
             MainCameraControl camera = MainCameraControl.main;
-            if (camera != null)
+            if (mouseLookTaken)
             {
-                camera.mouseLookEnabled = cameraWasEnabled;
+                mouseLookTaken = false;
+                if (camera != null)
+                {
+                    camera.mouseLookEnabled = true;
+                }
             }
             if (inputBlocker != null && inputBlocker.activeSelf && InputHandlerStack.main != null)
             {

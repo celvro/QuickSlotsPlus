@@ -241,7 +241,8 @@ namespace QuickSlotsPlus.Utility
             }
             iconsShown = true;
             prompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 900f);
-            name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Radius * 1.4f);
+            // Above the ring it has the width of the prompt under it; in the middle, the ring's inside.
+            name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, NameAboveRing ? 900f : Radius * 1.4f);
             ResetLayout();
         }
 
@@ -252,8 +253,12 @@ namespace QuickSlotsPlus.Utility
             SetNameAt(NameY);
         }
 
-        // The name's bottom edge sits just above the centre circle, clear of its line and of the centre icon.
-        private float NameY => DeadZoneRadius + NameAboveCircle;
+        /// <summary>The item name goes above the whole ring (the wheels), not in its middle (the overlay, whose title is up there).</summary>
+        public bool NameAboveRing { get; set; }
+
+        // The name's bottom edge: just clear of the backdrop's soft edge above the ring, or just above
+        // the centre circle (clear of its line and of the centre icon) inside it.
+        private float NameY => NameAboveRing ? backdropRadius + DiscFeather + NameAboveCircle : DeadZoneRadius + NameAboveCircle;
         private const float NameAboveCircle = 6f;
 
         // Half the root canvas's height, which the ring and its prompt must fit in.

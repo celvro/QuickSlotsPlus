@@ -48,8 +48,8 @@ namespace QuickSlotsPlus.Patches
             {
                 return true;
             }
-            wheel.OpenAssignWheel(item, true);
-            return false;
+            // Where the wheel can't open (a vehicle's bar in the PDA), the game's own assign runs.
+            return !wheel.OpenAssignWheel(item, true);
         }
     }
 

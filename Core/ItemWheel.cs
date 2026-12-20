@@ -539,8 +539,18 @@ namespace QuickSlotsPlus.Core
     public sealed class StickLatch
     {
         public const float TurnDegrees = 45f;
+        /*
+         * A stick let go springs back through the middle and a little past it. Given back the moment it
+         * crossed the dead zone, the rest of that travel turned the camera on, then back the other way
+         * (a snapback). So it is held until it has rested this close to the middle for RestSeconds, and
+         * turning away only counts as a real push, past TurnAwayPush (or the dead zone, if larger).
+         */
+        public const float RestRadius = 0.2f;
+        public const float RestSeconds = 0.15f;
+        public const float TurnAwayPush = 0.5f;
 
         private float angle;
+        private float restSince = -1f;
 
         public bool Latched { get; private set; }
         /// <summary>Which stick is held back: the left (moving) or the right (looking).</summary>
@@ -552,19 +562,37 @@ namespace QuickSlotsPlus.Core
             Latched = x * x + y * y > deadZone * deadZone;
             LeftStick = leftStick;
             angle = WheelRules.ArrowAngle(x, y);
+            restSince = -1f;
         }
 
-        /// <summary>Feeds the held-back stick's reading; lets it go back to the player once it is centred or turned away.</summary>
-        public void Update(float x, float y, float deadZone)
+        /*
+         * Feeds the held-back stick's reading at time now (seconds); lets it go back to the player once
+         * it has rested in the middle, or is pushed well out in another direction.
+         */
+        public void Update(float x, float y, float deadZone, float now)
         {
             if (!Latched)
             {
                 return;
             }
-            if (x * x + y * y <= deadZone * deadZone)
+            float squared = x * x + y * y;
+            if (squared <= RestRadius * RestRadius)
             {
-                Latched = false;
+                if (restSince < 0f)
+                {
+                    restSince = now;
+                }
+                if (now - restSince >= RestSeconds)
+                {
+                    Latched = false;
+                }
                 return;
+            }
+            restSince = -1f;
+            float push = Math.Max(deadZone, TurnAwayPush);
+            if (squared <= push * push)
+            {
+                return; // on its way back, or overshooting the middle
             }
             float turned = Math.Abs(WheelGeometry.Normalize(WheelRules.ArrowAngle(x, y) - angle + 180f) - 180f);
             if (turned > TurnDegrees)

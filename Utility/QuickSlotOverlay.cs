@@ -33,12 +33,9 @@ namespace QuickSlotsPlus.Utility
         private const float PickerNameRoom = 44f;
         private const float PickerMinHalfWidth = 170f;
 
-        public const string TitleKey = "OverlayTitle";
-        private const string TitleEnglish = "Quick Slots";
-
         private RectTransform panel;
         private TextMeshProUGUI title;
-        /// <summary>For the self-test: the "Quick Slots" / "Slot N" title.</summary>
+        /// <summary>For the self-test: the picker's "Slot N" title (the slot ring has none, like the wheels).</summary>
         internal TextMeshProUGUI TitleText => title;
         private WheelRing ring;
         private readonly List<WheelIcon> pickerIcons = new();
@@ -115,7 +112,8 @@ namespace QuickSlotsPlus.Utility
             panel = (RectTransform)panelObject.transform;
             RectTransformExtensions.SetParams(panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), rect);
 
-            ring = new WheelRing(panel, bar, "Ring");
+            // The hovered item's name above the ring, as on both wheels.
+            ring = new WheelRing(panel, bar, "Ring") { NameAboveRing = true };
             title = LabelUtil.NewText(panel, "Title", 40f);
             for (int i = 0; i < PickerMax; i++)
             {
@@ -447,8 +445,8 @@ namespace QuickSlotsPlus.Utility
                 icon.Active = false;
             }
             ring.ResetLayout();
-            // The title above the ring, the hovered item's name in its middle.
-            SetText(title, Translations.Get(TitleKey, TitleEnglish), ring.BackdropRadius + 40f);
+            // No title: the hovered item's name goes above the ring, where it is on the wheels.
+            SetText(title, "", ring.BackdropRadius + 40f);
             ring.SetPrompt(WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad)));
             Refresh();
         }

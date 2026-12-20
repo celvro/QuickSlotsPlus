@@ -99,11 +99,13 @@ namespace QuickSlotsPlus.Patches
             TooltipFactory.stringKeyRange15 = string.IsNullOrEmpty(wheelKey) ? original : wheelKey;
         }
 
-        public static void Postfix()
+        // A finalizer, so the game's text comes back even if ItemActions throws.
+        public static void Finalizer()
         {
             if (original != null)
             {
                 TooltipFactory.stringKeyRange15 = original;
+                original = null;
             }
         }
     }

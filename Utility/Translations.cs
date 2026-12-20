@@ -1,4 +1,4 @@
-namespace QuickSlotsPlus.Utility
+﻿namespace QuickSlotsPlus.Utility
 {
     /*
      * Text the mod shows outside the options menu. Every key here must be in each Localization/*.json;

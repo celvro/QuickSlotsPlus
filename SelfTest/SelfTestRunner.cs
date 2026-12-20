@@ -1827,7 +1827,7 @@ namespace QuickSlotsPlus.SelfTest
                 string before = TooltipFactory.stringKeyRange15;
                 Patches.TooltipFactory_ItemActions_Patch.Prefix();
                 string during = TooltipFactory.stringKeyRange15;
-                Patches.TooltipFactory_ItemActions_Patch.Postfix();
+                Patches.TooltipFactory_ItemActions_Patch.Finalizer();
                 Check(during == WheelInput.WheelButtonText() && TooltipFactory.stringKeyRange15 == before,
                     $"the PDA tooltip binds with the wheel button (\"{during}\" instead of \"{before}\")");
             }

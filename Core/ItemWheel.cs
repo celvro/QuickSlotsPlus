@@ -119,7 +119,7 @@ namespace QuickSlotsPlus.Core
          * one half, so an even number of items sits evenly either side of the middle, with none on the
          * line where its two pictures are joined.
          */
-        public static float TurnSectors;
+        internal static float TurnSectors;
 
         /// <summary>The angle of item index of count: the first at the top, the rest clockwise.</summary>
         public static float AngleOf(int index, int count)

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace QuickSlotsPlus.Utility
 {
@@ -28,7 +28,7 @@ namespace QuickSlotsPlus.Utility
             }
 
             // Never past slot 20: the slider allows no more, but a hand-edited config.json could.
-            int last = Mathf.Min(QuickSlotsPlus.Options.slotCount, quickSlots.slotCount, 20);
+            int last = Mathf.Min(quickSlots.slotCount, 20);
             for (var i = 6; i <= last; i++)
             {
                 if (!GetKeyDownForSlot(i))

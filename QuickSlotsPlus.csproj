@@ -56,7 +56,9 @@
          Seatruck, Snowfox or drop pod), while 53115 is Below Zero's current build. The numbers are
          each game's own build numbers, so Subnautica's are the higher ones. -->
     <PackageReference Include="Subnautica.BelowZero.GameLibs" Version="53115.0.0-r.0" />
-    <PackageReference Include="SubnauticaZero.Nautilus" Version="1.*-*" PrivateAssets="all" />
+    <!-- Pinned to the Nautilus the game runs with: a floating version compiled against whatever
+         prerelease was newest (pre.57 while the game had pre.56). -->
+    <PackageReference Include="SubnauticaZero.Nautilus" Version="1.0.0-pre.56" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Patches\GameInput_Patch.cs" />

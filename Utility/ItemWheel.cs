@@ -39,6 +39,8 @@ namespace QuickSlotsPlus.Utility
 
         private uGUI_QuickSlots bar;
         private CanvasGroup barGroup;
+        // Whether this hid the bar: only then is its alpha set back, so in Classic it is left alone.
+        private bool barHidden;
         private RectTransform root;
 
         private WheelIcon hud;
@@ -78,7 +80,6 @@ namespace QuickSlotsPlus.Utility
         /// <summary>The slots on the popup arc, previous ... equipped ... next; the equipped one is not drawn.</summary>
         public List<int> PopupSlots { get; } = new();
         public bool WheelOpen { get; private set; }
-        /// <summary>Open and waiting for a Submit press (Confirm mode, after the wheel button was let go).</summary>
         /// <summary>The wheel is open in the PDA, binding an item to a slot.</summary>
         public bool Assigning => WheelOpen && assignItem != null;
         /// <summary>The stick (or the mouse) has aimed since the wheel opened.</summary>
@@ -176,6 +177,7 @@ namespace QuickSlotsPlus.Utility
         {
             bar = quickSlots;
             barGroup = bar.GetComponent<CanvasGroup>() ?? bar.gameObject.AddComponent<CanvasGroup>();
+            barHidden = barGroup.alpha == 0f;
             CloseWheel(false);
 
             if (root == null)
@@ -350,10 +352,10 @@ namespace QuickSlotsPlus.Utility
         {
             takenOver = on;
             bool hideBar = on || inPda;
-            float barAlpha = hideBar ? 0f : 1f;
-            if (barGroup.alpha != barAlpha)
+            if (hideBar != barHidden)
             {
-                barGroup.alpha = barAlpha;
+                barHidden = hideBar;
+                barGroup.alpha = hideBar ? 0f : 1f;
                 // Hidden, it must not stay an invisible drop target for dragged items in the PDA either.
                 barGroup.blocksRaycasts = !hideBar;
                 barGroup.interactable = !hideBar;

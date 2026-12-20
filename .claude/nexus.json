@@ -24,9 +24,9 @@
     },
     "BelowZero": {
       "gameDomain": "subnauticabelowzero",
-      "modId": "",
-      "fileId": "",
-      "displayName": "QuickSlotsPlus (Below Zero)",
+      "modId": "306",
+      "fileId": "1168957",
+      "displayName": "Quick Slots Plus BZ",
       "category": "main",
       "archiveExisting": true,
       "updateModVersion": true,

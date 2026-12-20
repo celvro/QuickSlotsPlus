@@ -60,10 +60,10 @@ namespace QuickSlotsPlus.Tests
         }
 
         [Fact]
-        public void TheDeadZoneIsNearlyHalfTheRing()
+        public void TheDeadZoneIsAThirdOfTheRingOrLess()
         {
-            Assert.Equal(0.45f, RingLayout.CentreDeadZone);
-            Assert.Equal(90f, RingLayout.DeadZone(200f), 3);
+            Assert.InRange(RingLayout.CentreDeadZone, 0.2f, 0.34f);
+            Assert.Equal(200f * RingLayout.CentreDeadZone, RingLayout.DeadZone(200f), 3);
         }
     }
 
@@ -88,12 +88,13 @@ namespace QuickSlotsPlus.Tests
         }
 
         [Fact]
-        public void DistanceIsMeasuredAlongTheSectorsCentreLine()
+        public void TheLightStaysInsideTheConeTowardsThePointer()
         {
-            Assert.Equal(100f, ConeGlow.AlongCentre(0f, 100f, 90f), 3);
-            // 60 degrees off the centre line, half as far out along it.
-            Assert.Equal(50f, ConeGlow.AlongCentre((float)Math.Cos(Math.PI / 6) * 100f, 50f, 90f), 2);
-            Assert.Equal(0f, ConeGlow.AlongCentre(0f, -100f, 90f));
+            Assert.Equal(100f, ConeGlow.EmitterAngle(100f, 90f, 18f), 3);
+            Assert.Equal(108f, ConeGlow.EmitterAngle(150f, 90f, 18f), 3);
+            Assert.Equal(72f, ConeGlow.EmitterAngle(30f, 90f, 18f), 3);
+            // Across 0 degrees: 350 is 20 degrees off a centre line at 10.
+            Assert.Equal(-8f, ConeGlow.EmitterAngle(350f, 10f, 18f), 3);
         }
 
         [Fact]
@@ -104,27 +105,85 @@ namespace QuickSlotsPlus.Tests
         }
 
         [Fact]
-        public void BrightestOnTheCentreLineTowardsTheFront()
+        public void BrightestAtTheEmitterAndFadingAwayFromIt()
         {
-            float front = ConeGlow.Alpha(0.5f, 0.97f);
-            Assert.True(front > ConeGlow.Alpha(0.5f, 0.03f), "front brighter than the inner end");
-            Assert.True(front > ConeGlow.Alpha(0.15f, 0.97f) && front > ConeGlow.Alpha(0.85f, 0.97f), "centre line brighter than the sides");
-            Assert.Equal(ConeGlow.Alpha(0.2f, 0.6f), ConeGlow.Alpha(0.8f, 0.6f), 4);
-            // The corners are the dimmest: inner ones dimmer still.
-            foreach (float across in new[] { 0.03f, 0.97f })
-            {
-                Assert.True(ConeGlow.Alpha(across, 0.03f) < ConeGlow.Alpha(across, 0.97f));
-                Assert.True(ConeGlow.Alpha(across, 0.97f) < front * 0.5f);
-            }
+            const float length = 200f;
+            Assert.Equal(1f, ConeGlow.Light(0f, length), 3);
+            Assert.True(ConeGlow.Light(20f, length) > ConeGlow.Light(60f, length));
+            // Gone by half the cone: it never fills it end to end.
+            Assert.True(ConeGlow.Falloff <= 0.5f);
+            Assert.Equal(0f, ConeGlow.Light(length * ConeGlow.Falloff, length), 4);
+            Assert.Equal(0f, ConeGlow.Light(length, length), 4);
+        }
+
+        [Fact]
+        public void TheCentreLightFollowsThePointerInsideTheDisc()
+        {
+            Assert.Equal((0f, 0f), ConeGlow.CentreEmitter(0f, 0f, 60f));
+            Assert.Equal((10f, -20f), ConeGlow.CentreEmitter(10f, -20f, 60f));
+            var (x, y) = ConeGlow.CentreEmitter(0f, 500f, 60f);
+            Assert.Equal(0f, x, 3);
+            Assert.Equal(60f - 2f * ConeGlow.SoftEdge, y, 3);
+        }
+
+        [Fact]
+        public void ACornerCanBeLitAndTheSidesAreAlike()
+        {
+            // Four px in from a side and an end, the mask lets most of the light through.
+            Assert.True(ConeGlow.Mask(4f, 4f) > 0.75f);
+            Assert.Equal(1f, ConeGlow.Mask(ConeGlow.SoftEdge, 50f), 4);
+            Assert.Equal(ConeGlow.Mask(4f, 4f) * ConeGlow.Light(10f, 200f), ConeGlow.Alpha(4f, 4f, 10f, 200f), 4);
+            // The same px in from either side, however far out.
+            Assert.Equal(ConeGlow.FromSide(-15f, 18f, 300f), ConeGlow.FromSide(15f, 18f, 300f), 4);
+            Assert.Equal(300f * 3f * (float)Math.PI / 180f, ConeGlow.FromSide(15f, 18f, 300f), 3);
         }
 
         [Fact]
         public void NothingOutsideTheCone()
         {
-            Assert.Equal(0f, ConeGlow.Alpha(-0.01f, 0.5f));
-            Assert.Equal(0f, ConeGlow.Alpha(1.01f, 0.5f));
-            Assert.Equal(0f, ConeGlow.Alpha(0.5f, -0.01f));
-            Assert.Equal(0f, ConeGlow.Alpha(0.5f, 1.01f));
+            Assert.Equal(0f, ConeGlow.Alpha(-0.01f, 50f, 0f, 200f));
+            Assert.Equal(0f, ConeGlow.Alpha(50f, -0.01f, 0f, 200f));
+            Assert.True(ConeGlow.FromSide(19f, 18f, 300f) < 0f);
+        }
+    }
+
+    public class GlowRippleTests
+    {
+        [Fact]
+        public void ItOnlyDimsTheGlowAndNeverByMoreThanItsDepth()
+        {
+            for (float x = -300f; x <= 300f; x += 37f)
+            {
+                for (float time = 0f; time < 10f; time += 0.7f)
+                {
+                    float at = GlowRipple.At(x, x * 0.4f + 20f, time);
+                    Assert.InRange(at, 1f - GlowRipple.Depth - 1e-4f, 1f + 1e-4f);
+                }
+            }
+        }
+
+        [Fact]
+        public void TheBandsRollInTowardsTheMiddle()
+        {
+            // The wave a moment later is the same wave, InwardSpeed * dt nearer the middle.
+            const float dt = 0.5f;
+            foreach (float distance in new[] { 80f, 150f, 260f })
+            {
+                float now = GlowRipple.Wave(distance, 2f, 0.3f, GlowRipple.Wavelength, GlowRipple.Speed);
+                float later = GlowRipple.Wave(distance - GlowRipple.InwardSpeed * dt, 2f + dt, 0.3f, GlowRipple.Wavelength, GlowRipple.Speed);
+                Assert.Equal(now, later, 3);
+            }
+        }
+
+        [Fact]
+        public void ItIsSlow()
+        {
+            // From one frame to the next at 60 fps a point barely changes.
+            for (float time = 0f; time < 5f; time += 0.37f)
+            {
+                Assert.True(Math.Abs(GlowRipple.At(120f, 40f, time) - GlowRipple.At(120f, 40f, time + 1f / 60f)) < 0.03f);
+            }
+            Assert.True(GlowRipple.Speed <= 0.5f);
         }
     }
 }

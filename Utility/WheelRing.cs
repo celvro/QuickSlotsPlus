@@ -132,8 +132,10 @@ namespace QuickSlotsPlus.Utility
         public bool Aimed { get; private set; }
         /// <summary>The stick is held out right now (rather than the pointer resting where it was left).</summary>
         public bool StickHeld { get; private set; }
-        /// <summary>How far out the pointer is for the glow: along the hovered sector's centre line, or the stick's push.</summary>
+        /// <summary>How far out the pointer is for the glow: the mouse pointer's distance, or the stick's push.</summary>
         public float GlowDistance { get; private set; }
+        /// <summary>Which way the pointer points, in degrees as WheelGeometry gives them.</summary>
+        public float GlowAngle { get; private set; }
         public float DeadZoneRadius => RingLayout.DeadZone(Radius);
         /// <summary>The ring position the pointer is in, or -1 in the middle.</summary>
         public int Hovered { get; private set; } = -1;
@@ -398,9 +400,8 @@ namespace QuickSlotsPlus.Utility
         {
             Hovered = WheelGeometry.StickyIndexAt(Pointer.x, Pointer.y, Count, DeadZoneRadius, Hovered);
             // The stick's direction stays where it was let go; while it is held the glow shows how far it is pushed.
-            GlowDistance = StickHeld
-                ? ConeGlow.StickDistance(stickPush, WheelInput.StickDeadZone, Radius)
-                : Hovered >= 0 ? ConeGlow.AlongCentre(Pointer.x, Pointer.y, WheelGeometry.AngleOf(Hovered, Count)) : 0f;
+            GlowDistance = StickHeld ? ConeGlow.StickDistance(stickPush, WheelInput.StickDeadZone, Radius) : Pointer.magnitude;
+            GlowAngle = WheelRules.ArrowAngle(Pointer.x, Pointer.y);
         }
 
         /*
@@ -426,11 +427,11 @@ namespace QuickSlotsPlus.Utility
             }
             if (Hovered >= 0)
             {
-                pointerView.Show(Hovered, Count, Radius, GlowDistance, backdropRadius, IconSize);
+                pointerView.Show(Hovered, Count, Radius, GlowAngle, GlowDistance, backdropRadius, IconSize);
             }
             else
             {
-                pointerView.Hide();
+                pointerView.ShowCentre(Pointer, DeadZoneRadius);
             }
         }
 

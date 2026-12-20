@@ -5,10 +5,11 @@ using UnityEngine.UI;
 namespace QuickSlotsPlus.Utility
 {
     /*
-     * What every wheel shows of where the stick or mouse points: a glow filling the hovered item's
-     * cone (WheelCone, ConeGlow) from the dead zone's edge out as far as the pointer is out along the
-     * sector's centre line, to the backdrop's edge at the furthest; and two faint lines at the edges
-     * of the hovered item's sector that set it apart from the others.
+     * What every wheel shows of where the stick or mouse points: a glow in the hovered item's cone
+     * (WheelCone, ConeGlow), from the dead zone's edge to the backdrop's, lit from the spot in it
+     * nearest the pointer; and two faint lines at the edges of the hovered item's sector that set it
+     * apart from the others. With nothing hovered, the pointer in the middle, the same glow shows in
+     * a disc the dead zone's size instead, from where the pointer is in it.
      */
     internal sealed class WheelPointer
     {
@@ -18,6 +19,7 @@ namespace QuickSlotsPlus.Utility
 
         private readonly RectTransform root;
         private readonly WheelCone cone;
+        private readonly WheelCone centre;
         private readonly RectTransform[] edges = new RectTransform[2];
 
         public WheelPointer(Transform parent)
@@ -28,12 +30,8 @@ namespace QuickSlotsPlus.Utility
             RectTransformExtensions.SetParams(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
             root.SetAsFirstSibling();
 
-            var coneObject = new GameObject("Glow", typeof(RectTransform));
-            coneObject.layer = go.layer;
-            cone = coneObject.AddComponent<WheelCone>();
-            cone.raycastTarget = false;
-            cone.color = GlowColour;
-            RectTransformExtensions.SetParams(cone.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
+            cone = NewGlow("Glow", root);
+            centre = NewGlow("CentreGlow", root);
 
             for (int i = 0; i < edges.Length; i++)
             {
@@ -47,6 +45,28 @@ namespace QuickSlotsPlus.Utility
 
         public bool Visible => root.gameObject.activeSelf;
         public WheelCone Cone => cone;
+        public WheelCone CentreGlow => centre;
+        public bool ConeShown => Visible && cone.gameObject.activeSelf;
+        public bool CentreShown => Visible && centre.gameObject.activeSelf;
+
+        private static WheelCone NewGlow(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = parent.gameObject.layer;
+            WheelCone glow = go.AddComponent<WheelCone>();
+            glow.raycastTarget = false;
+            glow.color = GlowColour;
+            RectTransformExtensions.SetParams(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
+            return glow;
+        }
+
+        private static void SetShown(Component part, bool on)
+        {
+            if (part.gameObject.activeSelf != on)
+            {
+                part.gameObject.SetActive(on);
+            }
+        }
         /// <summary>The angles of the two sector lines, or NaN while there are none.</summary>
         public (float first, float second) EdgeAngles { get; private set; } = (float.NaN, float.NaN);
 
@@ -60,23 +80,35 @@ namespace QuickSlotsPlus.Utility
 
         /*
          * hovered and count: the hovered item's index on a ring of count items of iconSize at radius;
-         * distance: how far out the pointer is for the glow; backdropRadius: where the glow ends at the
-         * furthest.
+         * angle and distance: where the pointer is; backdropRadius: where the cone ends.
          */
-        public void Show(int hovered, int count, float radius, float distance, float backdropRadius, float iconSize)
+        public void Show(int hovered, int count, float radius, float angle, float distance, float backdropRadius, float iconSize)
         {
-            if (!root.gameObject.activeSelf)
-            {
-                root.gameObject.SetActive(true);
-            }
-            cone.Set(WheelGeometry.AngleOf(hovered, count), ConeGlow.HalfWidth(count), RingLayout.DeadZone(radius),
-                ConeGlow.Reach(distance, radius, backdropRadius));
+            SetShown(root, true);
+            SetShown(cone, true);
+            SetShown(centre, false);
+            float line = WheelGeometry.AngleOf(hovered, count), halfWidth = ConeGlow.HalfWidth(count);
+            cone.SetCone(line, halfWidth, RingLayout.DeadZone(radius), ConeGlow.OuterEnd(backdropRadius),
+                ConeGlow.EmitterAngle(angle, line, halfWidth), ConeGlow.Reach(distance, radius, backdropRadius));
 
             bool lines = count >= 2 && hovered >= 0;
             var (a, b) = lines ? WheelGeometry.SectorEdges(hovered, count) : (float.NaN, float.NaN);
             EdgeAngles = (a, b);
             PlaceEdge(edges[0], a, radius, iconSize);
             PlaceEdge(edges[1], b, radius, iconSize);
+        }
+
+        /// <summary>Nothing hovered: the glow in the centre disc, deadZone px across, from pointer.</summary>
+        public void ShowCentre(Vector2 pointer, float deadZone)
+        {
+            SetShown(root, true);
+            SetShown(cone, false);
+            SetShown(centre, true);
+            EdgeAngles = (float.NaN, float.NaN);
+            PlaceEdge(edges[0], float.NaN, 0f, 0f);
+            PlaceEdge(edges[1], float.NaN, 0f, 0f);
+            var (x, y) = ConeGlow.CentreEmitter(pointer.x, pointer.y, deadZone);
+            centre.SetDisc(deadZone, new Vector2(x, y));
         }
 
         private static void PlaceEdge(RectTransform edge, float angle, float radius, float iconSize)

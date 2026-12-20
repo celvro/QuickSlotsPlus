@@ -214,10 +214,16 @@ namespace QuickSlotsPlus.SelfTest
                             yield return Shot($"{tag}-wheel");
                             if (count == 8)
                             {
-                                // Half way out: the glow reaches only part of the cone.
-                                wheel.SetPointer(x * 0.65f, y * 0.65f);
+                                // Part way out and off to one side: the light comes from that spot in the cone.
+                                float side = (Core.WheelGeometry.AngleOf(1, count) + 15f) * Mathf.Deg2Rad;
+                                float part = Mathf.Sqrt(x * x + y * y) * 0.62f;
+                                wheel.SetPointer(Mathf.Cos(side) * part, Mathf.Sin(side) * part);
                                 yield return new WaitForSecondsRealtime(0.2f);
                                 yield return Shot($"{tag}-wheel-half");
+                                // Centred: the same glow in the middle circle.
+                                wheel.SetPointer(0f, 0f);
+                                yield return new WaitForSecondsRealtime(0.2f);
+                                yield return Shot($"{tag}-wheel-centre");
                             }
                         }
                         wheel.HoldForTest = false;

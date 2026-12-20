@@ -139,6 +139,8 @@ namespace QuickSlotsPlus.SelfTest
         // ---------------------------------------------------------------- item wheel
 
         private const double BudgetWheelUpdateMs = 0.2;
+        // The glow's mesh is refilled every frame it shows, for the ripple: a few hundred vertices.
+        private const double BudgetGlowMeshMs = 0.25;
 
         private static ItemWheel Wheel => ItemWheel.Instance;
 
@@ -411,32 +413,101 @@ namespace QuickSlotsPlus.SelfTest
         }
 
         /*
-         * Samples the glow a few px inside each corner of its cone, along its centre line next to its
-         * inner and outer ends, and a few px outside it: brightest at the front of the centre line,
-         * each corner dimmer than the centre line beside it and brighter towards the front, the two
-         * sides alike, and nothing outside the cone.
+         * Points at each corner of the hovered item's cone in turn, a few px in from its sides and its
+         * inner or outer end, and samples the glow there: the light comes from that corner, so it is
+         * the brightest of the four and clearly lit, and a few px outside the cone next to it there is
+         * nothing.
          */
-        private void CheckGlow(WheelCone cone, string where)
+        private IEnumerator CheckGlow(WheelRing ring, string where)
         {
             const float px = 4f;
+            WheelCone cone = ring.PointerView.Cone;
+            int hovered = ring.Hovered;
             float inner = cone.Inner + px, outer = cone.Outer - px;
-            // The same angle in from each side for the inner and outer corners: a few px in at the inner end.
-            float Side(float distance, int sign) => cone.Centre + sign * (cone.HalfWidth - px / inner * Mathf.Rad2Deg);
-            float frontCentre = cone.AlphaAt(cone.Centre, outer), innerCentre = cone.AlphaAt(cone.Centre, inner);
-            float[] corners =
+            // A cone distance back to the pointer distance that lights it (ConeGlow.Reach the other way).
+            float PointerAt(float reach) => ring.DeadZoneRadius + (reach - cone.Inner) / (cone.Outer - cone.Inner) * (ring.Radius - ring.DeadZoneRadius);
+            float SideAngle(float distance, int sign, float extra) => cone.Centre + sign * (cone.HalfWidth - (px - extra) / distance * Mathf.Rad2Deg);
+            var corners = new (float angle, float distance, string name)[]
             {
-                cone.AlphaAt(Side(inner, -1), inner), cone.AlphaAt(Side(inner, 1), inner),
-                cone.AlphaAt(Side(outer, -1), outer), cone.AlphaAt(Side(outer, 1), outer),
+                (SideAngle(inner, -1, 0f), inner, "inner clockwise"), (SideAngle(inner, 1, 0f), inner, "inner anticlockwise"),
+                (SideAngle(outer, -1, 0f), outer, "outer clockwise"), (SideAngle(outer, 1, 0f), outer, "outer anticlockwise"),
             };
-            float outside = Mathf.Max(
-                Mathf.Max(cone.AlphaAt(cone.Centre, cone.Outer + px), cone.AlphaAt(cone.Centre, cone.Inner - px)),
-                Mathf.Max(cone.AlphaAt(cone.Centre + cone.HalfWidth + 2f, (inner + outer) / 2f), cone.AlphaAt(cone.Centre - cone.HalfWidth - 2f, (inner + outer) / 2f)));
-            string values = $"front {frontCentre:0.00}, inner end {innerCentre:0.00}, corners {string.Join("/", corners.Select(c => c.ToString("0.00", CultureInfo.InvariantCulture)))}, outside {outside:0.00}";
-            Check(frontCentre > innerCentre && corners.All(c => c < frontCentre), $"{where}: the glow is brightest at the front of the cone's centre line ({values})");
-            Check(corners[0] < innerCentre && corners[1] < innerCentre && corners[2] < frontCentre && corners[3] < frontCentre && corners[2] > corners[0] && corners[3] > corners[1],
-                $"{where}: each corner is dimmer than the centre line beside it and brighter towards the front");
-            Check(Mathf.Abs(corners[0] - corners[1]) < 0.01f && Mathf.Abs(corners[2] - corners[3]) < 0.01f, $"{where}: both sides of the cone alike");
-            Check(outside == 0f && frontCentre > 0.5f, $"{where}: nothing a few px outside the cone, and its front clearly lit");
+            for (int k = 0; k < corners.Length; k++)
+            {
+                var (angle, distance, name) = corners[k];
+                float d = PointerAt(distance), radians = angle * Mathf.Deg2Rad;
+                ring.SetPointer(new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * d);
+                yield return null;
+                float[] alphas = corners.Select(c => cone.AlphaAt(c.angle, c.distance)).ToArray();
+                int sign = k % 2 == 0 ? -1 : 1;
+                float endOutside = k < 2 ? cone.AlphaAt(angle, cone.Inner - px) : cone.AlphaAt(angle, cone.Outer + px);
+                float sideOutside = cone.AlphaAt(SideAngle(distance, sign, 2f * px), distance);
+                string values = string.Join("/", alphas.Select(a => a.ToString("0.00", CultureInfo.InvariantCulture)));
+                bool brightest = alphas[k] > 0.5f && alphas.Where((a, i) => i != k).All(a => a < alphas[k] - 0.05f);
+                Check(ring.Hovered == hovered && brightest,
+                    $"{where}: pointing at the cone's {name} corner lights it most (corners {values})");
+                Check(endOutside == 0f && sideOutside == 0f,
+                    $"{where}: and {px} px past that corner's end and side there is no glow ({endOutside:0.00}, {sideOutside:0.00})");
+            }
+        }
+
+        /*
+         * Inside the dead zone: nothing hovered, no cone, and the same glow in the centre disc instead,
+         * lit from where the pointer is (towards the item along, then the very middle) and gone a few px
+         * past the disc's edge.
+         */
+        private IEnumerator CheckCentreGlow(WheelRing ring, Vector2 along, string where)
+        {
+            const float px = 4f;
+            WheelCone disc = ring.PointerView.CentreGlow;
+            float deadZone = ring.DeadZoneRadius;
+            float towards = Core.WheelRules.ArrowAngle(along.x, along.y);
+            ring.SetPointer(along * deadZone * 0.6f);
+            yield return null;
+            float near = disc.AlphaAt(towards, deadZone * 0.6f), far = disc.AlphaAt(towards + 180f, deadZone * 0.6f);
+            Check(ring.Hovered < 0 && !ring.PointerView.ConeShown && ring.PointerView.CentreShown && Mathf.Abs(disc.Outer - deadZone) < 0.5f,
+                $"{where}: inside the dead zone nothing is hovered, and the glow moves into a centre circle of radius {disc.Outer:0} px instead of a cone");
+            Check(near > 0.5f && near > far + 0.3f, $"{where}: the centre circle is lit where the pointer is in it ({near:0.00} there, {far:0.00} opposite)");
+            ring.SetPointer(Vector2.zero);
+            yield return null;
+            float middle = disc.AlphaAt(90f, 0f), outside = disc.AlphaAt(towards, deadZone + px);
+            Check(middle > 0.9f && disc.EmitterDistance < 0.5f && disc.AlphaAt(towards, deadZone - px) < middle && outside == 0f,
+                $"{where}: centred, it is lit in the very middle ({middle:0.00}), dimmer towards its edge and dark {px} px past it");
+        }
+
+        /*
+         * The ripple: with the pointer half way out, the glow at one spot of the cone rises and falls
+         * over a couple of seconds, never above the still glow there; refilling the cone's mesh each
+         * frame stays cheap.
+         */
+        private IEnumerator CheckRipple(WheelRing ring, Vector2 along)
+        {
+            WheelCone glow = ring.PointerView.Cone;
+            float half = (ring.DeadZoneRadius + ring.Radius) / 2f;
+            ring.SetPointer(along * half);
+            yield return null;
+            float angle = Core.WheelRules.ArrowAngle(along.x, along.y), at = glow.EmitterDistance;
+            float still = glow.AlphaAt(angle, at);
+            WheelCone.Rippling = true;
+            float low = 1f, high = 0f, firstTime = -1f;
+            var stepWatch = System.Diagnostics.Stopwatch.StartNew();
+            while (stepWatch.Elapsed.TotalSeconds < 2.5)
+            {
+                yield return null;
+                ring.SetPointer(along * half);
+                float a = glow.AlphaAt(angle, at);
+                low = Mathf.Min(low, a);
+                high = Mathf.Max(high, a);
+                firstTime = firstTime < 0f ? glow.RippleTime : firstTime;
+            }
+            Check(glow.RippleTime > firstTime && high - low > 0.05f && high <= still + 1e-4f && low >= still * (1f - Core.GlowRipple.Depth) - 1e-4f,
+                $"the glow ripples slowly: {low:0.00}-{high:0.00} at one spot over 2.5 s (still {still:0.00})");
+            var vh = new UnityEngine.UI.VertexHelper();
+            Time("refilling the rippling cone's mesh", 500, BudgetGlowMeshMs, () => glow.FillForTest(vh));
+            ring.SetPointer(Vector2.zero);
+            yield return null;
+            Time("refilling the rippling centre circle's mesh", 500, BudgetGlowMeshMs, () => ring.PointerView.CentreGlow.FillForTest(vh));
+            vh.Dispose();
         }
 
         // The backdrop is drawn the size the ring says, round its icons' labels with the padding to spare.
@@ -492,26 +563,27 @@ namespace QuickSlotsPlus.SelfTest
                 $"pointing off to one side of item 2, the glow fills its cone ({glow.Centre:0} +-{glow.HalfWidth:0} degrees, item at {itemDegrees:0})");
             Check(!float.IsNaN(quickRing.PointerView.EdgeAngles.first), "faint lines mark the hovered item's sector");
             CheckRingCentred(quickRing.Icons[1], "quick select");
+            WheelCone.Rippling = false; // the glow's shape first, then the ripple through it
 
-            // How far it reaches follows the pointer along the item's centre line: from the dead zone's
-            // edge, half way at half way, the backdrop's edge at the ring.
+            // The cone always spans the dead zone's edge to the backdrop's; its light sits where the
+            // pointer is: half way out along it at half way to the ring, at its outer end at the ring.
             float glowEnd = quickRing.BackdropRadius - Core.ConeGlow.EdgeGap;
             float itemAngle = itemDegrees * Mathf.Deg2Rad;
             Vector2 along = new(Mathf.Cos(itemAngle), Mathf.Sin(itemAngle));
             Wheel.SetPointer(along.x * (quickRing.DeadZoneRadius + quickRing.Radius) / 2f, along.y * (quickRing.DeadZoneRadius + quickRing.Radius) / 2f);
             yield return null;
             float halfGlow = (quickRing.DeadZoneRadius + glowEnd) / 2f;
-            Check(Mathf.Abs(glow.Inner - quickRing.DeadZoneRadius) < 0.5f && Mathf.Abs(glow.Outer - halfGlow) < 0.5f,
-                $"half way out, the glow starts at the dead zone and fills half the cone ({glow.Inner:0}-{glow.Outer:0} px, expected {quickRing.DeadZoneRadius:0}-{halfGlow:0})");
-            CheckGlow(glow, "quick select, half way");
+            Check(Mathf.Abs(glow.Inner - quickRing.DeadZoneRadius) < 0.5f && Mathf.Abs(glow.Outer - glowEnd) < 0.5f && Mathf.Abs(glow.EmitterDistance - halfGlow) < 0.5f,
+                $"half way out, the cone spans {glow.Inner:0}-{glow.Outer:0} px and is lit from half way along it ({glow.EmitterDistance:0} vs {halfGlow:0} px)");
+            Check(glow.AlphaAt(itemDegrees, halfGlow) > glow.AlphaAt(itemDegrees, glow.Inner + 4f) && glow.AlphaAt(itemDegrees, halfGlow) > glow.AlphaAt(itemDegrees, glow.Outer - 4f),
+                "and is brighter there than at either end of its centre line");
             Wheel.SetPointer(along.x * quickRing.Radius, along.y * quickRing.Radius);
             yield return null;
-            Check(Mathf.Abs(glow.Outer - glowEnd) < 0.5f, $"at the ring, it fills the cone to the backdrop's edge ({glow.Outer:0} vs {glowEnd:0} px)");
-            CheckGlow(glow, "quick select, all the way");
+            Check(Mathf.Abs(glow.EmitterDistance - glowEnd) < 0.5f, $"at the ring, it is lit from the backdrop's edge ({glow.EmitterDistance:0} vs {glowEnd:0} px)");
+            yield return CheckGlow(quickRing, "quick select");
 
-            Wheel.SetPointer(along.x * quickRing.DeadZoneRadius * 0.9f, along.y * quickRing.DeadZoneRadius * 0.9f);
-            yield return null;
-            Check(Wheel.HoveredSlot < 0 && !quickRing.PointerView.Visible, "inside the dead zone nothing is hovered and there is no glow");
+            yield return CheckCentreGlow(quickRing, along, "quick select");
+            yield return CheckRipple(quickRing, along);
 
             Options.wheelDeadZone = 200;
             float most = WheelInput.StickDeadZone;
@@ -609,8 +681,10 @@ namespace QuickSlotsPlus.SelfTest
             WheelCone overlayGlow = overlayRing.PointerView.Cone;
             float overlayEnd = overlayRing.BackdropRadius - Core.ConeGlow.EdgeGap;
             Check(overlayRing.PointerView.Visible && Mathf.Abs(overlayGlow.Inner - overlayRing.DeadZoneRadius) < 0.5f && Mathf.Abs(overlayGlow.Outer - overlayEnd) < 0.5f,
-                $"overlay: the same glow, pointing at the slot it fills the cone to the backdrop's edge ({overlayGlow.Inner:0}-{overlayGlow.Outer:0} px)");
-            CheckGlow(overlayGlow, "overlay");
+                $"overlay: the same cone, from the dead zone to the backdrop's edge ({overlayGlow.Inner:0}-{overlayGlow.Outer:0} px)");
+            WheelCone.Rippling = false;
+            yield return CheckGlow(overlayRing, "overlay");
+            WheelCone.Rippling = true;
             Check(overlayRing.PromptText.Contains(Language.main.Get("Close")), $"the overlay shows a close prompt (\"{overlayRing.PromptText}\")");
             yield return CheckCursorHidden(overlayRing, "overlay");
             overlay.Close();
@@ -1635,6 +1709,7 @@ namespace QuickSlotsPlus.SelfTest
             string summary = $"QuickSlots+ self-test: {passed} passed, {failed} failed, {skipped} skipped{took}{part}. Details in BepInEx/LogOutput.log";
             QuickSlotsPlus.logger.Log(failed > 0 ? BepInEx.Logging.LogLevel.Error : BepInEx.Logging.LogLevel.Message, $"{Tag} {summary}");
             ErrorMessage.AddMessage(summary);
+            WheelCone.Rippling = true; // in case a wheel test stopped part way
             Running = false;
             Destroy(gameObject);
         }
@@ -1675,6 +1750,7 @@ namespace QuickSlotsPlus.SelfTest
 
         private void OnDestroy()
         {
+            WheelCone.Rippling = true; // in case a wheel test stopped part way
             Running = false;
         }
 

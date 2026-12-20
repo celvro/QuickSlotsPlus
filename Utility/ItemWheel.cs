@@ -90,6 +90,34 @@ namespace QuickSlotsPlus.Utility
         /// <summary>The stick (or the mouse) has aimed since the wheel opened.</summary>
         public bool WheelAimed => ring != null && ring.Aimed;
         public int HoveredSlot { get; private set; } = -1;
+
+        private static bool swallowClicks;
+
+        /*
+         * Whether the PDA's inventory must ignore clicks and drags (uGUI_ItemsContainer_Click_Patch): while
+         * the assign wheel is open, and after it closes until the mouse buttons are up. Its middle sits
+         * over an inventory item, so without this the confirming click picked that item up onto the
+         * cursor, where it stuck (the inventory never saw the button go up), and a right-click Clear
+         * used the item under it.
+         */
+        internal static bool BlocksInventoryClicks => swallowClicks || (Instance != null && Instance.Assigning);
+
+        /*
+         * A slot's hotkey with the wheel open (QuickSlots_SlotKeyDown_Patch): that slot, whatever the
+         * pointer is on, and the wheel closes. In the PDA the item being assigned goes there (the game
+         * would bind the item under the cursor instead); on foot that slot is equipped.
+         */
+        internal bool UseSlot(int slot)
+        {
+            QuickSlots slots = PlayerSlots;
+            if (!WheelOpen || slots == null || slot < 0 || slot >= slots.slotCount)
+            {
+                return false;
+            }
+            HoveredSlot = slot;
+            CloseWheel(true);
+            return true;
+        }
         public int HudSlot { get; private set; } = -1;
         public float PopupAlpha => popupGroup != null ? popupGroup.alpha : 0f;
         public bool BarHidden => takenOver;
@@ -280,6 +308,11 @@ namespace QuickSlotsPlus.Utility
 
         public void Update()
         {
+            // The click that closed the PDA's wheel is the inventory's again once every button is up.
+            if (swallowClicks && !Input.GetMouseButton(0) && !Input.GetMouseButton(1) && !Input.GetMouseButton(2))
+            {
+                swallowClicks = false;
+            }
             if (StickLatch.Latched)
             {
                 var (left, right) = WheelInput.RawSticks();
@@ -466,7 +499,9 @@ namespace QuickSlotsPlus.Utility
                 if (!held)
                 {
                     float heldFor = Time.unscaledTime - wheelOpenedAt;
-                    WheelSelectMode mode = Assigning && wheelFromPad ? WheelSelectMode.Confirm : QuickSlotsPlus.Options.SelectMode;
+                    // Assigning in the PDA always selects then confirms, whatever Quick Select says: the
+                    // item and the slot are both chosen, and letting go of the button is no choice.
+                    WheelSelectMode mode = Assigning ? WheelSelectMode.Confirm : QuickSlotsPlus.Options.SelectMode;
                     switch (WheelRules.OnRelease(mode, wheelFromPad && !Assigning, heldFor, WheelAimed, TapTime))
                     {
                         case WheelRelease.Step:
@@ -926,6 +961,10 @@ namespace QuickSlotsPlus.Utility
                 StickLatch.Latch(leftAimed, aimed.x, aimed.y, WheelInput.StickDeadZone);
             }
             InventoryItem item = assignItem;
+            if (item != null && !wheelFromPad)
+            {
+                swallowClicks = true;
+            }
             assignItem = null;
             if (apply && HoveredSlot >= 0)
             {
@@ -1002,7 +1041,7 @@ namespace QuickSlotsPlus.Utility
             ring.SetNameFor(Assigning ? assignItem : HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null);
             // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
             bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
-            bool padConfirm = Assigning && wheelFromPad;
+            bool padConfirm = Assigning; // assigning always confirms (HandleWheelInput)
             // Built once per open for each thing it can say (it formats several buttons), and kept for each
             // device: with mixed input (a stick and the mouse at once) the device flips every frame, and
             // building it again each time made garbage every frame (MixedInput self-test).

@@ -200,6 +200,15 @@ namespace QuickSlotsPlus.SelfTest
             yield return Frames(5);
             Check(ItemWheel.CurrentSlot(QuickSlots) == filled[2], "closing on the centre keeps the equipped item");
 
+            // A slot's hotkey with the wheel open equips that slot and closes it, whatever is hovered.
+            Wheel.OpenWheel();
+            var (hx, hy) = Wheel.WheelPosition(1);
+            Wheel.SetPointer(hx, hy);
+            QuickSlots.SlotKeyDown(filled[0]);
+            yield return Frames(30);
+            Check(!Wheel.WheelOpen && ItemWheel.CurrentSlot(QuickSlots) == filled[0],
+                $"slot {filled[0] + 1}'s hotkey equips it and closes the wheel, though slot {filled[1] + 1} was hovered (got {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+
             QuickSlots.DeselectImmediate();
             for (int i = 0; i < 10; i++)
             {
@@ -543,13 +552,21 @@ namespace QuickSlotsPlus.SelfTest
         // The cursor stays hidden and locked every frame for a while, not just the first (it used to flicker).
         private IEnumerator CheckCursorHidden(WheelRing ring, string where)
         {
-            bool hidden = true;
+            bool hidden = true, focused = true;
             for (int i = 0; i < 15; i++)
             {
                 yield return null;
                 hidden &= !Cursor.visible && Cursor.lockState == CursorLockMode.Locked;
+                focused &= Application.isFocused;
             }
-            Check(ring.CursorHidden && hidden, $"{where}: the cursor stays hidden and still for 15 frames");
+            // Windows keeps the cursor locked only for the window in front: with another one in front
+            // (someone using the PC during the run) the lock can't be seen, only that the ring asked for it.
+            if (!focused && ring.CursorHidden && !hidden)
+            {
+                Skip($"{where}: the game window isn't in front, so the cursor lock can't be checked (the ring holds it: {ring.CursorHidden})");
+                yield break;
+            }
+            Check(ring.CursorHidden && hidden, $"{where}: the cursor stays hidden and still for 15 frames (ring holds it {ring.CursorHidden}, visible {Cursor.visible}, {Cursor.lockState}, focused {focused})");
         }
 
         private IEnumerator WheelOpenState()
@@ -1618,6 +1635,44 @@ namespace QuickSlotsPlus.SelfTest
             Wheel.CloseWheel(true);
             yield return null;
             Check(QuickSlots.binding[target] == item, $"picking it binds the item to slot {target + 1}");
+
+            // Assigning always selects then confirms: with Quick Select on, letting go of the wheel button
+            // leaves it open, and the inventory under it takes no click until it is closed.
+            int selectWas = Options.wheelSelect;
+            Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
+            bool clickPassed = true;
+            if (Check(Wheel.OpenAssignWheel(item, false), "the wheel button opens the assign wheel"))
+            {
+                yield return Frames(3); // the wheel button is not held: released at once
+                Check(Wheel.Assigning, "with Quick Select on, letting go of the wheel button leaves the assign wheel open to confirm");
+                clickPassed = Patches.uGUI_ItemsContainer_Click_Patch.Click(ref clickPassed);
+                Check(!clickPassed && !Patches.uGUI_ItemsContainer_Click_Patch.BeginDrag(ref clickPassed),
+                    "the inventory under the open assign wheel takes no click or drag (no item picked up onto the cursor)");
+                int confirmSlot = Array.FindIndex(QuickSlots.binding, b => b == null);
+                var (cx, cy) = Wheel.WheelPosition(Wheel.WheelSlots.IndexOf(confirmSlot));
+                Wheel.SetPointer(cx, cy);
+                bool hoveredBefore = Wheel.HoveredSlot == confirmSlot;
+                WheelInput.SubmitForTest = true;
+                yield return Frames(2);
+                Check(!Wheel.WheelOpen && QuickSlots.binding[confirmSlot] == item,
+                    $"a click confirms it, binding slot {confirmSlot + 1} (open {Wheel.WheelOpen}, hovered first {hoveredBefore}, click still pending {WheelInput.SubmitForTest}, slot holds {QuickSlots.binding[confirmSlot]?.techType})");
+                yield return Frames(2);
+                bool passes = false;
+                Check(Patches.uGUI_ItemsContainer_Click_Patch.Click(ref passes), "with the buttons up again, the inventory takes clicks");
+            }
+            Options.wheelSelect = selectWas;
+
+            // A slot's hotkey with the assign wheel open binds to that slot, whatever is hovered.
+            int keySlot = Array.FindIndex(QuickSlots.binding, b => b == null);
+            if (keySlot >= 0 && Check(Wheel.OpenAssignWheel(item, false), "the assign wheel opens for a hotkey"))
+            {
+                yield return Frames(2);
+                Wheel.SetPointer(x, y); // hovering slot {target + 1}
+                QuickSlots.SlotKeyDown(keySlot);
+                yield return null;
+                Check(!Wheel.WheelOpen && QuickSlots.binding[keySlot] == item,
+                    $"slot {keySlot + 1}'s hotkey binds the item there and closes the wheel, though slot {target + 1} was hovered");
+            }
 
             // The tooltip names the wheel button instead of 1-5.
             if (!WheelInput.Gamepad)

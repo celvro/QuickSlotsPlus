@@ -304,6 +304,7 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ### Unreleased
 
+* Assigning from the PDA always selects then confirms (even with Quick Select), the confirming click no longer picks up the inventory item under the wheel, and a slot's hotkey with any wheel open uses that slot
 * **Pin items to slots** in the PDA inventory or the overlay (Reload: R, or X / square), instead of editing `allowItems.json`. Pinned slots show a green pin there, and in play an empty one shows its item faint and grey while you carry none
 * Fixed every quickbar redraw on foot drawing the bar a second time for the old slots (12 ms each)
 * The open item wheel no longer makes garbage every frame when a controller stick and the mouse are used at once

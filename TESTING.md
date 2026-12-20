@@ -205,6 +205,10 @@ Set Quickbar Style to Item Wheel. Do these with keyboard and mouse, then with a 
       During the warp the wheel and the overlay don't open and hotkeys do nothing; afterwards (turn
       around and walk to the seat) all of them work.
 - [ ] Switch back to Classic Bar: the bar returns with its labels, and no wheel icon is left on screen.
+- [ ] PDA assign with the mouse: the wheel button over an item opens the wheel; letting go leaves it open
+      even with Quick Select on; a left click binds, and the item under the wheel's middle is not picked
+      up onto the cursor. A slot's hotkey (e.g. 3) with the wheel open binds there and closes it; on
+      foot the same hotkey with the wheel open equips that slot.
 
 ### Vehicles
 

@@ -93,6 +93,7 @@
     <Compile Include="Utility\PinSprite.cs" />
     <Compile Include="Utility\ReservedSlots.cs" />
     <Compile Include="Patches\uGUI_QuickSlots_Hover_Patch.cs" />
+    <Compile Include="Patches\WheelInput_Patches.cs" />
     <Compile Include="Utility\WheelCircleLine.cs" />
     <Compile Include="Utility\WheelCone.cs" />
     <Compile Include="Utility\WheelPointer.cs" />

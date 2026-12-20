@@ -127,9 +127,20 @@ namespace QuickSlotsPlus.Utility
         public static string ClearText(bool fromPad) => Format(fromPad || Gamepad ? GameInput.Button.UIAssign : GameInput.Button.RightHand);
 
         /// <summary>The confirm button pressed this frame: Submit on a pad, the left mouse button otherwise.</summary>
-        public static bool SubmitDown(bool fromPad) => fromPad || Gamepad
-            ? GameInput.GetButtonDown(GameInput.Button.UISubmit)
-            : Input.GetMouseButtonDown(0);
+        public static bool SubmitDown(bool fromPad)
+        {
+            if (SubmitForTest)
+            {
+                SubmitForTest = false;
+                return true;
+            }
+            return fromPad || Gamepad
+                ? GameInput.GetButtonDown(GameInput.Button.UISubmit)
+                : Input.GetMouseButtonDown(0);
+        }
+
+        /// <summary>For the self-test: the next SubmitDown reads as a click (or Submit), once.</summary>
+        internal static bool SubmitForTest;
 
         /// <summary>The confirm button: Submit on a pad, the left mouse button otherwise.</summary>
         public static string SubmitText() => Format(Gamepad ? GameInput.Button.UISubmit : GameInput.Button.LeftHand);

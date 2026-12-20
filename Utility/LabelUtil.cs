@@ -10,7 +10,6 @@ namespace QuickSlotsPlus.Utility
 {
     public static class LabelUtil
     {
-        public static string[] slotNames = Enumerable.Range(1, 20).Select(n => "QuickSlot" + n).ToArray();
 
 #if SUBNAUTICA
         private static readonly Dictionary<int, GameInput.Button> buttonMap = new()
@@ -40,13 +39,24 @@ namespace QuickSlotsPlus.Utility
         };
 #endif
 
+        // Warnings from the redraw path, which runs on every option or keybind change: each logged once.
+        private static readonly HashSet<string> warned = new HashSet<string>();
+
+        private static void WarnOnce(string message)
+        {
+            if (warned.Add(message))
+            {
+                QuickSlotsPlus.logger.LogWarning(message);
+            }
+        }
+
         public static string GetSlotKeyText(int slotId)
         {
 #if SUBNAUTICA
             bool exists = buttonMap.TryGetValue(slotId, out GameInput.Button button);
             if (!exists)
             {
-                QuickSlotsPlus.logger.LogWarning($"Missing button for slot id: {slotId}");
+                WarnOnce($"Missing button for slot id: {slotId}");
                 return "";
             }
 
@@ -139,7 +149,7 @@ namespace QuickSlotsPlus.Utility
             TextMeshProUGUI textPrefab = GetTextPrefab();
             if (textPrefab == null)
             {
-                QuickSlotsPlus.logger.LogWarning("Could not find the HandReticle text to copy, so no hotkey labels were drawn.");
+                WarnOnce("Could not find the HandReticle text to copy, so no hotkey labels were drawn.");
                 return;
             }
 

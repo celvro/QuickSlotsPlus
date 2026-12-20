@@ -7,6 +7,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using BepInEx;
+using HarmonyLib;
+using System.Reflection;
 using Newtonsoft.Json;
 using QuickSlotsPlus.Patches;
 using QuickSlotsPlus.Utility;
@@ -76,8 +78,9 @@ namespace QuickSlotsPlus.SelfTest
         {
             if (Only == null)
             {
-                // Screenshot runs change the view and customLabels.json, so they run only when asked for.
-                return !description.StartsWith("Screenshots", StringComparison.Ordinal);
+                // Screenshot runs change the view and customLabels.json, and the reload test quits to the
+                // menu, so they run only when asked for.
+                return !description.StartsWith("Screenshots", StringComparison.Ordinal) && !description.StartsWith("Run by name", StringComparison.Ordinal);
             }
             foreach (string part in Only.Split(','))
             {
@@ -216,6 +219,9 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Screenshots for the README and Nexus (run with -Only ReadmeShots)", ReadmeShots);
             yield return ("Screenshots: the README's main picture, in two halves (run with -Only HeroShot)", HeroShot);
             yield return ("Item wheel: performance", WheelPerformance);
+            yield return ("Slot names: every read of QuickSlots.slotNames goes to the 20-long array", SlotNamesPatched);
+            yield return ("Item wheel: no objects, textures or allocations pile up over redraws", WheelMemory);
+            yield return ("Run by name: no objects pile up after quitting to the menu and loading again (-Only WheelReload)", WheelReload);
         }
 
         // ---------------------------------------------------------------- item wheel
@@ -479,49 +485,6 @@ namespace QuickSlotsPlus.SelfTest
             Check(Wheel.Overlay.PickerItems.All(item => QuickSlots.GetSlotByItem(item) < 0), "the picker lists only items not on the bar");
             yield return null;
             CheckTextsApart(Wheel.Overlay, "the picker");
-            if (Wheel.Overlay.PickerItems.Count > 1)
-            {
-                // With keyboard and mouse the cursor shows in the picker, and the item under it is hovered.
-#if SUBNAUTICA
-                var system = GameInput.input as GameInputSystem;
-                GameInput.Device device = system != null ? system.lastDevice : GameInput.Device.Keyboard;
-                if (system != null) system.lastDevice = GameInput.Device.Keyboard;
-#else
-                GameInput.Device device = GameInput.lastDevice;
-                GameInput.lastDevice = GameInput.Device.Keyboard;
-#endif
-                try
-                {
-                    var second = (RectTransform)Wheel.Overlay.Ring.Root.Find("Pick1");
-                    WheelRing.MouseForTest = second.anchoredPosition + new Vector2(10f, -8f);
-                    yield return Frames(2);
-                    Check(!Wheel.Overlay.Ring.CursorHidden, "the cursor shows in the item picker");
-                    Check(Wheel.Overlay.Hovered == 1, $"the mouse over the second item hovers it (hovered {Wheel.Overlay.Hovered})");
-                    WheelRing.MouseForTest = new Vector2(5000f, 5000f);
-                    yield return Frames(2);
-                    Check(Wheel.Overlay.Hovered == 1, "off the items, the last item hovered stays");
-#if SUBNAUTICA
-                    // And the real mouse, moved onto the first item: the screen-to-ring maths, which the
-                    // test position skips.
-                    WheelRing.MouseForTest = null;
-                    var first = (RectTransform)Wheel.Overlay.Ring.Root.Find("Pick0");
-                    Vector2 screen = Wheel.Overlay.Ring.ScreenPointOf(first);
-                    UnityEngine.InputSystem.Mouse.current?.WarpCursorPosition(screen);
-                    yield return Frames(4);
-                    Log($"    mouse at {Input.mousePosition.x:0},{Input.mousePosition.y:0} (sent {screen.x:0},{screen.y:0}): ring {Wheel.Overlay.Ring.MouseInRing()}, first item at {first.anchoredPosition}");
-                    Check(Wheel.Overlay.Hovered == 0, $"the real mouse over the first item hovers it (hovered {Wheel.Overlay.Hovered})");
-#endif
-                }
-                finally
-                {
-                    WheelRing.MouseForTest = null;
-#if SUBNAUTICA
-                    if (system != null) system.lastDevice = device;
-#else
-                    GameInput.lastDevice = device;
-#endif
-                }
-            }
             // Drawn over the backdrop, with both backdrops: the blur one once hid the items.
             foreach (Core.WheelBackdrop look in new[] { Core.WheelBackdrop.Dark, Core.WheelBackdrop.Blur })
             {
@@ -531,11 +494,49 @@ namespace QuickSlotsPlus.SelfTest
                     $"the picker's items are drawn over the {look} backdrop");
             }
             Check(Wheel.Overlay.Ring.BackdropIsBox, $"the picker sits in a rounded box, not the ring's disc ({Wheel.Overlay.Ring.BackdropDrawnBox.x:0}x{Wheel.Overlay.Ring.BackdropDrawnBox.y:0} px)");
-            InventoryItem picked = Wheel.Overlay.PickerItems[0];
-            Wheel.Overlay.Choose(0);
-            yield return null;
+
+            // With keyboard and mouse the cursor shows and is free to move, the item under it is hovered,
+            // and a click picks it; a click between items does nothing.
+            int picks = Wheel.Overlay.PickerItems.Count;
+            InventoryItem picked = Wheel.Overlay.PickerItems[picks > 1 ? 1 : 0];
+            GameInput.Device device = SetDevice(GameInput.Device.Keyboard);
+            try
+            {
+                var target = (RectTransform)Wheel.Overlay.Ring.Root.Find(picks > 1 ? "Pick1" : "Pick0");
+                WheelRing.MouseForTest = target.anchoredPosition + new Vector2(10f, -8f);
+                yield return Frames(2);
+                Check(!Wheel.Overlay.Ring.CursorHidden && !UWE.Utils.lockCursor, "the cursor shows in the item picker, unlocked");
+                Check(Wheel.Overlay.Hovered == (picks > 1 ? 1 : 0),
+                    $"the mouse over an item hovers it (hovered {Wheel.Overlay.Hovered})");
+                WheelRing.MouseForTest = new Vector2(5000f, 5000f);
+                yield return Frames(2);
+                Check(Wheel.Overlay.Hovered == (picks > 1 ? 1 : 0), "off the items, the last item hovered stays");
+                WheelInput.SubmitForTest = true;
+                yield return Frames(2);
+                Check(Wheel.Overlay.PickingFor == 1 && QuickSlots.binding[1] == null, "a click between items picks nothing");
+#if SUBNAUTICA
+                // The real mouse, moved onto the item: the screen-to-ring maths, which the test position skips.
+                WheelRing.MouseForTest = null;
+                Vector2 screen = Wheel.Overlay.Ring.ScreenPointOf(target);
+                UnityEngine.InputSystem.Mouse.current?.WarpCursorPosition(screen);
+                yield return Frames(4);
+                Log($"    mouse at {Input.mousePosition.x:0},{Input.mousePosition.y:0} (sent {screen.x:0},{screen.y:0}): ring {Wheel.Overlay.Ring.MouseInRing()}, item at {target.anchoredPosition}");
+#else
+                WheelRing.MouseForTest = target.anchoredPosition;
+                yield return Frames(2);
+#endif
+                Check(Wheel.Overlay.PickerItems.IndexOf(picked) == Wheel.Overlay.Hovered, $"the mouse (the real one in Subnautica) over the item hovers it (hovered {Wheel.Overlay.Hovered})");
+                WheelInput.SubmitForTest = true;
+                yield return Frames(2);
+            }
+            finally
+            {
+                WheelRing.MouseForTest = null;
+                WheelInput.SubmitForTest = false;
+                SetDevice(device);
+            }
             Check(QuickSlots.binding[1] == picked && Wheel.Overlay.IsOpen && Wheel.Overlay.PickingFor == -1,
-                $"picking binds {Describe(picked)} to slot 2 and goes back to the slots (got {Describe(QuickSlots.binding[1])})");
+                $"clicking binds {Describe(picked)} to slot 2 and goes back to the slots (got {Describe(QuickSlots.binding[1])})");
             yield return null;
             Check(!Wheel.Overlay.Ring.BackdropIsBox, "back on the slots, the disc again");
             yield return Frames(2);
@@ -544,6 +545,23 @@ namespace QuickSlotsPlus.SelfTest
             Wheel.Overlay.Close();
             yield return Frames(2);
             Check(UWE.Utils.lockCursor, "closed, the cursor is locked to the world again");
+        }
+
+        // Makes the game take device as the one last used (keyboard and mouse, or a pad); returns the one before.
+        private static GameInput.Device SetDevice(GameInput.Device device)
+        {
+#if SUBNAUTICA
+            if (!(GameInput.input is GameInputSystem system))
+            {
+                return device;
+            }
+            GameInput.Device was = system.lastDevice;
+            system.lastDevice = device;
+#else
+            GameInput.Device was = GameInput.lastDevice;
+            GameInput.lastDevice = device;
+#endif
+            return was;
         }
 
         // The hovered icon's ring, background and item share one centre.
@@ -1849,6 +1867,292 @@ namespace QuickSlotsPlus.SelfTest
             Options.slotCount = 10;
             yield return Redraw();
             CheckBar(10, "classic style after the wheel");
+        }
+
+        /*
+         * One round of what redraws the bar and the wheel: slot count, style, labels and backdrop changed,
+         * then the wheel, the overlay and its item picker opened and closed.
+         */
+        private IEnumerator MemoryRound(int round)
+        {
+            Options.slotCount = round % 2 == 0 ? 20 : 5;
+            Options.quickbarStyle = (int)(round % 3 == 2 ? Core.QuickbarStyle.Classic : Core.QuickbarStyle.ItemWheel);
+            Options.showLabels = round % 2 == 0;
+            Options.wheelBackdrop = round % 2;
+            yield return Redraw();
+            if (Wheel == null || !ItemWheel.Enabled)
+            {
+                yield break;
+            }
+            Wheel.HoldForTest = true;
+            try
+            {
+                if (Wheel.OpenWheel())
+                {
+                    yield return Frames(2);
+                }
+            }
+            finally
+            {
+                Wheel.HoldForTest = false;
+                Wheel.CloseWheel(false);
+            }
+            if (Wheel.OpenOverlay())
+            {
+                yield return Frames(2);
+                for (int slot = 0; slot < QuickSlots.slotCount; slot++)
+                {
+                    if (QuickSlots.binding[slot] == null)
+                    {
+                        Wheel.Overlay.Choose(slot); // the item picker, if anything can go there
+                        yield return Frames(2);
+                        break;
+                    }
+                }
+                Wheel.Overlay.Close();
+                yield return Frames(2);
+            }
+        }
+
+        // Collected and unloaded, so only what is still referenced is counted.
+        private static IEnumerator Settle()
+        {
+            GC.Collect();
+            yield return Resources.UnloadUnusedAssets();
+            yield return Frames(2);
+        }
+
+        /*
+         * What this mod makes, counted: the HUD's objects and texts (the bar, its labels, the wheel and
+         * the overlay all live there), the textures, sprites and materials loaded, and the wheel's own
+         * objects, of which there must be exactly one each.
+         */
+        private static Dictionary<string, int> CountObjects()
+        {
+            var bar = Object.FindObjectOfType<uGUI_QuickSlots>();
+            Transform hud = bar != null ? bar.transform.root : null;
+            bool InScene(Component c) => c != null && c.gameObject.scene.IsValid();
+            return new Dictionary<string, int>
+            {
+                ["HUD objects"] = hud != null ? hud.GetComponentsInChildren<Transform>(true).Length : 0,
+                ["HUD texts"] = hud != null ? hud.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true).Length : 0,
+                ["textures"] = Resources.FindObjectsOfTypeAll<Texture2D>().Length,
+                ["render textures"] = Resources.FindObjectsOfTypeAll<RenderTexture>().Length,
+                ["sprites"] = Resources.FindObjectsOfTypeAll<Sprite>().Length,
+                ["materials"] = Resources.FindObjectsOfTypeAll<Material>().Length,
+                ["ItemWheel"] = Resources.FindObjectsOfTypeAll<ItemWheel>().Count(InScene),
+                ["QuickSlotOverlay"] = Resources.FindObjectsOfTypeAll<QuickSlotOverlay>().Count(InScene),
+                ["WheelInput blocker"] = Resources.FindObjectsOfTypeAll<GameObject>().Count(g => g.name == "QuickSlotsPlus WheelInput" && g.scene.IsValid()),
+            };
+        }
+
+        // Each count at most slack more than before; the wheel's own objects one each.
+        private void CheckCounts(Dictionary<string, int> before, Dictionary<string, int> after, string when, params string[] only)
+        {
+            foreach (var pair in after)
+            {
+                if (only.Length > 0 && Array.IndexOf(only, pair.Key) < 0)
+                {
+                    continue;
+                }
+                bool single = pair.Key == "ItemWheel" || pair.Key == "QuickSlotOverlay" || pair.Key == "WheelInput blocker";
+                int was = before.TryGetValue(pair.Key, out int b) ? b : 0;
+                if (single)
+                {
+                    Check(pair.Value == 1, $"{when}: one {pair.Key} (found {pair.Value})");
+                }
+                else
+                {
+                    int slack = pair.Key.StartsWith("HUD", StringComparison.Ordinal) ? 6 : 3;
+                    Check(pair.Value <= was + slack, $"{when}: {pair.Key} {was} -> {pair.Value} (at most {slack} more)");
+                }
+            }
+        }
+
+        // Bytes the managed heap grew by per call, over calls calls (0 if a collection ran meanwhile).
+        private static long BytesPerCall(int calls, Action action)
+        {
+            action();
+            long before = GC.GetTotalMemory(false);
+            for (int i = 0; i < calls; i++)
+            {
+                action();
+            }
+            return Math.Max(0L, GC.GetTotalMemory(false) - before) / calls;
+        }
+
+        private IEnumerator WheelMemory()
+        {
+            int countWas = Options.slotCount, styleWas = Options.quickbarStyle, backdropWas = Options.wheelBackdrop;
+            bool labelsWere = Options.showLabels;
+            try
+            {
+                if (!SetUpWheelBar(out _))
+                {
+                    yield break;
+                }
+                yield return MemoryRound(0); // the first round makes what is only made once (sprites, blur texture)
+                yield return MemoryRound(1);
+                yield return Settle();
+                var before = CountObjects();
+                for (int round = 0; round < 20; round++)
+                {
+                    yield return MemoryRound(round);
+                }
+                yield return Settle();
+                var after = CountObjects();
+                Log("    counts: " + string.Join(", ", after.Select(p => $"{p.Key} {before[p.Key]} -> {p.Value}")));
+                CheckCounts(before, after, "after 20 rounds of redraws");
+
+                // Garbage per frame with the wheel, then the overlay and its picker, open.
+                long control = BytesPerCall(500, () => allocSink = new byte[256]);
+                Check(control >= 256, $"the allocation measure sees a 256-byte array a call ({control} bytes)");
+                Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+                Options.slotCount = 10;
+                yield return Redraw();
+                if (!SetUpWheelBar(out int[] filled))
+                {
+                    yield break;
+                }
+                Wheel.HoldForTest = true;
+                try
+                {
+                    if (Check(Wheel.OpenWheel(), "the wheel opens to measure"))
+                    {
+                        yield return Frames(2);
+                        long perCall = BytesPerCall(500, Wheel.Update);
+                        Log($"    wheel open: {perCall} bytes a frame");
+                        Check(perCall <= BudgetBytesPerFrame, $"the open wheel allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
+                    }
+                }
+                finally
+                {
+                    Wheel.HoldForTest = false;
+                    Wheel.CloseWheel(false);
+                }
+                yield return Frames(2);
+                if (Check(Wheel.OpenOverlay(), "the overlay opens to measure"))
+                {
+                    yield return Frames(2);
+                    long perCall = BytesPerCall(500, Wheel.Overlay.Update);
+                    Log($"    overlay open: {perCall} bytes a frame");
+                    Check(perCall <= BudgetBytesPerFrame, $"the open overlay allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
+                    QuickSlots.Unbind(filled[0]);
+                    Wheel.Overlay.Choose(filled[0]);
+                    yield return Frames(2);
+                    if (Wheel.Overlay.PickingFor >= 0)
+                    {
+                        perCall = BytesPerCall(500, Wheel.Overlay.Update);
+                        Log($"    item picker open: {perCall} bytes a frame");
+                        Check(perCall <= BudgetBytesPerFrame, $"the item picker allocates at most {BudgetBytesPerFrame} bytes a frame ({perCall})");
+                    }
+                    Wheel.Overlay.Close();
+                }
+            }
+            finally
+            {
+                Options.slotCount = countWas;
+                Options.quickbarStyle = styleWas;
+                Options.wheelBackdrop = backdropWas;
+                Options.showLabels = labelsWere;
+                QuickSlotsPlus.RedrawQuickSlots();
+            }
+        }
+
+        private static object allocSink;
+
+        // Garbage a frame the open wheel or overlay may make: a few small strings at most.
+        private const long BudgetBytesPerFrame = 512;
+
+        private static string ReloadFile => Path.Combine(PluginFolder, "..", "..", "QuickSlotsPlus-reload-counts.txt");
+
+        /*
+         * Run by name, twice: the first run counts what WheelMemory counts, saves it, and quits to the main
+         * menu; once the save is loaded again (Run-SelfTest -Only WheelReload, then load it), the second run
+         * counts again. The HUD is made anew, so its objects and the wheel's must come back the same, not
+         * stacked on the old ones.
+         */
+        private IEnumerator WheelReload()
+        {
+            if (!File.Exists(ReloadFile))
+            {
+                yield return MemoryRound(0);
+                yield return MemoryRound(1);
+                yield return Settle();
+                var counts = CountObjects();
+                File.WriteAllLines(ReloadFile, counts.Select(p => p.Key + "=" + p.Value));
+                Log("    counts: " + string.Join(", ", counts.Select(p => $"{p.Key} {p.Value}")));
+                SelfTestCommands.RunAfterNextLoad("WheelReload");
+                UWE.CoroutineHost.StartCoroutine(QuitToMenuSoon());
+                Check(true, "counts saved");
+                Log("RELOAD: quitting to the main menu in 3 s; load the save again for the second half");
+                yield break;
+            }
+            var before = File.ReadAllLines(ReloadFile).Select(l => l.Split('=')).Where(f => f.Length == 2)
+                .ToDictionary(f => f[0], f => int.Parse(f[1]));
+            File.Delete(ReloadFile);
+            yield return MemoryRound(0);
+            yield return MemoryRound(1);
+            yield return Settle();
+            var after = CountObjects();
+            Log("    counts: " + string.Join(", ", after.Select(p => $"{p.Key} {(before.TryGetValue(p.Key, out int b) ? b : 0)} -> {p.Value}")));
+            // The world's own textures and materials differ from load to load; this mod's objects must not.
+            CheckCounts(before, after, "after quitting and loading again", "HUD objects", "HUD texts", "render textures", "ItemWheel", "QuickSlotOverlay", "WheelInput blocker");
+        }
+
+        private static IEnumerator QuitToMenuSoon()
+        {
+            yield return new WaitForSecondsRealtime(3f); // after the report
+            yield return IngameMenu.QuitToMainMenuAsync();
+        }
+
+        /*
+         * The equip events of slots 7-20 need names past vanilla's six, so QuickSlots_SlotNames_Patch points
+         * every read of QuickSlots.slotNames at its own array. A game update that moves those reads must
+         * fail here, not show up as flickering tools in game: each method has the field redirected, and
+         * its code as Harmony now runs it reads ours and never vanilla's.
+         */
+        private IEnumerator SlotNamesPatched()
+        {
+            FieldInfo vanilla = Patches.QuickSlots_SlotNames_Patch.VanillaField;
+            FieldInfo ours = AccessTools.Field(typeof(Patches.QuickSlots_SlotNames_Patch), nameof(Patches.QuickSlots_SlotNames_Patch.SlotNames));
+            if (!Check(vanilla != null, "QuickSlots.slotNames still exists"))
+            {
+                yield break;
+            }
+            Check(Patches.QuickSlots_SlotNames_Patch.SlotNames.Length == 20, "our slot names cover 20 slots");
+            var vanillaNames = (string[])vanilla.GetValue(null);
+            for (int i = 0; i < vanillaNames.Length; i++)
+            {
+                Check(Patches.QuickSlots_SlotNames_Patch.SlotNames[i] == vanillaNames[i], $"slot {i + 1} keeps vanilla's name {vanillaNames[i]}");
+            }
+            foreach (string name in Patches.QuickSlots_SlotNames_Patch.Methods)
+            {
+                MethodBase method = AccessTools.Method(typeof(QuickSlots), name);
+                Patches.QuickSlots_SlotNames_Patch.Redirected.TryGetValue(name, out int count);
+                List<CodeInstruction> code = PatchProcessor.GetCurrentInstructions(method);
+                int readsOurs = code.Count(c => c.LoadsField(ours)), readsVanilla = code.Count(c => c.LoadsField(vanilla));
+                Check(count > 0 && readsOurs == count && readsVanilla == 0,
+                    $"QuickSlots.{name} reads our slot names {readsOurs} times, vanilla's {readsVanilla} (redirected {count})");
+            }
+            // And in use: select and deselect slot 20 with a tool on it, which threw before.
+            Options.slotCount = 20;
+            yield return Redraw();
+            InventoryItem tool = Inventory.main.container.FirstOrDefault(item => item?.item != null && QuickSlots.GetSlotByItem(item) < 0
+                && Inventory.main.GetCanBindItem(item));
+            if (tool == null)
+            {
+                Skip("No bindable item off the bar to put on slot 20.");
+                yield break;
+            }
+            QuickSlots.Bind(19, tool);
+            int errors = unityErrors.Count;
+            QuickSlots.Select(19);
+            yield return Frames(3);
+            QuickSlots.Deselect();
+            yield return Frames(3);
+            Check(unityErrors.Count == errors, $"selecting and putting away slot 20 logs no exception ({string.Join("; ", unityErrors.Skip(errors))})");
+            QuickSlots.Unbind(19);
         }
 
         private IEnumerator WheelPerformance()

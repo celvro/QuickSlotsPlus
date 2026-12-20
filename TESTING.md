@@ -64,6 +64,14 @@ in [SelfTestRunner.cs](SelfTest/SelfTestRunner.cs), which every run lists at the
 A name also picks the tests that start with it (`Wheel` is every item wheel test). Build the
 self-test first (`-p:SelfTest=true`, below).
 
+`WheelReload` runs only by name, because it quits to the main menu: it counts the HUD's objects, the
+wheel's and the textures, quits, and once the save is loaded again (the virtual pad in Subnautica, by
+hand in Below Zero) runs by itself and checks that nothing was left over from the first world.
+`WheelMemory` (in every run) does the same over 20 rounds of redraws and checks that the open wheel,
+overlay and picker make no garbage a frame. `SlotNamesPatched` fails if a game update moves the
+`QuickSlots.slotNames` reads that [QuickSlots_SlotNames_Patch.cs](Patches/QuickSlots_SlotNames_Patch.cs)
+redirects.
+
 `-Only ReadmeShots` takes candidates for the README's and Nexus's pictures into
 `docs\screenshots\candidates\` (not committed; copy the chosen ones up a folder): the classic
 bar with custom labels (kanji numerals), the wheel, the overlay and the popup, each looking three

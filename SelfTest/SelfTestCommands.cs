@@ -22,6 +22,13 @@ namespace QuickSlotsPlus.SelfTest
 
         private static bool autoStarted;
 
+        /// <summary>For WheelReload: run only these tests once the next save has loaded (the autostart is armed again).</summary>
+        internal static void RunAfterNextLoad(string only)
+        {
+            File.WriteAllText(OnlyFlag, only);
+            autoStarted = false;
+        }
+
         /*
          * Called from uGUI_QuickSlots.Init, i.e. once the HUD of a loaded world exists. The starter lives
          * on the quickbar's own object: one made at plugin load was gone by the time a save had loaded,

@@ -304,6 +304,7 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 * Below Zero: the Slot 6-20 key binding rows and Label Color are translated, and the tooltip names the right folder (`QuickSlotsPlus_BZ`)
 * Below Zero: slots 6-20 match the game's own wording in Chinese (Simplified), Hungarian, Norwegian, Serbian and Thai
 * Below Zero: less work per frame for the slot 6-20 hotkeys
+* The slot names tools receive when equipped match the game's own ("QuickSlot0" for slot 1), and the fix for slots 7-20 no longer depends on where the game's code reads them, so a game update can't silently break it
 * Subnautica: fixed a typo in the Chinese (Simplified) slot names
 * A slot count above 20 in a hand-edited config is capped at 20
 * To find an item's TechType for `allowItems.json`, use Nautilus's **Extra item info** option (item tooltips) instead of the debug log

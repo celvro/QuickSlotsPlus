@@ -37,6 +37,13 @@ namespace QuickSlotsPlus.Core
          *
          * You'd think a method exists for this...
          */
+        /*
+         * In the Prawn Suit the first two slots are its arms, on the left and right hand buttons, and the
+         * rest follow slot 1's binding on: the label index (as LabelUtil.GetSlotKeyText reads it, with
+         * LeftHand -4, RightHand -3, CycleNext -2, CyclePrev -1 and Slot1 0) for icon index.
+         */
+        public static int ExosuitLabelIndex(int index) => index < 2 ? index - 4 : index - 2;
+
         public static readonly Dictionary<string, char> DefaultLabels = new Dictionary<string, char>()
         {
           //-------------------------LOGICAL mappings-------------------------

@@ -27,9 +27,6 @@ namespace QuickSlotsPlus.Utility
         public void OnPointerDown(PointerEventData eventData) { }
 
         private const float PickerSize = WheelRing.IconSize * 0.9f;
-        private const float PickerStep = 96f;
-        private const int PickerColumns = 8;
-        private const int PickerMax = 32;
         // Room under the picker's grid for the item's name, and the box's least half width, so a name fits on one line.
         private const float PickerNameRoom = 44f;
         private const float PickerMinHalfWidth = 170f;
@@ -116,7 +113,7 @@ namespace QuickSlotsPlus.Utility
             // The hovered item's name above the ring, as on both wheels.
             ring = new WheelRing(panel, bar, "Ring") { NameAboveRing = true };
             title = LabelUtil.NewText(panel, "Title", 40f);
-            for (int i = 0; i < PickerMax; i++)
+            for (int i = 0; i < PickerGrid.Max; i++)
             {
                 // In the ring's own root, over its backdrop: on the panel the blur backdrop covered them.
                 pickerIcons.Add(new WheelIcon(ring.Root, bar, "Pick" + i, false));
@@ -356,18 +353,7 @@ namespace QuickSlotsPlus.Utility
         }
 
         /// <summary>The picker item whose square (a grid step across) holds point, or -1.</summary>
-        private int PickerItemAt(Vector2 point, int count)
-        {
-            for (int i = 0; i < count && i < pickerIcons.Count; i++)
-            {
-                Vector2 offset = point - pickerIcons[i].root.anchoredPosition;
-                if (Mathf.Abs(offset.x) <= PickerStep / 2f && Mathf.Abs(offset.y) <= PickerStep / 2f)
-                {
-                    return i;
-                }
-            }
-            return -1;
-        }
+        private static int PickerItemAt(Vector2 point, int count) => PickerGrid.ItemAt(point.x, point.y, count, PickerNameRoom / 2f);
 
         private int Navigate(int count)
         {
@@ -382,22 +368,12 @@ namespace QuickSlotsPlus.Utility
             }
             if (PickingFor >= 0)
             {
-                Hovered = PickerMove(Hovered, dx, dy, count);
+                Hovered = PickerGrid.Move(Hovered, dx, dy, count);
                 return Hovered;
             }
             ring.PointAt(OverlayRing.Move(Hovered, dx, dy, count));
             Hovered = ring.Hovered;
             return Hovered;
-        }
-
-        private static int PickerMove(int index, int dx, int dy, int count)
-        {
-            if (count <= 0)
-            {
-                return -1;
-            }
-            int next = index < 0 ? 0 : index + dx + dy * PickerColumns;
-            return Mathf.Clamp(next, 0, count - 1);
         }
 
         /// <summary>Empties a slot, as the clear button does on the hovered one.</summary>
@@ -495,7 +471,7 @@ namespace QuickSlotsPlus.Utility
                     continue;
                 }
                 PickerItems.Add(item);
-                if (PickerItems.Count >= PickerMax)
+                if (PickerItems.Count >= PickerGrid.Max)
                 {
                     break;
                 }
@@ -509,9 +485,9 @@ namespace QuickSlotsPlus.Utility
             Hovered = 0;
             ring.ShowIcons(false);
             int count = PickerItems.Count;
-            int columns = Mathf.Min(PickerColumns, count);
-            int rows = (count + PickerColumns - 1) / PickerColumns;
-            float step = PickerStep;
+            int columns = Mathf.Min(PickerGrid.Columns, count);
+            int rows = PickerGrid.Rows(count);
+            float step = PickerGrid.Step;
             for (int i = 0; i < pickerIcons.Count; i++)
             {
                 WheelIcon icon = pickerIcons[i];
@@ -520,10 +496,9 @@ namespace QuickSlotsPlus.Utility
                 {
                     continue;
                 }
-                int column = i % PickerColumns, row = i / PickerColumns;
-                int inRow = Mathf.Min(columns, count - row * PickerColumns);
                 // The grid sits a little high in the box, leaving the bottom for the name.
-                icon.SetPosition((column - (inRow - 1) / 2f) * step, ((rows - 1) / 2f - row) * step + PickerNameRoom / 2f);
+                var (x, y) = PickerGrid.Position(i, count, PickerNameRoom / 2f);
+                icon.SetPosition(x, y);
                 icon.SetItem(PickerItems[i]);
             }
             float top = rows / 2f * step;

@@ -23,7 +23,6 @@ namespace QuickSlotsPlus.Patches
     [HarmonyPatch(typeof(GameInputSystem), nameof(GameInputSystem.Initialize))]
     public class GameInputSystem_Initialize_Patch
     {
-        private const int NitroxBaseId = 1000;
 
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
@@ -45,9 +44,9 @@ namespace QuickSlotsPlus.Patches
 
         public static GameInput.Button[] AddMissingNitroxButtons(GameInput.Button[] allActions)
         {
-            GameInput.Button[] missing = Enum.GetValues(typeof(GameInput.Button)).Cast<GameInput.Button>()
-                .Where(button => (int)button >= NitroxBaseId && !allActions.Contains(button))
-                .ToArray();
+            GameInput.Button[] missing = Core.NitroxButtons.Missing(
+                    Enum.GetValues(typeof(GameInput.Button)).Cast<int>(), allActions.Select(button => (int)button))
+                .Select(id => (GameInput.Button)id).ToArray();
 
             if (missing.Length == 0)
             {

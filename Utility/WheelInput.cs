@@ -65,25 +65,8 @@ namespace QuickSlotsPlus.Utility
         /// <summary>The left (moving) and right (looking) sticks, raw, up as +y.</summary>
         public static (Vector2 left, Vector2 right) RawSticks() => SticksForTest ?? Sticks();
 
-        private static readonly System.Text.RegularExpressions.Regex MiddleButton = new(
-            @"(?:<color=(#[0-9A-Fa-f]{6,8})>)?(?<!name="")\b(?:middleButton|MouseButtonMiddle|Mouse2)\b(?:</color>)?",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-        /*
-         * The games show the middle mouse button as the word "middleButton", though their sprite font
-         * (InputSymbols) has a MouseButtonMiddle glyph next to the left and right buttons' ones. Use it,
-         * in the colour the text had.
-         */
-        public static string Glyphs(string text)
-        {
-            if (string.IsNullOrEmpty(text) || text.IndexOf("iddle", System.StringComparison.OrdinalIgnoreCase) < 0 && text.IndexOf("Mouse2", System.StringComparison.OrdinalIgnoreCase) < 0)
-            {
-                return text;
-            }
-            return MiddleButton.Replace(text, m => m.Groups[1].Success
-                ? $"<sprite name=\"MouseButtonMiddle\" color={m.Groups[1].Value}>"
-                : "<sprite name=\"MouseButtonMiddle\">");
-        }
+        /// <summary>The middle mouse button's word as its glyph (Core.InputGlyphs).</summary>
+        public static string Glyphs(string text) => Core.InputGlyphs.Glyphs(text);
 
         /// <summary>The wheel's own button as the game shows it (a pad glyph or a key name).</summary>
         public static string WheelButtonText()

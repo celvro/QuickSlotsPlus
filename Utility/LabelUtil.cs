@@ -160,21 +160,7 @@ namespace QuickSlotsPlus.Utility
                 // Fix for slot labels since first 2 Prawn slots are right and left click
                 if (Player.main.inExosuit && PDAClosed())
                 {
-                    /*
-                     * LeftHand  = -4,
-                     * RightHand = -3,
-                     * CycleNext = -2,
-                     * CyclePrev = -1,
-                     * Slot1     = 0
-                     */
-                    if (index < 2)
-                    {
-                        index -= 4;
-                    }
-                    else
-                    {
-                        index -= 2;
-                    }
+                    index = LabelText.ExosuitLabelIndex(index);
                 }
                 CreateNewText(textPrefab, itemIcon.transform, index);
             }

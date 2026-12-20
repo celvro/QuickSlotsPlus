@@ -10,3 +10,6 @@ QuickSlotsPlus.csproj.user
 
 # Raw screenshots from tools/Run-SelfTest.ps1 -Tour (the contact sheet is kept instead)
 docs/item-wheel/tour/
+
+# ReadmeShots candidates (tools\Run-SelfTest.ps1 -Only ReadmeShots)
+docs/screenshots/candidates/

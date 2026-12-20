@@ -126,14 +126,32 @@ if ($Tour) {
     }
     ([regex]::Matches($text, 'TOUR shot (.+?)\r?\n') | ForEach-Object { "shot " + $_.Groups[1].Value })
 }
-# The language test's screenshots (German, Japanese and English layouts), kept in the repo to share.
+# The Languages and Resolutions tests' screenshots, kept in the repo to share.
 $shots = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-shots'
+# Saved as 1920-wide JPEGs: the game's 4K PNGs are several MB each.
+# ReadmeShots' candidates go to docs\screenshots\candidates (not committed): copy the ones to use up a folder.
 if (Test-Path $shots) {
-    $keep = Join-Path (Split-Path $tools) 'docs\languages'
-    New-Item -ItemType Directory -Force $keep | Out-Null
+    Add-Type -AssemblyName System.Drawing
+    $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+    $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 88L
     Get-ChildItem $shots -Filter *.png | ForEach-Object {
-        Move-Item $_.FullName (Join-Path $keep $_.Name) -Force
-        "shot docs\languages\$($_.Name)"
+        # res-*.png from Resolutions, readme-*.png from ReadmeShots, the rest from Languages.
+        $folder = if ($_.Name -like 'res-*') { 'resolutions' } elseif ($_.Name -like 'readme-*') { 'screenshots\candidates' } else { 'languages' }
+        $name = ($_.Name -replace '^(res|readme)-', '') -replace '\.png$', '.jpg'
+        $keep = Join-Path (Split-Path $tools) "docs\$folder"
+        New-Item -ItemType Directory -Force $keep | Out-Null
+        $image = [System.Drawing.Image]::FromFile($_.FullName)
+        $width = [Math]::Min(1920, $image.Width)
+        $height = [int]($image.Height * $width / $image.Width)
+        $small = New-Object System.Drawing.Bitmap $width, $height
+        $graphics = [System.Drawing.Graphics]::FromImage($small)
+        $graphics.InterpolationMode = 'HighQualityBicubic'
+        $graphics.DrawImage($image, 0, 0, $width, $height)
+        $small.Save((Join-Path $keep $name), $jpeg, $quality)
+        $graphics.Dispose(); $small.Dispose(); $image.Dispose()
+        Remove-Item $_.FullName
+        "shot docs\$folder\$name"
     }
 }
 if ($ok) { exit 0 } else { exit 1 }

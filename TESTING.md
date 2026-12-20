@@ -64,6 +64,12 @@ in [SelfTestRunner.cs](SelfTest/SelfTestRunner.cs), which every run lists at the
 A name also picks the tests that start with it (`Wheel` is every item wheel test). Build the
 self-test first (`-p:SelfTest=true`, below).
 
+`-Only ReadmeShots` takes candidates for the README's and Nexus's pictures into
+`docs\screenshots\candidates\` (not committed; copy the chosen ones up a folder): the classic
+bar with custom labels (kanji numerals), the wheel, the overlay and the popup, each looking three
+ways around where the save stands, in the blood kelp and in the Lost River (facing the closest
+ghost leviathan or skeleton), so pick the best background. It puts `customLabels.json` back afterwards, and the full run leaves it out.
+
 To run it by hand instead:
 
 ```powershell
@@ -94,6 +100,14 @@ line in `BepInEx\LogOutput.log`. It covers:
   (Subnautica), the Seatruck, Prawn suit, Snowfox and a real teleport with the Seatruck teleportation
   tool (Below Zero), and the wheel refusing to open while the game holds the hotkeys back
 - every mod string translated in the current language
+- **languages** (`Languages`): German for its long words, Japanese for its glyphs, then English,
+  which it leaves the game in. Every mod string resolves and isn't left in English, and the wheel,
+  the overlay, its picker and the QuickSlots+ rows of the options have every glyph and fit their
+  space (long labels wrap). Screenshots of each go to `docs\languages\`
+- **resolutions** (`Resolutions`): 1280x720, 1920x1080 and 3840x2160. The HUD icon and popup at
+  three positions, the wheel's and overlay's discs, item names and prompts, and the options panel
+  must take the same share of the screen as at 1080p, so nothing turns tiny, huge or out of line.
+  Ends at the resolution the game started in. Screenshots go to `docs\resolutions\`
 - no errors or exceptions logged during any of it
 - **performance**: `InputHandler.Update` (every frame), the slot choice on pickup, `DrawLabels` and
   `RedrawQuickSlots`, each against a budget. The timings are also appended to

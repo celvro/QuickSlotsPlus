@@ -68,7 +68,10 @@ function Wait-LogMatch([string]$Pattern, [datetime]$Deadline, [string]$What) {
     while ((Get-Date) -lt $Deadline) {
         if (-not (Get-GameProcess)) { throw "$Game exited while waiting for $What." }
         foreach ($path in @($bepLog, $playerLog)) {
-            if ((Test-Path $path) -and (Get-Item $path).LastWriteTime -ge $script:startedAt -and
+            # The game renames Player.log to Player-prev.log as it starts, so the file can vanish
+            # between a Test-Path and the Get-Item after it.
+            $item = Get-Item $path -ErrorAction SilentlyContinue
+            if ($item -and $item.LastWriteTime -ge $script:startedAt -and
                 (Read-LogText $path) -match $Pattern) { return }
         }
         Start-Sleep -Seconds 2

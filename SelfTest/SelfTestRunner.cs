@@ -76,7 +76,8 @@ namespace QuickSlotsPlus.SelfTest
         {
             if (Only == null)
             {
-                return true;
+                // Screenshot runs change the view and customLabels.json, so they run only when asked for.
+                return !description.StartsWith("Screenshots", StringComparison.Ordinal);
             }
             foreach (string part in Only.Split(','))
             {
@@ -209,7 +210,10 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: vehicles: in and out of a Seamoth, a Prawn Suit and the Snowfox", WheelVehicles);
             yield return ("Item wheel: teleporting (Below Zero's Seatruck teleportation tool) and the hotkeys the game turns off", WheelTeleport);
             yield return ("Languages: German (long words), Japanese, then English: every string, the wheel, overlay and options fit", Languages);
+            yield return ("Resolutions: 1280x720, 1920x1080 and 3840x2160 keep the wheel, overlay, HUD, popup and options the same size on screen", Resolutions);
             yield return ("Item wheel: classic style gives the bar back", WheelOff);
+            yield return ("Classic bar: each hotkey label is centred on its icon, at a readable size, with custom labels in kanji", LabelsCentred);
+            yield return ("Screenshots for the README and Nexus (run with -Only ReadmeShots)", ReadmeShots);
             yield return ("Item wheel: performance", WheelPerformance);
         }
 
@@ -2150,7 +2154,9 @@ namespace QuickSlotsPlus.SelfTest
          */
         internal static string ShotFolder => Path.Combine(Paths.BepInExRootPath, "QuickSlotsPlus-shots");
 
-        private IEnumerator LanguageShot(string language, string what)
+        private IEnumerator LanguageShot(string language, string what) => Shot(char.IsDigit(language[0]) ? "res-" : "", $"{language.ToLowerInvariant()}-{what}");
+
+        private IEnumerator Shot(string kind, string name)
         {
 #if SUBNAUTICA
             const string game = "sn";
@@ -2159,10 +2165,506 @@ namespace QuickSlotsPlus.SelfTest
 #endif
             Directory.CreateDirectory(ShotFolder);
             yield return new WaitForEndOfFrame();
-            string file = Path.Combine(ShotFolder, $"{game}-{language.ToLowerInvariant()}-{what}.png");
+            string file = Path.Combine(ShotFolder, $"{kind}{game}-{name}.png");
             ScreenCapture.CaptureScreenshot(file);
             yield return new WaitForSecondsRealtime(0.4f);
             Log($"    screenshot {file}");
+        }
+
+        /*
+         * The same layout at 720p, 1080p and 4K: each part's size and place as a share of the screen
+         * must match across them (the canvases scale with the screen), so nothing turns tiny or huge
+         * or drifts out of line. Ends at the resolution the game started in. Screenshots of each go to
+         * docs\resolutions.
+         */
+        private IEnumerator Resolutions()
+        {
+            AllowMore(60);
+            int startWidth = Screen.width, startHeight = Screen.height;
+            FullScreenMode mode = Screen.fullScreenMode;
+            var sizes = new[] { (1280, 720), (1920, 1080), (3840, 2160) };
+            var measured = new Dictionary<string, Dictionary<string, Rect>>();
+            try
+            {
+                foreach (var (w, h) in sizes)
+                {
+                    Screen.SetResolution(w, h, mode);
+                    float until = UnityEngine.Time.realtimeSinceStartup + 3f;
+                    while ((Screen.width != w || Screen.height != h) && UnityEngine.Time.realtimeSinceStartup < until)
+                    {
+                        yield return null;
+                    }
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    string at = $"{w}x{h}";
+                    if (!Check(Screen.width == w && Screen.height == h, $"switched to {at} (now {Screen.width}x{Screen.height})"))
+                    {
+                        continue;
+                    }
+                    var parts = new Dictionary<string, Rect>();
+                    measured[at] = parts;
+                    yield return MeasureLayouts(at, parts);
+                }
+            }
+            finally
+            {
+                Screen.SetResolution(startWidth, startHeight, mode);
+                if (IngameMenu.main != null && IngameMenu.main.gameObject.activeInHierarchy)
+                {
+                    IngameMenu.main.Close();
+                }
+            }
+            float back = UnityEngine.Time.realtimeSinceStartup + 3f;
+            while ((Screen.width != startWidth || Screen.height != startHeight) && UnityEngine.Time.realtimeSinceStartup < back)
+            {
+                yield return null;
+            }
+            Check(Screen.width == startWidth && Screen.height == startHeight, $"back at {startWidth}x{startHeight}");
+
+            // Compare each part against 1080p, as shares of the screen: within 1.5% of the screen in
+            // place, and within 6% of its own size.
+            if (!measured.TryGetValue("1920x1080", out var reference))
+            {
+                yield break;
+            }
+            foreach (var entry in measured.Where(m => m.Key != "1920x1080"))
+            {
+                foreach (var part in reference)
+                {
+                    if (!entry.Value.TryGetValue(part.Key, out Rect other))
+                    {
+                        Check(false, $"{entry.Key}: {part.Key} measured at 1080p but not here");
+                        continue;
+                    }
+                    Rect a = part.Value;
+                    bool placed = Mathf.Abs(a.center.x - other.center.x) < 0.015f && Mathf.Abs(a.center.y - other.center.y) < 0.015f;
+                    bool sized = Mathf.Abs(other.width - a.width) <= Mathf.Max(0.004f, a.width * 0.06f) && Mathf.Abs(other.height - a.height) <= Mathf.Max(0.004f, a.height * 0.06f);
+                    Check(placed && sized, $"{entry.Key}: {part.Key} is the same share of the screen as at 1080p " +
+                        $"({other.width * 100:0.0}x{other.height * 100:0.0}% at {other.center.x * 100:0.0},{other.center.y * 100:0.0}; 1080p {a.width * 100:0.0}x{a.height * 100:0.0}% at {a.center.x * 100:0.0},{a.center.y * 100:0.0})");
+                }
+            }
+        }
+
+        /*
+         * With the default label position (0, 0) each label's drawn text is centred across its icon and
+         * sits just past it, and a custom label in kanji is drawn as big as a key's own label.
+         */
+        private static Rect VisibleBox(uGUI_ItemIcon icon, RectTransform space)
+        {
+            var corners = new Vector3[4];
+            float xMin = float.MaxValue, yMin = float.MaxValue, xMax = float.MinValue, yMax = float.MinValue;
+            var parts = new List<string>();
+            foreach (UnityEngine.UI.Graphic g in icon.GetComponentsInChildren<UnityEngine.UI.Graphic>(false))
+            {
+                if (g is TextMeshProUGUI || !g.enabled || g.color.a <= 0.01f)
+                {
+                    continue;
+                }
+                g.rectTransform.GetWorldCorners(corners);
+                Vector3 a = space.InverseTransformPoint(corners[0]), b = space.InverseTransformPoint(corners[2]);
+                xMin = Mathf.Min(xMin, a.x, b.x); xMax = Mathf.Max(xMax, a.x, b.x);
+                yMin = Mathf.Min(yMin, a.y, b.y); yMax = Mathf.Max(yMax, a.y, b.y);
+                parts.Add($"{g.name} {a.x:0},{a.y:0}..{b.x:0},{b.y:0}");
+            }
+            if (xMin == float.MaxValue)
+            {
+                return space.rect;
+            }
+            if (icon == Hud.icons[0])
+            {
+                QuickSlotsPlus.logger.LogInfo("    icon 1 graphics: " + string.Join("; ", parts));
+            }
+            return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        private IEnumerator LabelsCentred()
+        {
+            string labels = Path.Combine(PluginFolder, LabelUtil.CustomLabelsFileName);
+            string saved = File.Exists(labels) ? File.ReadAllText(labels) : null;
+            try
+            {
+#if SUBNAUTICA
+                File.WriteAllText(labels, "{ \"<Keyboard>/1\": \"一\", \"<Keyboard>/2\": \"二\", \"<Keyboard>/3\": \"三\" }");
+#else
+                File.WriteAllText(labels, "{ \"1\": \"一\", \"2\": \"二\", \"3\": \"三\" }");
+#endif
+#if SUBNAUTICA
+                if (GameInput.input is GameInputSystem system)
+                {
+                    system.lastDevice = GameInput.Device.Keyboard;
+                }
+#else
+                GameInput.lastDevice = GameInput.Device.Keyboard;
+#endif
+                Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+                Options.slotCount = 10;
+                Options.showLabels = true;
+                Options.labelXpos = 0;
+                Options.labelYpos = 0;
+                Options.labelSize = 20;
+                yield return Redraw();
+                yield return Frames(2);
+                var off = new List<string>();
+                var heights = new List<float>();
+                int seen = 0;
+                for (int i = 0; i < Hud.icons.Length; i++)
+                {
+                    uGUI_ItemIcon icon = Hud.icons[i];
+                    TextMeshProUGUI label = icon != null ? icon.GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(t => t.name.StartsWith("QuickSlotText")) : null;
+                    if (label == null || string.IsNullOrEmpty(label.text))
+                    {
+                        continue;
+                    }
+                    seen++;
+                    RectTransform iconRect = (RectTransform)icon.transform;
+                    Rect drawn = DrawnRect(label, iconRect);
+                    // What the player sees: the icon's own images, not its rect, which they need not fill.
+                    Rect box = VisibleBox(icon, iconRect);
+                    if (i == 0)
+                    {
+                        Log($"    label 1 \"{label.text}\": drawn {drawn}, icon rect {box}, pivot {iconRect.pivot}, label pivot {label.rectTransform.pivot}, anchored {label.rectTransform.anchoredPosition}, " +
+                            $"alignment {label.alignment}, margin {label.margin}, wrap {label.enableWordWrapping}, font {label.font?.name}, size {label.fontSize}, auto {label.enableAutoSizing}");
+                    }
+                    float dx = drawn.center.x - box.center.x;
+                    if (Mathf.Abs(dx) > 3f)
+                    {
+                        off.Add($"slot {i + 1} \"{label.text}\" {dx:+0;-0} px");
+                    }
+                    if (i < 3)
+                    {
+                        heights.Add(drawn.height);
+                    }
+                }
+                yield return Shot("readme-", "labels-check");
+                Check(seen >= 3 && off.Count == 0, $"{seen} labels drawn, each centred across its icon" + (off.Count > 0 ? ": off by " + string.Join(", ", off) : ""));
+                // The kanji are full-width glyphs: as tall as a digit or taller, not shrunk to a fallback's small size.
+                TextMeshProUGUI plain = Hud.icons.Skip(3).Select(ic => ic?.GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(t => t.name.StartsWith("QuickSlotText"))).FirstOrDefault(t => t != null && !string.IsNullOrEmpty(t.text));
+                if (plain != null && heights.Count > 0)
+                {
+                    float digit = DrawnRect(plain, plain.transform.parent).height;
+                    Check(heights.Min() >= digit * 0.8f, $"the kanji labels are drawn about as tall as \"{plain.text}\" ({heights.Min():0} px, {digit:0} px)");
+                }
+            }
+            finally
+            {
+                if (saved != null)
+                {
+                    File.WriteAllText(labels, saved);
+                }
+                else
+                {
+                    File.Delete(labels);
+                }
+            }
+        }
+
+        /*
+         * The README's pictures: the classic bar with custom labels in formal kanji numerals (壱弐参...), the
+         * item wheel, and the overlay, each looking three ways around from where the save stands (pick
+         * the best background), slightly up towards the light. customLabels.json is put back after.
+         */
+        private IEnumerator ReadmeShots()
+        {
+            AllowMore(150);
+            string labels = Path.Combine(PluginFolder, LabelUtil.CustomLabelsFileName);
+            string saved = File.Exists(labels) ? File.ReadAllText(labels) : null;
+            MainCameraControl cam = MainCameraControl.main;
+            float startX = cam != null ? cam.rotationX : 0f, startY = cam != null ? cam.rotationY : 0f;
+            float originalX = startX;
+            Vector3 startPosition = Player.main.transform.position;
+            LiveMixin life = Player.main.liveMixin;
+            bool wasInvincible = life != null && life.invincible;
+            if (life != null)
+            {
+                life.invincible = true; // the Lost River's leviathans and its air
+            }
+            try
+            {
+#if SUBNAUTICA
+                File.WriteAllText(labels, "{\n  \"<Keyboard>/1\": \"壱\", \"<Keyboard>/2\": \"弐\", \"<Keyboard>/3\": \"参\", \"<Keyboard>/4\": \"肆\", \"<Keyboard>/5\": \"伍\",\n  \"<Keyboard>/6\": \"陸\", \"<Keyboard>/7\": \"漆\", \"<Keyboard>/8\": \"捌\", \"<Keyboard>/9\": \"玖\", \"<Keyboard>/0\": \"拾\"\n}\n");
+#else
+                File.WriteAllText(labels, "{\n  \"1\": \"壱\", \"2\": \"弐\", \"3\": \"参\", \"4\": \"肆\", \"5\": \"伍\",\n  \"6\": \"陸\", \"7\": \"漆\", \"8\": \"捌\", \"9\": \"玖\", \"0\": \"拾\"\n}\n");
+#endif
+                // Keyboard prompts and labels: the virtual pad that loaded the save leaves the game on the
+                // controller, which has no bindings for slots 1-10, so the labels would be empty.
+#if SUBNAUTICA
+                if (GameInput.input is GameInputSystem system)
+                {
+                    system.lastDevice = GameInput.Device.Keyboard;
+                }
+#else
+                GameInput.lastDevice = GameInput.Device.Keyboard;
+#endif
+                // The classic bar: 10 slots, filled with as many different tools and items as there are.
+                Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+                Options.slotCount = 10;
+                Options.showLabels = true;
+                Options.labelSize = 32; // bigger than the default 20, to show in a screenshot
+                Options.labelXpos = 0; // centred, whatever the player has; above the icons, where a big label still fits on screen
+                Options.labelYpos = 78;
+                QuickSlotsPlus.RedrawQuickSlots();
+                QuickSlots.DeselectImmediate();
+                var items = Inventory.main.container.Where(item => item.item != null && IsEquippable(item))
+                    .GroupBy(item => item.techType).Select(g => g.First()).Take(10).ToList();
+                for (int i = 0; i < 10; i++)
+                {
+                    QuickSlots.Unbind(i);
+                }
+                for (int i = 0; i < items.Count; i++)
+                {
+                    QuickSlots.Bind(i, items[i]);
+                }
+                QuickSlots.Select(0);
+                yield return Frames(5);
+
+                // Here first, then (Subnautica) the blood kelp and the Lost River's ghost tree, by the game's own goto names.
+                var places = new List<(string tag, Vector3? at)> { ("here", null) };
+#if SUBNAUTICA
+                // The biome command's spots first (one per biome), then goto's (bases and wrecks).
+                var spots = new[] { BiomeConsoleCommand.main != null ? BiomeConsoleCommand.main.data : null, GotoConsoleCommand.main != null ? GotoConsoleCommand.main.data : null }
+                    .Where(d => d != null && d.locations != null).SelectMany(d => d.locations).ToList();
+                if (spots.Count > 0)
+                {
+                    Log("    teleport spots: " + string.Join(", ", spots.Select(l => l.name)));
+                    foreach (var (tag, names) in new[] { ("blood-kelp", new[] { "bloodkelp" }), ("lost-river", new[] { "ghosttree", "lostriver" }) })
+                    {
+                        var spot = names.SelectMany(n => spots.Where(l => l.name.ToLowerInvariant().Replace(" ", "").Replace("_", "").Contains(n))).FirstOrDefault();
+                        if (spot != null)
+                        {
+                            places.Add((tag, spot.position));
+                        }
+                    }
+                }
+#endif
+                foreach (var (place, at) in places)
+                {
+                float? aimedY = null;
+                if (at.HasValue)
+                {
+                    Player.main.SetPosition(at.Value);
+                    // Let the world stream in around the new spot.
+                    yield return new WaitForSecondsRealtime(8f);
+                    if (cam != null && place == "lost-river")
+                    {
+                        // Face the ghost tree or a leviathan skeleton: the closest big one loaded.
+                        var big = Object.FindObjectsOfType<Renderer>()
+                            .Where(r => System.Text.RegularExpressions.Regex.IsMatch(r.name, "(?i)tree|skeleton|bones|ghost") && r.bounds.size.magnitude > 25f)
+                            .OrderBy(r => (r.bounds.center - Player.main.transform.position).sqrMagnitude).Take(12).ToList();
+                        Log("    lost river landmarks: " + string.Join(", ", big.Select(r => $"{r.name} {r.bounds.size.magnitude:0} m at {Vector3.Distance(r.bounds.center, Player.main.transform.position):0} m")));
+                        if (big.Count > 0)
+                        {
+                            cam.LookAt(big[0].bounds.center);
+                            yield return Frames(2);
+                            startX = cam.rotationX - 0f;
+                            aimedY = cam.rotationY;
+                        }
+                    }
+                }
+                for (int view = 0; view < 3; view++)
+                {
+                    if (cam != null)
+                    {
+                        cam.rotationX = startX + view * (aimedY.HasValue ? 35f : 120f);
+                        cam.rotationY = aimedY ?? 12f;
+                    }
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    yield return Shot("readme-", $"classic-custom-labels-{place}-{view + 1}");
+
+                    Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+                    QuickSlotsPlus.RedrawQuickSlots();
+                    yield return Frames(3);
+                    Wheel.HoldForTest = true;
+                    try
+                    {
+                        if (Wheel.OpenWheel())
+                        {
+                            var (x, y) = Wheel.WheelPosition(Mathf.Min(2, Wheel.WheelSlots.Count - 1));
+                            Wheel.SetPointer(x, y);
+                            yield return new WaitForSecondsRealtime(0.5f);
+                            yield return Shot("readme-", $"item-wheel-{place}-{view + 1}");
+                            Wheel.CloseWheel(false);
+                        }
+                    }
+                    finally
+                    {
+                        Wheel.HoldForTest = false;
+                        Wheel.CloseWheel(false);
+                    }
+                    yield return Frames(2);
+                    if (Wheel.OpenOverlay())
+                    {
+                        Wheel.Overlay.HoverForTest(1);
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        yield return Shot("readme-", $"overlay-{place}-{view + 1}");
+                        Wheel.Overlay.Close();
+                    }
+                    Wheel.Step(1);
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    yield return Shot("readme-", $"hud-popup-{place}-{view + 1}");
+                    yield return SwipeDone();
+                    Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+                    QuickSlotsPlus.RedrawQuickSlots();
+                    yield return Frames(3);
+                }
+                }
+            }
+            finally
+            {
+                if (saved != null)
+                {
+                    File.WriteAllText(labels, saved);
+                }
+                else
+                {
+                    File.Delete(labels);
+                }
+                if (cam != null)
+                {
+                    cam.rotationX = originalX;
+                    cam.rotationY = startY;
+                }
+                if ((Player.main.transform.position - startPosition).sqrMagnitude > 1f)
+                {
+                    Player.main.SetPosition(startPosition);
+                }
+                if (life != null)
+                {
+                    life.invincible = wasInvincible;
+                }
+            }
+            yield return Frames(2);
+            Check(true, "README screenshots saved");
+        }
+
+        // The ring's drawn disc (dark or blur), not its root, which is only an anchor.
+        private static RectTransform DrawnBackdrop(WheelRing ring)
+        {
+            Transform shown = new[] { "Backdrop", "BlurMask" }.Select(n => ring.Root.Find(n)).FirstOrDefault(b => b != null && b.gameObject.activeInHierarchy);
+            return (RectTransform)(shown ?? ring.Root);
+        }
+
+        // A rect as a share of its root canvas: 0..1 across and up.
+        private static Rect ShareOfScreen(RectTransform rect)
+        {
+            Canvas canvas = rect.GetComponentInParent<Canvas>();
+            RectTransform root = (RectTransform)(canvas != null ? canvas.rootCanvas.transform : rect.root);
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            Vector3 min = root.InverseTransformPoint(corners[0]);
+            Vector3 max = root.InverseTransformPoint(corners[2]);
+            Rect r = root.rect;
+            return Rect.MinMaxRect((min.x - r.xMin) / r.width, (min.y - r.yMin) / r.height, (max.x - r.xMin) / r.width, (max.y - r.yMin) / r.height);
+        }
+
+        private static Rect ShareOfScreen(TextMeshProUGUI text)
+        {
+            RectTransform root = (RectTransform)text.canvas.rootCanvas.transform;
+            Rect drawn = DrawnRect(text, root);
+            Rect r = root.rect;
+            return Rect.MinMaxRect((drawn.xMin - r.xMin) / r.width, (drawn.yMin - r.yMin) / r.height, (drawn.xMax - r.xMin) / r.width, (drawn.yMax - r.yMin) / r.height);
+        }
+
+        private IEnumerator MeasureLayouts(string at, Dictionary<string, Rect> parts)
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            QuickSlots.Select(filled[0]);
+            foreach (Core.HudPosition position in new[] { Core.HudPosition.BottomRight, Core.HudPosition.BottomCenter, Core.HudPosition.TopLeft })
+            {
+                Options.hudPosition = (int)position;
+                QuickSlotsPlus.RedrawQuickSlots();
+                yield return Frames(3);
+                Wheel.Step(1);
+                yield return new WaitForSecondsRealtime(0.4f);
+                if (Wheel.HudIcon != null)
+                {
+                    parts[$"{position} HUD icon"] = ShareOfScreen(Wheel.HudIcon.root);
+                }
+                if (Wheel.PopupIcons.Count > 0 && Wheel.PopupIcons[0].root.gameObject.activeInHierarchy)
+                {
+                    parts[$"{position} popup icon"] = ShareOfScreen(Wheel.PopupIcons[0].root);
+                }
+                if (position == Core.HudPosition.BottomRight)
+                {
+                    yield return LanguageShot(at, "hud-popup");
+                }
+                yield return SwipeDone();
+            }
+            Options.hudPosition = (int)Core.HudPosition.BottomRight;
+            QuickSlotsPlus.RedrawQuickSlots();
+            yield return Frames(3);
+
+            Wheel.HoldForTest = true;
+            try
+            {
+                if (Check(Wheel.OpenWheel(), $"{at}: the wheel opens"))
+                {
+                    var (x, y) = Wheel.WheelPosition(0);
+                    Wheel.SetPointer(x, y);
+                    yield return Frames(3);
+                    parts["wheel backdrop"] = ShareOfScreen(DrawnBackdrop(Wheel.Ring));
+                    parts["wheel centre icon"] = ShareOfScreen(Wheel.Ring.CentreIcon);
+                    parts["wheel item name"] = ShareOfScreen(Wheel.Ring.NameText);
+                    parts["wheel prompt"] = ShareOfScreen(Wheel.Ring.PromptLabel);
+                    yield return LanguageShot(at, "wheel");
+                    Wheel.CloseWheel(false);
+                }
+            }
+            finally
+            {
+                Wheel.HoldForTest = false;
+                Wheel.CloseWheel(false);
+            }
+            yield return Frames(2);
+            if (Check(Wheel.OpenOverlay(), $"{at}: the overlay opens"))
+            {
+                Wheel.Overlay.HoverForTest(filled[1]);
+                yield return Frames(3);
+                parts["overlay backdrop"] = ShareOfScreen(DrawnBackdrop(Wheel.Overlay.Ring));
+                parts["overlay item name"] = ShareOfScreen(Wheel.Overlay.Ring.NameText);
+                yield return LanguageShot(at, "overlay");
+                Wheel.Overlay.Close();
+            }
+            yield return Frames(2);
+
+            if (IngameMenu.main != null)
+            {
+                IngameMenu.main.Open();
+                yield return Frames(2);
+                IngameMenu.main.ChangeSubscreen("Options");
+                yield return Frames(5);
+                uGUI_OptionsPanel panel = Object.FindObjectOfType<uGUI_OptionsPanel>();
+                if (panel != null)
+                {
+                    string style = Language.main.Get("QuickbarStyle");
+                    TextMeshProUGUI row = panel.GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(t => t.text == style);
+                    Transform pane = row != null ? row.transform : null;
+                    while (pane != null && pane.parent != panel.panesContainer)
+                    {
+                        pane = pane.parent;
+                    }
+                    if (pane != null)
+                    {
+                        HarmonyLib.AccessTools.Method(typeof(uGUI_TabbedControlsPanel), "SetVisibleTab").Invoke(panel, new object[] { pane.GetSiblingIndex() });
+                        UIUtils.ScrollToShowItemInCenter(row.transform);
+                    }
+                    yield return Frames(5);
+                    Canvas.ForceUpdateCanvases();
+                    parts["options panel"] = ShareOfScreen((RectTransform)panel.transform);
+                    if (row != null)
+                    {
+                        // Its height only: the scroll position may differ a little.
+                        Rect label = ShareOfScreen(row);
+                        parts["options row label height"] = new Rect(0.5f - label.width / 2f, 0.5f, label.width, label.height);
+                    }
+                    yield return LanguageShot(at, "options");
+                }
+                IngameMenu.main.Close();
+                yield return Frames(3);
+            }
+            QuickSlots.DeselectImmediate();
         }
 
         // Every character of text has a glyph in its font, its fallbacks or TMP's global fallbacks (rich text tags and sprites aside).

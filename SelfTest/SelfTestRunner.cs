@@ -395,6 +395,18 @@ namespace QuickSlotsPlus.SelfTest
             Wheel.Overlay.Close();
         }
 
+        // The hovered icon's ring, background and item share one centre.
+        private void CheckRingCentred(WheelIcon icon, string where)
+        {
+            var parts = icon.PartCentres().ToList();
+            foreach (var part in parts)
+            {
+                Log($"    {where} part {part.name}: off {part.offset.x:0.0},{part.offset.y:0.0} size {part.size.x:0}x{part.size.y:0}");
+            }
+            float worst = parts.Count == 0 ? 0f : parts.Max(p => p.offset.magnitude);
+            Check(icon.RingOn && worst < 1f, $"{where}: the ring and the icon share a centre (worst part {worst:0.0} px off)");
+        }
+
         private IEnumerator WheelOpenState()
         {
             if (!SetUpWheelBar(out int[] filled))
@@ -430,6 +442,12 @@ namespace QuickSlotsPlus.SelfTest
             var (sectorA, sectorB) = Core.WheelGeometry.SectorEdges(1, count);
             Check(Mathf.Abs(Mathf.DeltaAngle(edgeA, sectorA)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(edgeB, sectorB)) < 0.5f,
                 $"lines mark the hovered item's sector ({edgeA:0}/{edgeB:0} vs {sectorA:0}/{sectorB:0})");
+            CheckRingCentred(Wheel.WheelIcons[1], "quick select");
+            Options.wheelDeadZone = 60;
+            Check(Mathf.Approximately(WheelInput.StickDeadZone, 0.6f), $"the Stick Dead Zone option sets how far the stick must go ({WheelInput.StickDeadZone:0.00})");
+            Options.wheelDeadZone = 40;
+            float gap = Wheel.WheelRadius - ItemWheel.HoveredIconSize / 2f - Wheel.Pointer.MarkerDistance;
+            Check(Mathf.Abs(gap - WheelPointer.MarkerEdgeGap) < 0.5f, $"quick select: the marker keeps the same gap from the hovered icon as on the overlay ({gap:0.0} px)");
             Wheel.SetPointer(0f, 0f);
             Check(!Wheel.Pointer.Visible, "no marker while pointing at the middle");
 
@@ -477,7 +495,15 @@ namespace QuickSlotsPlus.SelfTest
             // Only the wheel's and the panel's own children: every item icon has a "Background" of its own.
             string[] discs = { "Disc", "Background" };
             Transform wheelRoot = Wheel.Root.Find("Wheel");
-            Check(wheelRoot != null && !wheelRoot.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the wheel has no backdrop disc");
+            Check(wheelRoot != null && !wheelRoot.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the wheel has no light ring background");
+            yield return null;
+            Check(Wheel.BackdropRadius >= Wheel.WheelOuterEdge + ItemWheel.BackdropPadding,
+                $"quick select has the dark disc, {ItemWheel.BackdropPadding} px past its icons ({Wheel.BackdropRadius:0} vs {Wheel.WheelOuterEdge:0} px)");
+            Canvas wheelCanvas = Wheel.WheelCanvas;
+            uGUI_Pings pings = UnityEngine.Object.FindObjectOfType<uGUI_Pings>();
+            Canvas pingsCanvas = pings != null ? pings.GetComponentInParent<Canvas>() : null;
+            Check(wheelCanvas != null && wheelCanvas.overrideSorting && pingsCanvas != null && ItemWheel.SortsAbove(wheelCanvas, pingsCanvas),
+                $"quick select sorts above the compass markers ({wheelCanvas?.sortingLayerName} {wheelCanvas?.sortingOrder} vs {pingsCanvas?.name} {pingsCanvas?.sortingLayerName} {pingsCanvas?.sortingOrder})");
             Wheel.CloseWheel(false);
 
             Wheel.OpenOverlay();
@@ -496,6 +522,11 @@ namespace QuickSlotsPlus.SelfTest
             }
             Check(ring, $"the overlay's {count} slots sit on a ring of radius {overlay.RingRadius:0}, slot 1 at the top");
             Check(oneText, "each overlay slot has its hotkey label only, no separate slot number");
+            overlay.HoverForTest(1);
+            yield return Frames(2);
+            CheckRingCentred(overlay.Cells[1], "overlay");
+            float overlayGap = overlay.RingRadius - overlay.Cells[1].Size / 2f - overlay.Pointer.MarkerDistance;
+            Check(overlay.Pointer.Visible && Mathf.Abs(overlayGap - WheelPointer.MarkerEdgeGap) < 0.5f, $"overlay: the marker keeps the same gap from the hovered icon ({overlayGap:0.0} px)");
             Check(overlay.PromptText.Contains(Language.main.Get("Close")), $"the overlay shows a close prompt (\"{overlay.PromptText}\")");
             overlay.Close();
         }
@@ -610,6 +641,34 @@ namespace QuickSlotsPlus.SelfTest
             yield return Frames(3);
             float back = Wheel.UseTextFromTop;
             Check(Mathf.Abs(back - home) < 1f, $"leaving bottom centre puts the tool prompt back ({back:0} vs {home:0} px)");
+
+            Options.hudPosition = (int)Core.HudPosition.BottomCenter;
+            yield return Redraw();
+            yield return Frames(3);
+            // With a Seaglide in hand the game writes its power on the subscript line and lays the lines out again.
+            InventoryItem glide = Inventory.main.container.FirstOrDefault(i => i.item != null && i.item.GetTechType() == TechType.Seaglide);
+            if (glide == null)
+            {
+                Skip("No Seaglide in the inventory: carry one to test its power line under the compass.");
+            }
+            else
+            {
+                QuickSlots.Bind(9, glide);
+                QuickSlots.Select(9);
+                yield return new WaitForSecondsRealtime(1.5f);
+                HandReticle reticle = HandReticle.main;
+                for (Transform tr = reticle.compTextUseSubscript.transform; tr != null && tr != reticle.transform.parent; tr = tr.parent)
+                {
+                    Log($"    prompt line parent {tr.name}: layout {tr.GetComponent<UnityEngine.UI.LayoutGroup>()?.GetType().Name ?? "none"}, fitter {tr.GetComponent<UnityEngine.UI.ContentSizeFitter>() != null}");
+                }
+                float useAt = Wheel.UseTextFromTop, subAt = Wheel.UseSubscriptFromTop;
+                Check(useAt > 150f && useAt < 300f && subAt > 150f && subAt < 300f,
+                    $"with the Seaglide out, both prompt lines stay under the compass ({useAt:0} and {subAt:0} px from the top; \"{reticle.compTextUseSubscript.text}\")");
+                QuickSlots.DeselectImmediate();
+                QuickSlots.Unbind(9);
+                yield return Frames(3);
+            }
+
         }
 
         private IEnumerator WheelEmptyHotkey()
@@ -1529,7 +1588,7 @@ namespace QuickSlotsPlus.SelfTest
 #endif
             private int quickbarStyle, hudPosition, overlayPause, wheelSelect;
             private bool wheelShowLabels;
-            private float hudIconSize, hudPopupIconSize, hudPopupSeconds;
+            private float hudIconSize, hudPopupIconSize, hudPopupSeconds, wheelDeadZone;
             private InventoryItem[] binding;
             private string allowItems, customLabels;
 
@@ -1556,6 +1615,7 @@ namespace QuickSlotsPlus.SelfTest
                     hudIconSize = options.hudIconSize,
                     hudPopupIconSize = options.hudPopupIconSize,
                     hudPopupSeconds = options.hudPopupSeconds,
+                    wheelDeadZone = options.wheelDeadZone,
                     binding = (InventoryItem[])Inventory.main.quickSlots.binding.Clone(),
                     allowItems = ReadOrNull(ItemHelper.FilePath),
                     customLabels = ReadOrNull(LabelUtil.CustomLabelsPath),
@@ -1588,6 +1648,7 @@ namespace QuickSlotsPlus.SelfTest
                 options.hudIconSize = hudIconSize;
                 options.hudPopupIconSize = hudPopupIconSize;
                 options.hudPopupSeconds = hudPopupSeconds;
+                options.wheelDeadZone = wheelDeadZone;
                 if (ItemWheel.Instance != null)
                 {
                     ItemWheel.Instance.HoldForTest = false;

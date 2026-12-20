@@ -75,6 +75,9 @@ namespace QuickSlotsPlus
         [Choice(Label = "WheelSelect", TooltipLanguageId = "WheelSelect_Tooltip", Options = new[] { OptionKeys.SelectReleaseKey, OptionKeys.SelectConfirmKey })]
         public int wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
 
+        [Slider(5, 90, Label = "WheelDeadZone", TooltipLanguageId = "WheelDeadZone_Tooltip", DefaultValue = 40, Step = 5, Format = "{0:0}%")]
+        public float wheelDeadZone = 40;
+
         [Choice(Label = "OverlayPause", TooltipLanguageId = "OverlayPause_Tooltip", Options = new[] { OptionKeys.PauseSameAsPdaKey, OptionKeys.PauseAlwaysKey, OptionKeys.PauseNeverKey })]
         public int overlayPause = (int)Core.OverlayPause.SameAsPda;
 

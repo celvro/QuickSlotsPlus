@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Selección rápida: al soltar el botón de la rueda se equipa el objeto al que apuntas. Confirmar: la rueda sigue abierta hasta que pulses Seleccionar o hagas clic; Cancelar, Esc o el botón de la rueda otra vez la cierra sin cambiar el objeto.",
 	"WheelSelectRelease": "Selección rápida al soltar",
 	"WheelSelectConfirm": "Confirmar con un botón",
+	"WheelDeadZone": "Zona muerta del joystick",
+	"WheelDeadZone_Tooltip": "Cuánto hay que mover un joystick del mando antes de que señale un objeto en la rueda o la superposición. Auméntala si la selección salta al soltar el joystick.",
 	"OverlayPause": "Pausar en la vista de ranuras",
 	"OverlayPause_Tooltip": "«Igual que el PDA» sigue la opción Pausa de PDA del juego.",
 	"OverlayPauseSameAsPda": "Igual que el PDA",

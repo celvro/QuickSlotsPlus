@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Sélection rapide : relâcher la touche de la roue équipe l'objet visé. Confirmation : la roue reste ouverte jusqu'à ce que vous appuyiez sur Sélectionner ou cliquiez ; Annuler, Échap ou la touche de la roue la referme sans changer d'objet.",
 	"WheelSelectRelease": "Sélection rapide au relâchement",
 	"WheelSelectConfirm": "Confirmer avec une touche",
+	"WheelDeadZone": "Zone morte du stick",
+	"WheelDeadZone_Tooltip": "Jusqu'où pousser un stick de la manette avant qu'il ne désigne un objet sur la roue ou la superposition. Augmentez-la si la sélection saute quand vous relâchez le stick.",
 	"OverlayPause": "Pause dans la vue des emplacements",
 	"OverlayPause_Tooltip": "« Comme le PDA » suit le réglage Pause du PDA du jeu.",
 	"OverlayPauseSameAsPda": "Comme le PDA",

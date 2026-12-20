@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Brzi odabir: otpuštanje tipke kotača oprema predmet na koji pokazuješ. Potvrda: kotač ostaje otvoren dok ne pritisneš Odaberi ili klikneš; Odustani, Esc ili ponovni pritisak tipke kotača zatvara ga bez promjene predmeta.",
 	"WheelSelectRelease": "Brzi odabir pri otpuštanju",
 	"WheelSelectConfirm": "Potvrda tipkom",
+	"WheelDeadZone": "Mrtva zona palice",
+	"WheelDeadZone_Tooltip": "Koliko se palica kontrolera mora pomaknuti prije nego što pokaže predmet na kotaču ili prekrivanju. Povećajte je ako odabir skoči kad pustite palicu.",
 	"OverlayPause": "Pauziraj igru u pregledu brzog pristupa",
 	"OverlayPause_Tooltip": "„Kao PDA“ prati postavku igre \"PDA pause\".",
 	"OverlayPauseSameAsPda": "Kao PDA",

@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Seleção rápida: soltar o botão da roda equipa o item para o qual você aponta. Confirmar: a roda fica aberta até você pressionar Selecionar ou clicar; Cancelar, Esc ou o botão da roda de novo a fecha sem trocar o item.",
 	"WheelSelectRelease": "Seleção rápida ao soltar",
 	"WheelSelectConfirm": "Confirmar com um botão",
+	"WheelDeadZone": "Zona morta do analógico",
+	"WheelDeadZone_Tooltip": "Quanto o analógico do controle precisa ser empurrado antes de apontar para um item na roda ou na sobreposição. Aumente se a seleção pular quando você soltar o analógico.",
 	"OverlayPause": "Pausar jogo na visão geral dos slots",
 	"OverlayPause_Tooltip": "“Igual ao PDA” segue a configuração Pausa do PDA do jogo.",
 	"OverlayPauseSameAsPda": "Igual ao PDA",

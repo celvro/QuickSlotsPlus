@@ -135,6 +135,26 @@ namespace QuickSlotsPlus.Core
             return Math.Min(index, count - 1);
         }
 
+        /*
+         * IndexAt with some stickiness: while current is hovered it stays hovered until the pointer is
+         * Hysteresis degrees past its sector's edge (at most a quarter of a sector), so a pointer resting
+         * on an edge does not flicker between two items.
+         */
+        public const float Hysteresis = 8f;
+
+        public static int StickyIndexAt(float x, float y, int count, float deadZone, int current)
+        {
+            int index = IndexAt(x, y, count, deadZone);
+            if (index < 0 || current < 0 || current >= count || index == current)
+            {
+                return index;
+            }
+            float angle = (float)(Math.Atan2(y, x) * 180.0 / Math.PI);
+            float fromCentre = Math.Abs(Normalize(angle - AngleOf(current, count) + 180f) - 180f);
+            float sector = 360f / count;
+            return fromCentre <= sector / 2f + Math.Min(Hysteresis, sector / 4f) ? current : index;
+        }
+
         /// <summary>A radius that keeps count icons of iconSize from overlapping, but never below minRadius.</summary>
         public static float Radius(int count, float iconSize, float minRadius)
         {
@@ -210,6 +230,25 @@ namespace QuickSlotsPlus.Core
          * would run off the screen at both ends, so it narrows to the quarter that faces inwards plus a
          * little either side.
          */
+        /*
+         * The popup arc's radius around the HUD icon: clear of it with room for the step prompts in
+         * between, and wide enough that arcCount icons along span degrees do not crowd. Bottom centre,
+         * whose arc runs flat out to both sides, gets more room again: it sits low on the busy part of
+         * the screen, with the game's own text near it.
+         */
+        public static float PopupRadius(HudPosition position, float hudIconSize, float popupIconSize, int arcCount)
+        {
+            bool centre = position == HudPosition.BottomCenter;
+            float clear = hudIconSize / 2f + popupIconSize * (centre ? 1.25f : 0.75f) + (centre ? 14f : 8f);
+            if (arcCount <= 1)
+            {
+                return clear;
+            }
+            float spanRadians = ArcSpan(position) * (float)Math.PI / 180f;
+            float spacing = popupIconSize * (centre ? 1.6f : 1.15f);
+            return Math.Max(clear, spacing * (arcCount - 1) / spanRadians);
+        }
+
         public static float ArcSpan(HudPosition position)
         {
             var (x, y) = Anchor(position);
@@ -396,6 +435,69 @@ namespace QuickSlotsPlus.Core
 
         /// <summary>The angle (degrees, 0 = right, counterclockwise) an arrow from the centre to (x, y) points at.</summary>
         public static float ArrowAngle(float x, float y) => WheelGeometry.Normalize((float)(Math.Atan2(y, x) * 180.0 / Math.PI));
+    }
+
+    /*
+     * Smooths what a controller stick points at on the wheel. A direction counts only while the stick
+     * is held out: once it falls below HoldFraction of the furthest it went this push, it is being let
+     * go, and the last direction stays. After it drops into the dead zone, the spring-back that briefly
+     * shows on the opposite side is ignored for ReboundSeconds unless the stick is pushed well out.
+     */
+    public sealed class StickFilter
+    {
+        public const float HoldFraction = 0.8f;
+        public const float ReboundSeconds = 0.15f;
+        public const float FirmPush = 0.8f;
+
+        private float peak;
+        private bool inside = true;
+        private float releasedAt = float.NegativeInfinity;
+
+        /// <summary>The last direction taken (unit length), or (0, 0) before any.</summary>
+        public (float x, float y) Direction { get; private set; }
+
+        public bool HasDirection => Direction.x != 0f || Direction.y != 0f;
+
+        public void Reset()
+        {
+            peak = 0f;
+            inside = true;
+            releasedAt = float.NegativeInfinity;
+            Direction = (0f, 0f);
+        }
+
+        /// <summary>Feeds one reading at time seconds; true when it changed Direction.</summary>
+        public bool Update(float x, float y, float deadZone, float time)
+        {
+            float magnitude = (float)Math.Sqrt(x * x + y * y);
+            if (magnitude <= deadZone)
+            {
+                if (!inside)
+                {
+                    inside = true;
+                    releasedAt = time;
+                }
+                peak = 0f;
+                return false;
+            }
+            if (inside)
+            {
+                inside = false;
+                // Back out right after letting go: the stick springing past the middle, unless pushed firmly.
+                if (time - releasedAt < ReboundSeconds && magnitude < FirmPush)
+                {
+                    inside = true;
+                    return false;
+                }
+            }
+            peak = Math.Max(peak, magnitude);
+            if (magnitude < peak * HoldFraction)
+            {
+                return false;
+            }
+            Direction = (x / magnitude, y / magnitude);
+            return true;
+        }
     }
 
     /// <summary>The full overlay's ring of every quick slot, and moving around it with a controller.</summary>

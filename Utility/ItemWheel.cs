@@ -67,8 +67,11 @@ namespace QuickSlotsPlus.Utility
         private const float LabelBelowIcon = 24f;
 
         internal float BackdropRadius => wheelBackdrop != null ? wheelBackdrop.rectTransform.sizeDelta.x / 2f : 0f;
-        internal float WheelOuterEdge => wheelRadius + WheelIconSize / 2f + LabelBelowIcon;
+        internal float WheelOuterEdge => wheelRadius + HoveredIconSize / 2f + LabelBelowIcon;
         private Vector3 lastMouse;
+        internal const float HoveredIconSize = WheelIconSize * 1.2f;
+        internal float WheelRadius => wheelRadius;
+        private readonly StickFilter stick = new();
         private float wheelRadius;
         private Vector2 pointer;
         private bool cameraWasEnabled;
@@ -113,6 +116,7 @@ namespace QuickSlotsPlus.Utility
         internal TextMeshProUGUI PopupPreviousText => popupPrevious;
         internal TextMeshProUGUI PopupNextText => popupNext;
         internal IReadOnlyList<WheelIcon> PopupIcons => popupIcons;
+        internal IReadOnlyList<WheelIcon> WheelIcons => wheelIcons;
         internal WheelIcon HudIcon => hud;
         internal bool Swiping => swipeStartedAt > 0f;
         internal bool InputBlocked => inputBlocker != null && inputBlocker.activeSelf;
@@ -229,17 +233,18 @@ namespace QuickSlotsPlus.Utility
                 wheelDim.rectTransform.sizeDelta = new Vector2(8000f, 8000f);
                 wheelDim.color = new Color(0f, 0.02f, 0.05f, 0.7f);
                 wheelDim.raycastTarget = true;
-                // A near-black disc right behind the wheel, so it reads clearly against the busy PDA.
+                // A near-black disc right behind the wheel, so it reads clearly against the world and the busy PDA.
                 var backdropObject = new GameObject("Backdrop", typeof(RectTransform));
                 backdropObject.layer = go.layer;
                 wheelBackdrop = backdropObject.AddComponent<Image>();
                 wheelBackdrop.sprite = DiscSprite();
                 wheelBackdrop.color = new Color(0.01f, 0.02f, 0.03f, 0.94f);
                 wheelBackdrop.raycastTarget = false;
-                RectTransformExtensions.SetParams(wheelBackdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dimObject.transform);
+                RectTransformExtensions.SetParams(wheelBackdrop.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), wheelRoot);
                 dimObject.SetActive(false);
                 wheelGlow = new WheelPointer(wheelRoot);
-                // The pointer puts itself first; the dim goes under it.
+                // The pointer puts itself first; the disc goes under it and the dim under both.
+                backdropObject.transform.SetAsFirstSibling();
                 dimObject.transform.SetAsFirstSibling();
                 for (int i = 0; i < 20; i++)
                 {
@@ -676,11 +681,7 @@ namespace QuickSlotsPlus.Utility
             int offset = perSide - centreIndex;
             HudPosition position = options.Position;
             float spanRadians = HudLayout.ArcSpan(position) * Mathf.Deg2Rad;
-            float radius = options.hudIconSize / 2f + options.hudPopupIconSize * 0.75f + 8f;
-            if (arcCount > 1)
-            {
-                radius = Mathf.Max(radius, options.hudPopupIconSize * 1.15f * (arcCount - 1) / spanRadians);
-            }
+            float radius = HudLayout.PopupRadius(position, options.hudIconSize, options.hudPopupIconSize, arcCount);
 
             bool labels = options.wheelShowLabels;
             Vector2 previousAt = Vector2.zero, nextAt = Vector2.zero;
@@ -750,15 +751,17 @@ namespace QuickSlotsPlus.Utility
             text.rectTransform.anchoredPosition = new Vector2(x, y);
         }
 
-        // How far the game's tool prompt is moved, in its parent's space; zero when it is where the game put it.
-        private Vector3 useTextShift;
         private const float UseTextBelowTop = 190f;
+        // What was moved to put the prompt under the compass, and where it was; null while nothing is moved.
+        private RectTransform useMover, useSub;
+        private Vector3 useMoverHome, useSubHome;
 
         /*
          * The game's tool and vehicle prompt at the bottom of the screen ("Release (R2)" with a fish in
-         * hand, "Toggle Lights ..., Power 100 %" in the Seamoth) sits where the bottom-centre HUD is.
-         * With that layout it moves up under the compass, keeping its subscript line below it. The game
-         * sets the text every frame but never moves it.
+         * hand, "Power 100 %" under the Seaglide's) sits where the bottom-centre HUD is. With that
+         * layout it moves up under the compass, its subscript line keeping its place below it. The game
+         * can lay the lines out again when their text changes, so this checks every frame where they
+         * actually are and puts them back on their mark.
          */
         private void MoveUseText(bool up)
         {
@@ -767,32 +770,76 @@ namespace QuickSlotsPlus.Utility
             {
                 return;
             }
-            RectTransform text = reticle.compTextUse.rectTransform;
-            Vector3 shift = Vector3.zero;
-            if (up)
-            {
-                var canvas = reticle.compTextUse.canvas != null ? reticle.compTextUse.canvas.rootCanvas : null;
-                if (canvas == null)
-                {
-                    return;
-                }
-                RectTransform canvasRect = (RectTransform)canvas.transform;
-                Vector3 home = text.localPosition - useTextShift;
-                Vector3 homeInCanvas = canvasRect.InverseTransformPoint(text.parent.TransformPoint(home));
-                Vector3 target = new Vector3(homeInCanvas.x, canvasRect.rect.yMax - UseTextBelowTop, homeInCanvas.z);
-                shift = text.parent.InverseTransformVector(canvasRect.TransformVector(target - homeInCanvas));
-            }
-            if ((shift - useTextShift).sqrMagnitude < 0.01f)
+            Canvas canvas = reticle.compTextUse.canvas != null ? reticle.compTextUse.canvas.rootCanvas : null;
+            if (canvas == null)
             {
                 return;
             }
-            Vector3 change = shift - useTextShift;
-            useTextShift = shift;
-            text.localPosition += change;
-            if (reticle.compTextUseSubscript != null)
+            RectTransform canvasRect = (RectTransform)canvas.transform;
+            RectTransform line = reticle.compTextUse.rectTransform;
+            // The lines sit in a layout group (UseCanvas) that places them again when their text changes:
+            // move the group, which nothing lays out, and both lines go with it.
+            RectTransform mover = line;
+            if (line.parent is RectTransform group && group.GetComponent<LayoutGroup>() != null && group != canvasRect)
             {
-                RectTransform sub = reticle.compTextUseSubscript.rectTransform;
-                sub.localPosition += sub.parent == text.parent ? change : sub.parent.InverseTransformVector(text.parent.TransformVector(change));
+                mover = group;
+            }
+            RectTransform sub = reticle.compTextUseSubscript != null ? reticle.compTextUseSubscript.rectTransform : null;
+            if (sub != null && sub.IsChildOf(mover))
+            {
+                sub = null;
+            }
+            if (!up)
+            {
+                if (useMover != null)
+                {
+                    useMover.localPosition = useMoverHome;
+                    if (useSub != null)
+                    {
+                        useSub.localPosition = useSubHome;
+                    }
+                    useMover = useSub = null;
+                }
+                return;
+            }
+            if (useMover != mover)
+            {
+                useMover = mover;
+                useMoverHome = mover.localPosition;
+                useSub = sub;
+                useSubHome = sub != null ? sub.localPosition : Vector3.zero;
+            }
+            // Put the tool line itself on the mark, whatever the group's size and pivot.
+            float dy = canvasRect.rect.yMax - UseTextBelowTop - CanvasY(canvasRect, line);
+            Nudge(canvasRect, mover, dy);
+            if (sub != null)
+            {
+                Nudge(canvasRect, sub, dy);
+            }
+        }
+
+        private static float CanvasY(RectTransform canvasRect, RectTransform rect) => canvasRect.InverseTransformPoint(rect.position).y;
+
+        private static void Nudge(RectTransform canvasRect, RectTransform rect, float dy)
+        {
+            if (Mathf.Abs(dy) >= 0.5f)
+            {
+                rect.position += canvasRect.TransformVector(new Vector3(0f, dy, 0f));
+            }
+        }
+
+        /// <summary>For the self-test: where the tool prompt's subscript line is, from the root canvas's top edge.</summary>
+        internal float UseSubscriptFromTop
+        {
+            get
+            {
+                HandReticle reticle = HandReticle.main;
+                if (reticle == null || reticle.compTextUseSubscript == null || reticle.compTextUseSubscript.canvas == null)
+                {
+                    return -1f;
+                }
+                RectTransform canvasRect = (RectTransform)reticle.compTextUseSubscript.canvas.rootCanvas.transform;
+                return canvasRect.rect.yMax - CanvasY(canvasRect, reticle.compTextUseSubscript.rectTransform);
             }
         }
 
@@ -815,21 +862,21 @@ namespace QuickSlotsPlus.Utility
          * Sorts the wheel above every canvas under over (the PDA), by sorting layer first and order
          * second, or with the HUD again for null. The canvas must be active for overrideSorting to hold.
          */
-        private void SortOver(Component over)
+        private void SortOver(params Component[] over)
         {
             Canvas canvas = WheelCanvas;
             if (canvas == null)
             {
                 return;
             }
-            if (over == null)
-            {
-                canvas.overrideSorting = false;
-                return;
-            }
             Canvas top = null;
-            foreach (Canvas other in over.GetComponentsInParent<Canvas>(true).Concat(over.GetComponentsInChildren<Canvas>(true)))
+            foreach (Canvas other in over.Where(c => c != null).SelectMany(c => c.GetComponentsInParent<Canvas>(true).Concat(c.GetComponentsInChildren<Canvas>(true))))
             {
+                // Not itself, nor the overlay, which closes the wheel anyway.
+                if (other == canvas || other.transform.IsChildOf(wheelRoot) || overlay != null && other.transform.IsChildOf(overlay.transform))
+                {
+                    continue;
+                }
                 if (top == null || SortsAbove(other, top))
                 {
                     top = other;
@@ -982,6 +1029,9 @@ namespace QuickSlotsPlus.Utility
             if (wheelDim != null)
             {
                 wheelDim.gameObject.SetActive(!inWorld);
+            }
+            if (wheelBackdrop != null)
+            {
                 // Solid out to the padding; its last few pixels fade so the edge is not jagged.
                 float backdrop = (WheelOuterEdge + BackdropPadding + DiscFeather) * 2f;
                 wheelBackdrop.rectTransform.sizeDelta = new Vector2(backdrop, backdrop);
@@ -1017,6 +1067,7 @@ namespace QuickSlotsPlus.Utility
             pointer = current >= 0 ? ToVector(WheelGeometry.Position(current, count, wheelRadius)) * (inWorld ? 0.5f : 1f) : Vector2.zero;
             HoveredSlot = -1;
             WheelAimed = false;
+            stick.Reset();
             wheelFromPad = fromPad;
             wheelReleased = false;
             wheelOpenedAt = Time.unscaledTime;
@@ -1046,7 +1097,15 @@ namespace QuickSlotsPlus.Utility
             WheelOpen = true;
             wheelRoot.gameObject.SetActive(true);
             // Only once it is active: an inactive canvas drops overrideSorting.
-            SortOver(inWorld ? null : uGUI_PDA.main);
+            if (inWorld)
+            {
+                // Over the rest of the HUD: the compass, its beacon markers and the bar.
+                SortOver(wheelRoot.parent.GetComponentInParent<Canvas>()?.rootCanvas, FindObjectOfType<uGUI_Pings>());
+            }
+            else
+            {
+                SortOver(uGUI_PDA.main);
+            }
             popupGroup.alpha = 0f;
             UpdateWheel(slots);
             return true;
@@ -1163,10 +1222,11 @@ namespace QuickSlotsPlus.Utility
             {
                 return;
             }
-            Vector2 aim = WheelInput.Aim();
-            if (aim != Vector2.zero)
+            // The stick through its filter: letting go keeps the item, and its spring-back is ignored.
+            Vector2 raw = WheelInput.AimRaw();
+            if (WheelInput.Gamepad && stick.Update(raw.x, raw.y, WheelInput.StickDeadZone, Time.unscaledTime))
             {
-                pointer = aim.normalized * wheelRadius;
+                pointer = new Vector2(stick.Direction.x, stick.Direction.y) * wheelRadius;
                 WheelAimed = true;
             }
             else if (Assigning)
@@ -1195,7 +1255,7 @@ namespace QuickSlotsPlus.Utility
 
             int count = WheelSlots.Count;
             float deadZone = wheelRadius * 0.3f;
-            int index = WheelGeometry.IndexAt(pointer.x, pointer.y, count, deadZone);
+            int index = WheelGeometry.StickyIndexAt(pointer.x, pointer.y, count, deadZone, WheelSlots.IndexOf(HoveredSlot));
             HoveredSlot = index >= 0 ? WheelSlots[index] : -1;
             int current = CurrentSlot(slots);
             for (int i = 0; i < count; i++)
@@ -1203,7 +1263,7 @@ namespace QuickSlotsPlus.Utility
                 WheelIcon icon = wheelIcons[i];
                 bool hovered = i == index;
                 icon.SetRing(hovered);
-                icon.SetSize(hovered ? WheelIconSize * 1.2f : WheelIconSize);
+                icon.SetSize(hovered ? HoveredIconSize : WheelIconSize);
                 icon.SetAlpha(hovered || WheelSlots[i] == current ? 1f : 0.7f);
                 icon.SetItem(slots.binding[WheelSlots[i]]);
                 // Empty slots (only in the PDA's wheel) show dimmer, so the filled ones read first.
@@ -1216,7 +1276,7 @@ namespace QuickSlotsPlus.Utility
             // The marker follows the pointer; faint lines set the hovered item's sector apart.
             if (index >= 0)
             {
-                wheelGlow.Show(pointer, index, count, wheelRadius, WheelIconSize);
+                wheelGlow.Show(pointer, index, count, wheelRadius, WheelIconSize, HoveredIconSize);
             }
             else
             {

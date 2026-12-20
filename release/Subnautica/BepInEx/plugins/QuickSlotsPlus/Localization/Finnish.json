@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Pikavalinta: pyörän painikkeen vapauttaminen varustaa esineen, johon osoitat. Vahvistus: pyörä pysyy auki, kunnes painat Valitse tai napsautat; Peruuta, Esc tai pyörän painike uudelleen sulkee sen vaihtamatta esinettä.",
 	"WheelSelectRelease": "Pikavalinta vapautettaessa",
 	"WheelSelectConfirm": "Vahvista painikkeella",
+	"WheelDeadZone": "Sauvan kuollut alue",
+	"WheelDeadZone_Tooltip": "Kuinka pitkälle ohjaimen sauvaa on työnnettävä, ennen kuin se osoittaa esinettä kiekossa tai peittonäkymässä. Suurenna sitä, jos valinta hyppää, kun päästät sauvasta irti.",
 	"OverlayPause": "Tauota peli yleiskuvassa",
 	"OverlayPause_Tooltip": "”Kuten PDA” noudattaa pelin omaa PDA tauko -asetusta.",
 	"OverlayPauseSameAsPda": "Kuten PDA",

@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Selecció ràpida: en deixar anar el botó de la roda s'equipa l'objecte que assenyales. Confirmació: la roda es queda oberta fins que prems Selecciona o fas clic; Cancel·la, Esc o tornar a prémer el botó de la roda la tanca sense canviar l'objecte.",
 	"WheelSelectRelease": "Selecció ràpida en deixar anar",
 	"WheelSelectConfirm": "Confirma amb un botó",
+	"WheelDeadZone": "Zona morta de l'estic",
+	"WheelDeadZone_Tooltip": "Quant s'ha d'empènyer l'estic del comandament abans que assenyali un objecte a la roda o a la superposició. Augmenta-la si la selecció salta quan deixes anar l'estic.",
 	"OverlayPause": "Pausa a la vista de ranures ràpides",
 	"OverlayPause_Tooltip": "«Com el PDA» segueix l'opció \"PDA pause\" del joc.",
 	"OverlayPauseSameAsPda": "Com el PDA",

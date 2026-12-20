@@ -11,7 +11,8 @@ namespace QuickSlotsPlus.Utility
     internal static class WheelInput
     {
         // How far a stick must be pushed before it aims, 0-1.
-        internal const float StickDeadZone = 0.35f;
+        /// <summary>How far a stick must be pushed to aim the wheel or the overlay (the Stick Dead Zone option).</summary>
+        internal static float StickDeadZone => Mathf.Clamp(QuickSlotsPlus.Options.wheelDeadZone, 5f, 90f) / 100f;
 
 #if SUBNAUTICA
         public static bool WheelDown => GameInput.IsInitialized && GameInput.GetButtonDown(QuickSlotsPlus.ItemWheel);
@@ -134,6 +135,18 @@ namespace QuickSlotsPlus.Utility
             }
             var (left, right) = Sticks();
             var (x, y) = WheelRules.Aim(left.x, left.y, right.x, right.y, StickDeadZone);
+            return new Vector2(x, y);
+        }
+
+        /// <summary>Whichever stick is pushed further, unfiltered (no dead zone), up as up; zero without a controller.</summary>
+        public static Vector2 AimRaw()
+        {
+            if (!Gamepad)
+            {
+                return Vector2.zero;
+            }
+            var (left, right) = Sticks();
+            var (x, y) = WheelRules.Aim(left.x, left.y, right.x, right.y, 0f);
             return new Vector2(x, y);
         }
 

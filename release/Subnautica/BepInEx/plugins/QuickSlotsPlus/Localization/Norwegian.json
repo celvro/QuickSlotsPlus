@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Hurtigvalg: når du slipper hjulknappen, utstyres gjenstanden du peker på. Bekreft: hjulet blir stående åpent til du trykker Velg eller klikker; Avbryt, Esc eller hjulknappen igjen lukker det uten å bytte gjenstand.",
 	"WheelSelectRelease": "Hurtigvalg ved slipp",
 	"WheelSelectConfirm": "Bekreft med en knapp",
+	"WheelDeadZone": "Stikkens dødsone",
+	"WheelDeadZone_Tooltip": "Hvor langt en kontrollers stikke må skyves før den peker på en gjenstand på hjulet eller overlegget. Øk den hvis valget hopper når du slipper stikken.",
 	"OverlayPause": "Sett spillet på pause i oversikten",
 	"OverlayPause_Tooltip": "«Som PDA» følger spillets egen \"PDA pause\"-innstilling.",
 	"OverlayPauseSameAsPda": "Som PDA",

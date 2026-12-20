@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Selecție rapidă: când eliberezi butonul roții, se echipează obiectul spre care arăți. Confirmare: roata rămâne deschisă până apeși Selectează sau dai clic; Anulează, Esc sau din nou butonul roții o închide fără a schimba obiectul.",
 	"WheelSelectRelease": "Selecție rapidă la eliberare",
 	"WheelSelectConfirm": "Confirmare cu un buton",
+	"WheelDeadZone": "Zona moartă a stickului",
+	"WheelDeadZone_Tooltip": "Cât de mult trebuie împins stickul controlerului înainte să indice un obiect pe roată sau pe suprapunere. Mărește-o dacă selecția sare când eliberezi stickul.",
 	"OverlayPause": "Pauză în prezentarea compartimentelor",
 	"OverlayPause_Tooltip": "„Ca PDA” urmează setarea \"PDA pause\" a jocului.",
 	"OverlayPauseSameAsPda": "Ca PDA",

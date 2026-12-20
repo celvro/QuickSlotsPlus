@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Hızlı seçim: çark tuşunu bıraktığınızda işaret ettiğiniz eşya kuşanılır. Onayla: Seç'e basana ya da tıklayana kadar çark açık kalır; İptal, Esc veya çark tuşuna yeniden basmak eşyayı değiştirmeden kapatır.",
 	"WheelSelectRelease": "Bırakınca hızlı seçim",
 	"WheelSelectConfirm": "Tuşla onayla",
+	"WheelDeadZone": "Çubuk ölü bölgesi",
+	"WheelDeadZone_Tooltip": "Bir kumanda çubuğunun, çarktaki veya kaplamadaki bir eşyayı göstermeden önce ne kadar itilmesi gerektiği. Çubuğu bıraktığınızda seçim zıplıyorsa artırın.",
 	"OverlayPause": "Hızlı yuva görünümünde oyunu duraklat",
 	"OverlayPause_Tooltip": "“PDA ile aynı”, oyunun kendi PDA'dayken duraklatma ayarını izler.",
 	"OverlayPauseSameAsPda": "PDA ile aynı",

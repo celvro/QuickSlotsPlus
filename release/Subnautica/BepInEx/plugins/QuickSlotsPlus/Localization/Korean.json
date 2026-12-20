@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "빠른 선택: 휠 버튼을 놓으면 가리키는 아이템을 장착합니다. 확인: 선택을 누르거나 클릭할 때까지 휠이 열려 있으며, 취소, Esc 또는 휠 버튼을 다시 누르면 아이템을 바꾸지 않고 닫습니다.",
 	"WheelSelectRelease": "놓을 때 빠른 선택",
 	"WheelSelectConfirm": "버튼으로 확인",
+	"WheelDeadZone": "스틱 데드존",
+	"WheelDeadZone_Tooltip": "컨트롤러 스틱을 얼마나 밀어야 휠이나 오버레이의 아이템을 가리키는지 정합니다. 스틱을 놓을 때 선택이 튄다면 값을 높이세요.",
 	"OverlayPause": "퀵 슬롯 전체 보기 중 일시정지",
 	"OverlayPause_Tooltip": "'PDA와 동일'은 게임의 PDA 일시정지 설정을 따릅니다.",
 	"OverlayPauseSameAsPda": "PDA와 동일",

@@ -16,6 +16,12 @@ namespace QuickSlotsPlus.Utility
         private static readonly Color MarkerColour = new(0.75f, 0.97f, 1f, 0.95f);
         private static readonly Color LineColour = new(0.75f, 0.97f, 1f, 0.22f);
         private const float LineThickness = 2f;
+        /// <summary>The gap between the marker and the inner edge of the hovered icon, on every wheel.</summary>
+        internal const float MarkerGap = 12f;
+        private static readonly Vector2 MarkerSize = new Vector2(28f, 19f) * 1.2f;
+
+        /// <summary>From the hovered icon's inner edge to the marker's centre.</summary>
+        internal static float MarkerEdgeGap => MarkerGap + MarkerSize.y / 2f;
         private static Sprite markerSprite;
         private static bool markerSearched;
 
@@ -73,7 +79,11 @@ namespace QuickSlotsPlus.Utility
          * pointer: where the stick or mouse points, from the middle. hovered and count: the hovered
          * item's index on a ring of count items of iconSize at radius.
          */
-        public void Show(Vector2 pointer, int hovered, int count, float radius, float iconSize)
+        /// <summary>From the middle to the marker's centre, set by the last Show.</summary>
+        public float MarkerDistance { get; private set; }
+
+        // hoveredSize: how big the hovered icon is drawn, so the marker keeps MarkerGap from its edge.
+        public void Show(Vector2 pointer, int hovered, int count, float radius, float iconSize, float hoveredSize)
         {
             if (!root.gameObject.activeSelf)
             {
@@ -82,9 +92,9 @@ namespace QuickSlotsPlus.Utility
             Angle = WheelRules.ArrowAngle(pointer.x, pointer.y);
             float radians = Angle * Mathf.Deg2Rad;
             Vector2 direction = new(Mathf.Cos(radians), Mathf.Sin(radians));
-            float scale = Mathf.Clamp(iconSize / 60f, 1f, 2f);
-            marker.rectTransform.sizeDelta = new Vector2(28f, 19f) * scale;
-            marker.rectTransform.anchoredPosition = direction * (radius - iconSize * 0.72f);
+            marker.rectTransform.sizeDelta = MarkerSize;
+            MarkerDistance = radius - hoveredSize / 2f - MarkerGap - MarkerSize.y / 2f;
+            marker.rectTransform.anchoredPosition = direction * MarkerDistance;
             // The tab marker points up at its tab; here it points out at the ring.
             marker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Angle - 90f);
 

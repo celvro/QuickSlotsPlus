@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Selezione rapida: rilasciando il tasto della ruota si equipaggia l'oggetto indicato. Conferma: la ruota resta aperta finché non premi Seleziona o fai clic; Annulla, Esc o di nuovo il tasto della ruota la chiude senza cambiare oggetto.",
 	"WheelSelectRelease": "Selezione rapida al rilascio",
 	"WheelSelectConfirm": "Conferma con un tasto",
+	"WheelDeadZone": "Zona morta dello stick",
+	"WheelDeadZone_Tooltip": "Quanto va spinto uno stick del controller prima che indichi un oggetto sulla ruota o sulla sovrapposizione. Aumentala se la selezione salta quando rilasci lo stick.",
 	"OverlayPause": "Pausa nella panoramica slot",
 	"OverlayPause_Tooltip": "\"Come il PDA\" segue l'impostazione Pausa PDA del gioco.",
 	"OverlayPauseSameAsPda": "Come il PDA",

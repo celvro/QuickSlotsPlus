@@ -242,6 +242,21 @@ namespace QuickSlotsPlus.Tests
         }
 
         [Fact]
+        public void BottomCentreGivesThePopupMoreRoom()
+        {
+            float corner = HudLayout.PopupRadius(HudPosition.BottomRight, 88f, 52f, 5);
+            float centre = HudLayout.PopupRadius(HudPosition.BottomCenter, 88f, 52f, 5);
+            Assert.True(centre > corner, $"{centre} vs {corner}");
+            // Well clear of the 91 px it had before, which put its icons right against the HUD icon.
+            Assert.True(centre >= 115f, $"{centre}");
+            // The gap between the HUD icon's edge and a popup icon's edge fits a prompt glyph (about 32 px).
+            Assert.True(centre - 44f - 26f >= 40f);
+            // Neighbours along the flat arc do not overlap: 5 icons over 180 degrees.
+            float chord = 2f * centre * (float)System.Math.Sin(System.Math.PI / 4 / 2);
+            Assert.True(chord >= 52f * 1.4f, $"{chord}");
+        }
+
+        [Fact]
         public void SwipeIsShortAndEasesOut()
         {
             Assert.True(PopupSwipe.Seconds <= 0.1f);

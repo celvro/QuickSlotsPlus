@@ -29,7 +29,9 @@ namespace QuickSlotsPlus.Utility
             var ringObject = new GameObject("Ring", typeof(RectTransform));
             ringObject.layer = go.layer;
             ring = ringObject.AddComponent<Image>();
-            ring.sprite = bar.spriteSelected;
+            // Drawn here rather than the bar's selection sprite, whose art sits a few pixels off its centre.
+            ring.sprite = RingSprite();
+            ring.color = new Color(0.92f, 0.98f, 1f, 0.95f);
             ring.raycastTarget = false;
             RectTransformExtensions.SetParams(ring.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), root);
             ring.enabled = false;
@@ -109,6 +111,70 @@ namespace QuickSlotsPlus.Utility
         }
 
         public void SetRing(bool on) => ring.enabled = on;
+
+        private static Sprite ringSprite;
+
+        // A thin, evenly lit, anti-aliased circle: 3 px wide at the 128 px texture size, faintly glowing inward.
+        private static Sprite RingSprite()
+        {
+            if (ringSprite != null)
+            {
+                return ringSprite;
+            }
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "QuickSlotsPlusRing" };
+            var pixels = new Color32[size * size];
+            float centre = size / 2f, outer = size / 2f - 1f, width = 3.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x + 0.5f - centre) * (x + 0.5f - centre) + (y + 0.5f - centre) * (y + 0.5f - centre));
+                    float line = Mathf.Clamp01(outer - d + 0.5f) * Mathf.Clamp01(d - (outer - width) + 0.5f);
+                    float glow = d < outer - width ? Mathf.Clamp01(1f - (outer - width - d) / 6f) * 0.25f : 0f;
+                    float a = Mathf.Max(line, glow);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            ringSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            ringSprite.name = "QuickSlotsPlusRing";
+            return ringSprite;
+        }
+
+        public bool RingOn => ring.enabled;
+
+        /*
+         * Each drawn part's centre (its rect, and for a sprite the sprite's visible pixels within it)
+         * relative to the icon's own centre, for checking the ring, background and item line up.
+         */
+        public System.Collections.Generic.IEnumerable<(string name, Vector2 offset, Vector2 size)> PartCentres()
+        {
+            foreach (Graphic graphic in root.GetComponentsInChildren<Graphic>(false))
+            {
+                if (graphic == label || !graphic.enabled)
+                {
+                    continue;
+                }
+                RectTransform rt = graphic.rectTransform;
+                Rect rect = rt.rect;
+                Vector2 centre = rect.center;
+                if (graphic is Image image && image.sprite != null)
+                {
+                    // Uneven transparent padding in a tightly packed sprite moves what is drawn.
+                    Vector4 padding = UnityEngine.Sprites.DataUtility.GetPadding(image.sprite);
+                    Vector2 spriteSize = image.sprite.rect.size;
+                    if (spriteSize.x > 0f && spriteSize.y > 0f)
+                    {
+                        centre += new Vector2((padding.x - padding.z) / spriteSize.x * rect.width, (padding.y - padding.w) / spriteSize.y * rect.height) / 2f;
+                    }
+                }
+                Vector3 world = rt.TransformPoint(centre);
+                Vector2 local = root.InverseTransformPoint(world);
+                yield return (graphic.name + (graphic is Image i2 && i2.sprite != null ? "(" + i2.sprite.name + " " + i2.sprite.rect.size + " pad " + UnityEngine.Sprites.DataUtility.GetPadding(i2.sprite) + ")" : ""), local, rect.size);
+            }
+        }
 
         public void SetLabel(string text)
         {

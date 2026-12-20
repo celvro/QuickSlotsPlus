@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Hitra izbira: ko spustiš tipko kolesa, se opremi predmet, na katerega kažeš. Potrditev: kolo ostane odprto, dokler ne pritisneš Izberi ali klikneš; Prekliči, Esc ali ponovni pritisk tipke kolesa ga zapre brez menjave predmeta.",
 	"WheelSelectRelease": "Hitra izbira ob spustu",
 	"WheelSelectConfirm": "Potrditev s tipko",
+	"WheelDeadZone": "Mrtva cona palice",
+	"WheelDeadZone_Tooltip": "Kako daleč je treba potisniti palico krmilnika, preden pokaže na predmet na kolesu ali prekrivnem prikazu. Povečajte jo, če izbira ob spustu palice skoči.",
 	"OverlayPause": "Začasno ustavi igro v pregledu slotov",
 	"OverlayPause_Tooltip": "„Kot PDA“ sledi nastavitvi igre \"PDA pause\".",
 	"OverlayPauseSameAsPda": "Kot PDA",

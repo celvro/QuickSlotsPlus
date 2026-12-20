@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Chọn nhanh: thả nút vòng sẽ trang bị vật phẩm bạn đang chỉ vào. Xác nhận: vòng vẫn mở cho đến khi bạn nhấn Chọn hoặc nhấp chuột; Hủy, Esc hoặc nhấn lại nút vòng sẽ đóng mà không đổi vật phẩm.",
 	"WheelSelectRelease": "Chọn nhanh khi thả nút",
 	"WheelSelectConfirm": "Xác nhận bằng nút",
+	"WheelDeadZone": "Vùng chết của cần analog",
+	"WheelDeadZone_Tooltip": "Cần analog của tay cầm phải đẩy xa bao nhiêu trước khi chỉ vào một vật phẩm trên vòng hoặc lớp phủ. Tăng lên nếu lựa chọn bị nhảy khi bạn thả cần.",
 	"OverlayPause": "Tạm dừng trong tổng quan ô nhanh",
 	"OverlayPause_Tooltip": "\"Giống PDA\" theo cài đặt \"PDA pause\" của trò chơi.",
 	"OverlayPauseSameAsPda": "Giống PDA",

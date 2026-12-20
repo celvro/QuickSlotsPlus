@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "快速選擇：放開輪盤按鍵即裝備所指向的物品。確認：輪盤會保持開啟，直到按下選擇鍵或點擊；按取消、Esc 或再按一次輪盤按鍵會關閉輪盤且不更換物品。",
 	"WheelSelectRelease": "放開時快速選擇",
 	"WheelSelectConfirm": "按鍵確認",
+	"WheelDeadZone": "搖桿死區",
+	"WheelDeadZone_Tooltip": "手把搖桿需要推多遠才會指向輪盤或疊加介面上的物品。如果放開搖桿時選擇會跳動，請調高此值。",
 	"OverlayPause": "快捷欄位總覽時暫停遊戲",
 	"OverlayPause_Tooltip": "「與PDA相同」會依照遊戲的「個人數位助理暫停模組」設定。",
 	"OverlayPauseSameAsPda": "與PDA相同",

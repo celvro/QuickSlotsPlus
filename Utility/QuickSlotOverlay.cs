@@ -39,6 +39,7 @@ namespace QuickSlotsPlus.Utility
         private WheelPointer arrow;
         private Vector2 aimPoint;
         private bool aimFromStick;
+        private readonly StickFilter stick = new();
         private float ringRadius;
         private readonly List<WheelIcon> cells = new();
         private readonly List<WheelIcon> pickerIcons = new();
@@ -80,8 +81,11 @@ namespace QuickSlotsPlus.Utility
         /// <summary>A stick has aimed since it opened.</summary>
         public bool Aimed { get; private set; }
         internal WheelPointer Pointer => arrow;
-        internal string PromptText => prompt != null ? prompt.text : "";
         internal float RingRadius => ringRadius;
+        internal float CellSizeNow => CellSize;
+        internal string PromptText => prompt != null ? prompt.text : "";
+        internal IReadOnlyList<WheelIcon> Cells => cells;
+        internal void HoverForTest(int index) => Hovered = index;
         internal (float x, float y) CellPosition(int slot) => (cells[slot].root.anchoredPosition.x, cells[slot].root.anchoredPosition.y);
         internal bool CellHasLabel(int slot) => cells[slot].label != null && cells[slot].label.gameObject.activeSelf;
         /// <summary>Texts drawn on each slot cell: the hotkey label only, no separate slot number.</summary>
@@ -173,6 +177,7 @@ namespace QuickSlotsPlus.Utility
             padReleased = !fromPad;
             openedAt = Time.unscaledTime;
             Aimed = false;
+            stick.Reset();
             Hovered = Mathf.Clamp(ItemWheel.CurrentSlot(Slots), 0, Mathf.Max(0, Count - 1));
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -324,16 +329,19 @@ namespace QuickSlotsPlus.Utility
          */
         private void AimWithStick(int count)
         {
-            Vector2 aim = WheelInput.Aim();
-            aimFromStick = aim != Vector2.zero && count > 0;
-            if (!aimFromStick)
+            Vector2 raw = WheelInput.AimRaw();
+            bool changed = stick.Update(raw.x, raw.y, WheelInput.StickDeadZone, Time.unscaledTime);
+            // The marker follows the stick only while it is held out; the D-pad moves the hover otherwise.
+            aimFromStick = count > 0 && stick.HasDirection && raw.magnitude > WheelInput.StickDeadZone;
+            if (!changed || count <= 0)
             {
                 return;
             }
+            Vector2 aim = new(stick.Direction.x, stick.Direction.y);
             Aimed = true;
             if (PickingFor < 0)
             {
-                Hovered = WheelGeometry.IndexAt(aim.x, aim.y, count, 0f);
+                Hovered = WheelGeometry.StickyIndexAt(aim.x, aim.y, count, 0f, Hovered);
                 aimPoint = aim.normalized * ringRadius;
                 return;
             }
@@ -593,7 +601,7 @@ namespace QuickSlotsPlus.Utility
                     {
                         pointer = mouse;
                     }
-                    arrow.Show(pointer, Hovered, count, ringRadius, CellSize);
+                    arrow.Show(pointer, Hovered, count, ringRadius, CellSize, Hovered == ItemWheel.CurrentSlot(slots) ? CellSize * 1.12f : CellSize);
                 }
                 else
                 {

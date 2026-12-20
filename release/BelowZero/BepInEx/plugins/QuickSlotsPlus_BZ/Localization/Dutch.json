@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Snel selecteren: als je de wielknop loslaat, wordt het voorwerp waarnaar je wijst uitgerust. Bevestigen: het wiel blijft open tot je op Selecteren drukt of klikt; Annuleren, Esc of nogmaals de wielknop sluit het zonder het voorwerp te wijzigen.",
 	"WheelSelectRelease": "Snel selecteren bij loslaten",
 	"WheelSelectConfirm": "Bevestigen met een knop",
+	"WheelDeadZone": "Dode zone van de stick",
+	"WheelDeadZone_Tooltip": "Hoe ver een stick van de controller moet worden geduwd voordat hij naar een voorwerp op het wiel of de overlay wijst. Verhoog dit als de selectie verspringt wanneer je de stick loslaat.",
 	"OverlayPause": "Spel pauzeren in Overzicht snelvakken",
 	"OverlayPause_Tooltip": "'Zoals PDA' volgt de eigen PDA-pauze-instelling van het spel.",
 	"OverlayPauseSameAsPda": "Zoals PDA",

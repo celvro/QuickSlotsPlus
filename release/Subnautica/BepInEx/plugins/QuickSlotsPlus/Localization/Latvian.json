@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Ātrā izvēle: atlaižot riteņa pogu, tiek aprīkots priekšmets, uz kuru norādāt. Apstiprināšana: ritenis paliek atvērts, līdz nospiežat Izvēlēties vai noklikšķināt; Atcelt, Esc vai atkārtota riteņa pogas nospiešana to aizver, nemainot priekšmetu.",
 	"WheelSelectRelease": "Ātrā izvēle atlaižot",
 	"WheelSelectConfirm": "Apstiprināt ar pogu",
+	"WheelDeadZone": "Kursorsviras nedzīvā zona",
+	"WheelDeadZone_Tooltip": "Cik tālu jāpaspiež kontroliera kursorsvira, pirms tā norāda uz priekšmetu ritenī vai pārklājumā. Palieliniet to, ja atlase pārlec, kad atlaižat kursorsviru.",
 	"OverlayPause": "Pauzēt spēli ātro pogu pārskatā",
 	"OverlayPause_Tooltip": "„Kā PDA“ ievēro spēles iestatījumu \"PDA pause\".",
 	"OverlayPauseSameAsPda": "Kā PDA",

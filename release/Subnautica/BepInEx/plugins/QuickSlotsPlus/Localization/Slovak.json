@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Rýchly výber: pustením tlačidla kolesa sa vybaví predmet, na ktorý ukazujete. Potvrdenie: koleso zostane otvorené, kým nestlačíte Vybrať alebo nekliknete; Zrušiť, Esc alebo opätovné stlačenie tlačidla kolesa ho zatvorí bez zmeny predmetu.",
 	"WheelSelectRelease": "Rýchly výber pri pustení",
 	"WheelSelectConfirm": "Potvrdiť tlačidlom",
+	"WheelDeadZone": "Mŕtva zóna páčky",
+	"WheelDeadZone_Tooltip": "Ako ďaleko treba vychýliť páčku ovládača, kým ukáže na predmet na kolese alebo v prekrytí. Zvýšte ju, ak výber po pustení páčky preskočí.",
 	"OverlayPause": "Pozastaviť hru v prehľade slotov",
 	"OverlayPause_Tooltip": "„Ako PDA“ sa riadi nastavením hry PDA pozastaví čas.",
 	"OverlayPauseSameAsPda": "Ako PDA",

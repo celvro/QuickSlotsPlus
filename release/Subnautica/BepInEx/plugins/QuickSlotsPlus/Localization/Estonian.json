@@ -28,6 +28,8 @@
 	"WheelSelect_Tooltip": "Kiirvalik: ratta nupu vabastamine varustab eseme, millele osutad. Kinnitus: ratas jääb avatuks, kuni vajutad Vali või klõpsad; Tühista, Esc või ratta nupu uuesti vajutamine sulgeb selle eset muutmata.",
 	"WheelSelectRelease": "Kiirvalik vabastamisel",
 	"WheelSelectConfirm": "Kinnita nupuga",
+	"WheelDeadZone": "Pulga surnud tsoon",
+	"WheelDeadZone_Tooltip": "Kui kaugele tuleb mängupuldi pulka lükata, enne kui see osutab rattal või ülekattel olevale esemele. Suurenda seda, kui valik pulga lahtilaskmisel hüppab.",
 	"OverlayPause": "Peata mäng kiirpesade ülevaates",
 	"OverlayPause_Tooltip": "„Nagu PDA“ järgib mängu enda \"PDA pause\" seadet.",
 	"OverlayPauseSameAsPda": "Nagu PDA",

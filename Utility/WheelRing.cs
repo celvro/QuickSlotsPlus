@@ -277,6 +277,28 @@ namespace QuickSlotsPlus.Utility
         }
 
         /*
+         * Shows the cursor while the ring stays open (the overlay's item picker, a grid the mouse points
+         * at directly), or hides and holds it again.
+         */
+        public void ShowCursor(bool show) => HoldCursor(!show && Root.gameObject.activeSelf);
+
+        /// <summary>For the self-test: where the mouse is, in ring coordinates, instead of the real one.</summary>
+        internal static Vector2? MouseForTest;
+
+        /// <summary>The mouse's position in the ring's own coordinates (its middle at 0, 0).</summary>
+        public Vector2 MouseInRing()
+        {
+            if (MouseForTest.HasValue)
+            {
+                return MouseForTest.Value;
+            }
+            Canvas root = canvas.rootCanvas;
+            Camera camera = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, Input.mousePosition, camera, out Vector2 local);
+            return local;
+        }
+
+        /*
          * Hides and holds the cursor through the game's own lock (UWE.Utils.lockCursor), not Cursor
          * directly: FPSInputModule re-applies that lock every frame, which unlocked and showed the
          * cursor again each frame, so it jumped back and flickered over the middle of the ring.

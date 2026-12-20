@@ -479,6 +479,38 @@ namespace QuickSlotsPlus.SelfTest
             Check(Wheel.Overlay.PickerItems.All(item => QuickSlots.GetSlotByItem(item) < 0), "the picker lists only items not on the bar");
             yield return null;
             CheckTextsApart(Wheel.Overlay, "the picker");
+            if (Wheel.Overlay.PickerItems.Count > 1)
+            {
+                // With keyboard and mouse the cursor shows in the picker, and the item under it is hovered.
+#if SUBNAUTICA
+                var system = GameInput.input as GameInputSystem;
+                GameInput.Device device = system != null ? system.lastDevice : GameInput.Device.Keyboard;
+                if (system != null) system.lastDevice = GameInput.Device.Keyboard;
+#else
+                GameInput.Device device = GameInput.lastDevice;
+                GameInput.lastDevice = GameInput.Device.Keyboard;
+#endif
+                try
+                {
+                    var second = (RectTransform)Wheel.Overlay.Ring.Root.Find("Pick1");
+                    WheelRing.MouseForTest = second.anchoredPosition + new Vector2(10f, -8f);
+                    yield return Frames(2);
+                    Check(!Wheel.Overlay.Ring.CursorHidden, "the cursor shows in the item picker");
+                    Check(Wheel.Overlay.Hovered == 1, $"the mouse over the second item hovers it (hovered {Wheel.Overlay.Hovered})");
+                    WheelRing.MouseForTest = new Vector2(5000f, 5000f);
+                    yield return Frames(2);
+                    Check(Wheel.Overlay.Hovered == 1, "off the items, the last item hovered stays");
+                }
+                finally
+                {
+                    WheelRing.MouseForTest = null;
+#if SUBNAUTICA
+                    if (system != null) system.lastDevice = device;
+#else
+                    GameInput.lastDevice = device;
+#endif
+                }
+            }
             // Drawn over the backdrop, with both backdrops: the blur one once hid the items.
             foreach (Core.WheelBackdrop look in new[] { Core.WheelBackdrop.Dark, Core.WheelBackdrop.Blur })
             {
@@ -495,6 +527,8 @@ namespace QuickSlotsPlus.SelfTest
                 $"picking binds {Describe(picked)} to slot 2 and goes back to the slots (got {Describe(QuickSlots.binding[1])})");
             yield return null;
             Check(!Wheel.Overlay.Ring.BackdropIsBox, "back on the slots, the disc again");
+            yield return Frames(2);
+            Check(Wheel.Overlay.Ring.CursorHidden, "back on the slots, the cursor is hidden again");
             CheckTextsApart(Wheel.Overlay, "the overlay's slots");
             Wheel.Overlay.Close();
         }

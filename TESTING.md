@@ -175,6 +175,9 @@ Set Quickbar Style to Item Wheel. Do these with keyboard and mouse, then with a 
 - [ ] Quick Slot Overlay (G) / hold Cycle previous: every slot shows. Pick a slot to equip it; pick an
       empty one, or press clear (right click / Y), to fill or empty it from the picker box. Pause Game in
       Quick Slot Overlay: Same as PDA, Always and Never each do what they say.
+- [ ] Overlay with the mouse: right click clears the slot under the pointer, middle click (the wheel
+      button) closes it, as its prompt says. In an empty slot's item box the cursor shows; clicking an
+      item binds it, clicking between items does nothing.
 - [ ] PDA open, hover a tool, press Item Wheel / hold Cycle next: the assign wheel shows over the PDA;
       picking a slot binds the tool, and the PDA doesn't move its own selection meanwhile. The overlay
       doesn't open with the PDA open, and opening the PDA closes the wheel and the overlay.

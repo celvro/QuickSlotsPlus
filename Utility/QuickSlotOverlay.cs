@@ -14,7 +14,8 @@ namespace QuickSlotsPlus.Utility
      * and it can pause the game; but it is never open together with the PDA: it won't open while the
      * PDA is in use, and opening the PDA closes it (PDA_Open_Patch).
      *
-     * Mouse: move the pointer and click; the cursor is hidden. Controller: either stick or the D-pad
+     * Mouse: move the pointer and click; the cursor is hidden on the ring, and shown in the item picker,
+     * which picks the item under it. Controller: either stick or the D-pad
      * to move, Submit to choose, Cancel to close.
      * Choosing a filled slot equips it and closes the overlay; choosing an empty one lists the items in
      * the inventory that can go on the quickbar, and choosing one of those binds it to that slot.
@@ -297,7 +298,9 @@ namespace QuickSlotsPlus.Utility
             }
 
             // A click or a controller's Submit chooses what the pointer is on.
-            if (WheelInput.SubmitDown(fromPad))
+            // In the picker a click counts only on an item.
+            bool missed = PickingFor >= 0 && !fromPad && !WheelInput.Gamepad && PickerItemAt(ring.MouseInRing(), PickerItems.Count) < 0;
+            if (WheelInput.SubmitDown(fromPad) && !missed)
             {
                 Choose(Hovered);
                 if (!IsOpen)
@@ -315,6 +318,18 @@ namespace QuickSlotsPlus.Utility
          */
         private void Aim(int count)
         {
+            if (PickingFor >= 0 && !WheelInput.Gamepad)
+            {
+                // Mouse in the picker: the cursor shows, and the item under it is hovered.
+                ring.ShowCursor(true);
+                int under = PickerItemAt(ring.MouseInRing(), count);
+                if (under >= 0)
+                {
+                    Hovered = under;
+                }
+                return;
+            }
+            ring.ShowCursor(false);
             bool moved = ring.UpdatePointer();
             if (PickingFor < 0)
             {
@@ -338,6 +353,20 @@ namespace QuickSlotsPlus.Utility
                     Hovered = i;
                 }
             }
+        }
+
+        /// <summary>The picker item whose square (a grid step across) holds point, or -1.</summary>
+        private int PickerItemAt(Vector2 point, int count)
+        {
+            for (int i = 0; i < count && i < pickerIcons.Count; i++)
+            {
+                Vector2 offset = point - pickerIcons[i].root.anchoredPosition;
+                if (Mathf.Abs(offset.x) <= PickerStep / 2f && Mathf.Abs(offset.y) <= PickerStep / 2f)
+                {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         private int Navigate(int count)

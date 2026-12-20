@@ -1,0 +1,124 @@
+﻿using QuickSlotsPlus.Core;
+using UnityEngine;
+
+namespace QuickSlotsPlus.Utility
+{
+    /*
+     * The item wheel mode's buttons and sticks. Subnautica has the buttons as key bindings in the game's
+     * controls menu (QuickSlotsPlus.ItemWheel / ItemOverlay); Below Zero as keybind options in the
+     * QuickSlots+ menu. Controllers in both games use Cycle next / Cycle previous instead (see ItemWheel).
+     */
+    internal static class WheelInput
+    {
+        // How far a stick must be pushed before it aims, 0-1.
+        internal const float StickDeadZone = 0.35f;
+
+#if SUBNAUTICA
+        public static bool WheelDown => GameInput.IsInitialized && GameInput.GetButtonDown(QuickSlotsPlus.ItemWheel);
+        public static bool WheelHeld => GameInput.IsInitialized && GameInput.GetButtonHeld(QuickSlotsPlus.ItemWheel);
+        public static bool OverlayDown => GameInput.IsInitialized && GameInput.GetButtonDown(QuickSlotsPlus.ItemOverlay);
+
+        /*
+         * The sticks as the pad reports them. GameInput.GetFloat is always 0 in Subnautica's input
+         * system, and its Look vector already has sensitivity and invert-look applied, which turned the
+         * wheel upside down for inverted players.
+         */
+        private static (Vector2 left, Vector2 right) Sticks()
+        {
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            return pad == null ? (Vector2.zero, Vector2.zero) : (pad.leftStick.ReadValue(), pad.rightStick.ReadValue());
+        }
+
+        private static bool InvertMouse => GameInput.input is GameInputSystem system && system.InvertMouse;
+
+        public static string Format(GameInput.Button button) => GameInput.FormatButton(button);
+#else
+        public static bool WheelDown => Key(QuickSlotsPlus.Options.wheelKey) && Input.GetKeyDown(QuickSlotsPlus.Options.wheelKey);
+        public static bool WheelHeld => Key(QuickSlotsPlus.Options.wheelKey) && Input.GetKey(QuickSlotsPlus.Options.wheelKey);
+        public static bool OverlayDown => Key(QuickSlotsPlus.Options.overlayKey) && Input.GetKeyDown(QuickSlotsPlus.Options.overlayKey);
+
+        private static bool Key(KeyCode key) => key != KeyCode.None;
+
+        // The analog values are the raw axes; Below Zero applies invert-look later, in GetLookDelta.
+        private static (Vector2 left, Vector2 right) Sticks()
+        {
+            return (
+                new Vector2(Analog(GameInput.Button.MoveRight) - Analog(GameInput.Button.MoveLeft),
+                    Analog(GameInput.Button.MoveForward) - Analog(GameInput.Button.MoveBackward)),
+                new Vector2(Analog(GameInput.Button.LookRight) - Analog(GameInput.Button.LookLeft),
+                    Analog(GameInput.Button.LookUp) - Analog(GameInput.Button.LookDown)));
+        }
+
+        private static float Analog(GameInput.Button button) => GameInput.GetAnalogValueForButton(button);
+
+        private static bool InvertMouse => GameInput.GetInvertMouse();
+
+        public static string Format(GameInput.Button button) => uGUI.FormatButton(button);
+#endif
+
+        public static bool Gamepad => GameInput.IsPrimaryDeviceGamepad();
+
+        /// <summary>The wheel's own button as the game shows it (a pad glyph or a key name).</summary>
+        public static string WheelButtonText()
+        {
+            if (Gamepad)
+            {
+                return Format(GameInput.Button.CycleNext);
+            }
+#if SUBNAUTICA
+            return Format(QuickSlotsPlus.ItemWheel);
+#else
+            KeyCode key = QuickSlotsPlus.Options.wheelKey;
+            return key == KeyCode.None ? "" : uGUI.GetDisplayTextForBinding(GameInput.GetInputName(GameInput.GetKeyCodeAsInputName(key)));
+#endif
+        }
+
+        /*
+         * "<select> Select   <close> Close" under the wheel and the overlay, in the game's own words
+         * (ItemSelectorSelect / Close, which every game language has) and button glyphs. select is the
+         * button that picks: the wheel button itself while quick select waits for its release.
+         */
+        public static string Prompt(string select)
+        {
+            string close = Format(GameInput.Button.UICancel);
+            return $"{select} {Word("ItemSelectorSelect", "Select")}      {close} {Word("Close", "Close")}";
+        }
+
+        /// <summary>The confirm button: Submit on a pad, the left mouse button otherwise.</summary>
+        public static string SubmitText() => Format(Gamepad ? GameInput.Button.UISubmit : GameInput.Button.LeftHand);
+
+        private static string Word(string key, string english)
+        {
+            Language language = Language.main;
+            string text = language != null ? language.Get(key) : null;
+            return string.IsNullOrEmpty(text) || text == key ? english : text;
+        }
+
+        /// <summary>The stick that aims (either one), up as up; zero while neither is pushed past the dead zone.</summary>
+        public static Vector2 Aim()
+        {
+            if (!Gamepad)
+            {
+                return Vector2.zero;
+            }
+            var (left, right) = Sticks();
+            var (x, y) = WheelRules.Aim(left.x, left.y, right.x, right.y, StickDeadZone);
+            return new Vector2(x, y);
+        }
+
+        /// <summary>This frame's mouse movement, up as up whatever the invert-look setting.</summary>
+        public static Vector2 MouseDelta()
+        {
+            if (Gamepad)
+            {
+                return Vector2.zero;
+            }
+            Vector2 delta = GameInput.GetLookDelta();
+            if (InvertMouse)
+            {
+                delta.y = -delta.y;
+            }
+            return delta;
+        }
+    }
+}

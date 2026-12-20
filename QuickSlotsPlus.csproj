@@ -69,6 +69,14 @@
     <Compile Include="Utility\InputHandler.cs" />
     <Compile Include="Utility\HotKeys.cs" />
     <Compile Include="Utility\Translations.cs" />
+    <Compile Include="Utility\ItemWheel.cs" />
+    <Compile Include="Utility\QuickSlotOverlay.cs" />
+    <Compile Include="Utility\WheelIcon.cs" />
+    <Compile Include="Utility\WheelArrow.cs" />
+    <Compile Include="Utility\WheelInput.cs" />
+    <Compile Include="Utility\GameCompat.cs" />
+    <Compile Include="Patches\ItemWheel_Patches.cs" />
+    <Compile Include="Core\ItemWheel.cs" />
     <!-- Core\ uses no Unity or game types; Tests\ compiles the same files to unit test them. -->
     <Compile Include="Core\AllowItems.cs" />
     <Compile Include="Core\CachedJsonFile.cs" />

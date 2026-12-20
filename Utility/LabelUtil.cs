@@ -197,6 +197,35 @@ namespace QuickSlotsPlus.Utility
             return state == PDA.State.Closed || state == PDA.State.Closing;
         }
 
+        /// <summary>A text in the game's HUD font for the item wheel mode, or null before the HUD exists.</summary>
+        internal static TextMeshProUGUI NewText(Transform parent, string name, float fontSize)
+        {
+            TextMeshProUGUI prefab = GetTextPrefab();
+            if (prefab == null)
+            {
+                return null;
+            }
+            TextMeshProUGUI text = Object.Instantiate(prefab);
+            text.gameObject.name = name;
+            text.gameObject.layer = parent.gameObject.layer;
+            text.transform.SetParent(parent, false);
+            text.transform.localScale = Vector3.one;
+            text.gameObject.SetActive(true);
+            text.enabled = true;
+            text.text = "";
+            text.alignment = TextAlignmentOptions.Center;
+            text.enableWordWrapping = false;
+            text.raycastTarget = false;
+            text.fontSize = fontSize;
+            RectTransformExtensions.SetParams(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), parent);
+            text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 300f);
+            text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 60f);
+#if BELOWZERO
+            text.color = QuickSlotsPlus.Options.color;
+#endif
+            return text;
+        }
+
         private static TextMeshProUGUI GetTextPrefab()
         {
             // HandReticle.main first: FindObjectOfType scans every object in the scene, which made a

@@ -194,6 +194,20 @@ namespace QuickSlotsPlus
             .WithKeyboardBinding("None")
             .AvoidConflicts(GameInput.Device.Keyboard);
 
+        // Item wheel mode (Utility/ItemWheel.cs). Below Zero has these as StandardConfig keybind options.
+        // Controllers also open them by holding Cycle next / Cycle previous.
+        public static GameInput.Button ItemWheel = EnumHandler.AddEntry<GameInput.Button>("QSPItemWheel")
+            .CreateInput()
+            .SetBindable()
+            .WithKeyboardBinding(GameInputHandler.Paths.Mouse.MiddleButton)
+            .AvoidConflicts(GameInput.Device.Keyboard);
+
+        public static GameInput.Button ItemOverlay = EnumHandler.AddEntry<GameInput.Button>("QSPItemOverlay")
+            .CreateInput()
+            .SetBindable()
+            .WithKeyboardBinding(GameInputHandler.Paths.Keyboard.G)
+            .AvoidConflicts(GameInput.Device.Keyboard);
+
         // Index 0 is slot 6, so ExtraSlotButtons[i] drives quick slot index i + 5.
         // Declared after the Slot6..Slot20 fields so their initializers have already run.
         internal static readonly GameInput.Button[] ExtraSlotButtons =

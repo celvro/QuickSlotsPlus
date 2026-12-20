@@ -25,7 +25,18 @@ save further down the list, before the last X.
 2. **Bring the game window to the front first.** The game ignores controller input while it is in
    the background, and the presses then do nothing. With computer use: request full-screen control
    and left-click empty sky in the game window (top right, away from the menu buttons).
-3. Press the sequence with a virtual controller:
+3. **Park the mouse at the top of the screen.** The menu highlights whatever button the cursor
+   rests on, so a cursor left over a menu option can steal the highlight from the controller and
+   load the wrong thing. Move it to the top centre of the main display, away from every button:
+
+   ```powershell
+   Add-Type -AssemblyName System.Windows.Forms
+   $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+   [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($s.X + $s.Width / 2), ($s.Y + 5))
+   ```
+
+   (With computer use, a `mouse_move` to the top centre of the screenshot does the same.)
+4. Press the sequence with a virtual controller:
 
    ```
    python tools/Press-Pad.py --settle 3 X X down X
@@ -36,9 +47,11 @@ save further down the list, before the last X.
    before the first press. The loading screen should appear within a few seconds; if the menu is
    unchanged, the window wasn't in front. Without vgamepad, ask the user to press X, X, Down, X on
    their controller.
-4. Wait about 60 seconds for the world to load, then check with a screenshot that the HUD is up.
+5. Wait for the world to load: `.\tools\Wait-World.ps1` (add `-Game BelowZero`) returns as soon as
+   Player.log reports the load finished (usually 20-40 s), instead of a fixed sleep. Start it
+   straight after the presses. Then check with a screenshot that the HUD is up.
    Loading ends with the player in the water or in the base, with the PDA closed.
-5. From here the keyboard works: Shift+Enter opens the dev console (for `qsp_selftest`).
+6. From here the keyboard works: Shift+Enter opens the dev console (for `qsp_selftest`).
 
 ## Below Zero: ask the user
 

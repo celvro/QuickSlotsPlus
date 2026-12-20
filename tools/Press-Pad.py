@@ -8,7 +8,9 @@ installed on this PC) and presses the given buttons in order.
     python tools/Press-Pad.py --delay 0.2 circle  # back out of a menu
     python tools/Press-Pad.py --pad x360 X X down X  # virtual Xbox 360 pad instead of a DS4
 
-Buttons: X (cross), circle, square, triangle, options, up, down, left, right.
+Buttons: X (cross), circle, square, triangle, options, up, down, left, right,
+         look (nudges the right stick, which turns the camera a little: switches the game's
+         button prompts to the controller without pressing anything).
 Needs:   pip install vgamepad   (ViGEmClient bindings; the driver itself is already installed)
 
 Keep this file ASCII-only.
@@ -58,12 +60,14 @@ def main():
     parser.add_argument("--hold", type=float, default=0.08, help="seconds each button is held")
     parser.add_argument("--settle", type=float, default=1.0,
                         help="seconds to wait after plugging in the pad, so the game sees it first")
+    parser.add_argument("--stay", type=float, default=0.0,
+                        help="seconds to keep the pad plugged in afterwards (unplugging can switch prompts back)")
     parser.add_argument("--pad", choices=["ds4", "x360"], default="ds4",
                         help="virtual controller type: ds4 (Subnautica) or x360 (Below Zero, which reads XInput)")
     args = parser.parse_args()
 
     names = [name.lower() for name in args.buttons]
-    unknown = [name for name in names if name not in BUTTONS and name not in DPAD]
+    unknown = [name for name in names if name not in BUTTONS and name not in DPAD and name != "look"]
     if unknown:
         sys.exit("unknown button(s): " + ", ".join(unknown))
 
@@ -72,7 +76,9 @@ def main():
     for i, name in enumerate(names):
         if i:
             time.sleep(args.delay)
-        if args.pad == "x360":
+        if name == "look":
+            pad.right_joystick_float(x_value_float=0.45, y_value_float=0.0)
+        elif args.pad == "x360":
             pad.press_button(button=X360[name])
         elif name in DPAD:
             pad.directional_pad(direction=DPAD[name])
@@ -83,7 +89,7 @@ def main():
         pad.reset()
         pad.update()
         print("pressed", name)
-    time.sleep(0.2)
+    time.sleep(0.2 + max(0.0, args.stay))
 
 
 if __name__ == "__main__":

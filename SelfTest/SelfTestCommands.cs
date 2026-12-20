@@ -1,4 +1,6 @@
 #if SELFTEST
+using System.Collections;
+using System.IO;
 using Nautilus.Commands;
 using Nautilus.Handlers;
 using UnityEngine;
@@ -14,7 +16,153 @@ namespace QuickSlotsPlus.SelfTest
         public static void Register()
         {
             ConsoleCommandsHandler.RegisterConsoleCommands(typeof(SelfTestCommands));
-            QuickSlotsPlus.logger.LogInfo("SELF-TEST BUILD: type qsp_selftest in the dev console. Do not ship this DLL.");
+            QuickSlotsPlus.logger.LogInfo("SELF-TEST BUILD: qsp_selftest runs by itself once a save has loaded (or type it in the dev console). Do not ship this DLL.");
+        }
+
+        private static bool autoStarted;
+
+        /*
+         * Called from uGUI_QuickSlots.Init, i.e. once the HUD of a loaded world exists. The starter lives
+         * on the quickbar's own object: one made at plugin load was gone by the time a save had loaded,
+         * so the run never started.
+         */
+        internal static void ArmAutoStart(Component hud)
+        {
+            if (!autoStarted && hud.GetComponent<AutoStart>() == null)
+            {
+                hud.gameObject.AddComponent<AutoStart>();
+            }
+        }
+
+        /*
+         * Runs the self-test once per game launch, a second after the save has finished loading (the
+         * loading screen is gone and the player is in the world), so a test run needs no typing in the
+         * console. Logs how long the load took to settle, to keep the wait honest.
+         */
+        private sealed class AutoStart : MonoBehaviour
+        {
+            private const float SettleSeconds = 1f;
+            private float armedAt = -1f;
+            private float readyAt = -1f;
+
+            private void Start()
+            {
+                armedAt = Time.unscaledTime;
+            }
+
+            private void Update()
+            {
+                if (autoStarted)
+                {
+                    Destroy(this);
+                    return;
+                }
+                Player player = Player.main;
+                bool loaded = player != null && Inventory.main != null && !WaitScreen.IsWaiting
+                    && player.GetMode() == Player.Mode.Normal && !player.cinematicModeActive;
+                if (!loaded)
+                {
+                    readyAt = -1f;
+                    return;
+                }
+                if (readyAt < 0f)
+                {
+                    readyAt = Time.unscaledTime + SettleSeconds;
+                    QuickSlotsPlus.logger.LogInfo($"Self-test: world loaded {Time.unscaledTime - armedAt:0.0} s after the HUD was built; starting in {SettleSeconds} s.");
+                    return;
+                }
+                if (Time.unscaledTime >= readyAt)
+                {
+                    autoStarted = true;
+                    QuickSlotsPlus.logger.LogInfo(RunSelfTest());
+                    if (File.Exists(TourFlag))
+                    {
+                        string folder = File.ReadAllText(TourFlag).Trim();
+                        File.Delete(TourFlag);
+                        var host = new GameObject("QuickSlotsPlus Layout Tour");
+                        Object.DontDestroyOnLoad(host);
+                        host.AddComponent<LayoutTour>().folder = folder;
+                    }
+                    Destroy(this);
+                }
+            }
+        }
+
+        // tools\Run-SelfTest.ps1 -Tour writes this file, holding the folder for the screenshots; the next
+        // run then shows every HUD layout after the self-test.
+        private static string TourFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-tour");
+
+        /*
+         * After the self-test: shows the HUD popup in every position, with keyboard and then controller
+         * prompts, and saves a screenshot of each from the game itself, so the window needs no focus.
+         * The prompts' device is set directly, as a key press or a stick nudge would set it.
+         */
+        private sealed class LayoutTour : MonoBehaviour
+        {
+            internal string folder;
+
+#if SUBNAUTICA
+            private const string GameTag = "sn";
+#else
+            private const string GameTag = "bz";
+#endif
+
+            private static void UseDevice(GameInput.Device device)
+            {
+#if SUBNAUTICA
+                if (GameInput.input is GameInputSystem system)
+                {
+                    system.lastDevice = device;
+                }
+#else
+                GameInput.lastDevice = device;
+#endif
+            }
+
+            private IEnumerator Start()
+            {
+                while (SelfTestRunner.Running)
+                {
+                    yield return null;
+                }
+                var options = QuickSlotsPlus.Options;
+                int style = options.quickbarStyle, position = options.hudPosition;
+                float seconds = options.hudPopupSeconds;
+                bool labels = options.wheelShowLabels;
+                Directory.CreateDirectory(folder);
+                try
+                {
+                    options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+                    options.wheelShowLabels = true;
+                    options.hudPopupSeconds = 10;
+                    foreach (var (name, device) in new[] { ("keyboard", GameInput.Device.Keyboard), ("pad", GameInput.Device.Controller) })
+                    {
+                        foreach (Core.HudPosition at in System.Enum.GetValues(typeof(Core.HudPosition)))
+                        {
+                            UseDevice(device);
+                            options.hudPosition = (int)at;
+                            QuickSlotsPlus.RedrawQuickSlots();
+                            yield return null;
+                            Utility.ItemWheel.Instance?.Step(1);
+                            yield return new WaitForSecondsRealtime(0.3f);
+                            string file = Path.Combine(folder, $"{GameTag}-{name}-{at}.png");
+                            ScreenCapture.CaptureScreenshot(file);
+                            yield return new WaitForSecondsRealtime(0.3f);
+                            QuickSlotsPlus.logger.LogInfo($"TOUR shot {file}");
+                        }
+                    }
+                }
+                finally
+                {
+                    options.quickbarStyle = style;
+                    options.hudPosition = position;
+                    options.hudPopupSeconds = seconds;
+                    options.wheelShowLabels = labels;
+                    QuickSlotsPlus.RedrawQuickSlots();
+                    QuickSlotsPlus.logger.LogInfo("TOUR done");
+                    Destroy(gameObject);
+                }
+            }
         }
 
         [ConsoleCommand("qsp_selftest")]
@@ -29,6 +177,31 @@ namespace QuickSlotsPlus.SelfTest
             Object.DontDestroyOnLoad(host);
             host.AddComponent<SelfTestRunner>();
             return "QuickSlots+ self-test started. Don't touch the keyboard until it reports back (about 10 seconds).";
+        }
+
+        /*
+         * qsp_layout <position 0-4> <icon size> <popup icon size>: switches to the item wheel with that
+         * HUD layout (in memory only) and steps to the next item so the popup shows, for comparing
+         * layouts in screenshots. qsp_layout off goes back to the saved settings.
+         */
+        [ConsoleCommand("qsp_layout")]
+        public static string Layout(string position, float iconSize = 88, float popupSize = 52)
+        {
+            var options = QuickSlotsPlus.Options;
+            if (position == "off")
+            {
+                options.Load();
+                QuickSlotsPlus.RedrawQuickSlots();
+                return "Layout back to the saved settings.";
+            }
+            options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+            options.hudPosition = Mathf.Clamp(int.TryParse(position, out int p) ? p : 0, 0, 4);
+            options.hudIconSize = iconSize;
+            options.hudPopupIconSize = popupSize;
+            options.hudPopupSeconds = 10;
+            QuickSlotsPlus.RedrawQuickSlots();
+            Utility.ItemWheel.Instance?.Step(1);
+            return $"Layout {options.Position}, icon {iconSize}, popup {popupSize}.";
         }
     }
 }

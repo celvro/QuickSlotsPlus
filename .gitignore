@@ -7,3 +7,6 @@ QuickSlotsPlus.csproj.user
 *.dll
 .vs/
 .vscode/
+
+# Raw screenshots from tools/Run-SelfTest.ps1 -Tour (the contact sheet is kept instead)
+docs/item-wheel/tour/

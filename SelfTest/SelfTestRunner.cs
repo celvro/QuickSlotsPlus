@@ -1,4 +1,4 @@
-#if SELFTEST
+﻿#if SELFTEST
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -48,6 +48,12 @@ namespace QuickSlotsPlus.SelfTest
 
         private Snapshot snapshot;
 
+        // A whole run normally takes well under this; past it the run stops and says which test hung.
+        private const double TimeoutSeconds = 15;
+        private Stopwatch runWatch;
+        private string currentTest = "(starting)";
+        private bool finished;
+
         private static StandardConfig Options => QuickSlotsPlus.Options;
 
         private void Start()
@@ -67,6 +73,7 @@ namespace QuickSlotsPlus.SelfTest
                 }
 
                 snapshot = Snapshot.Take();
+                runWatch = Stopwatch.StartNew();
                 Log($"Starting on {Game} {QuickSlotsPlus.Version}, language {Language.main?.GetCurrentLanguage()}");
 
                 foreach (var (name, test) in Tests())
@@ -104,6 +111,533 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Translations for the current language", CurrentLanguage);
             yield return ("Performance", Performance);
             yield return ("No duplicate InputHandler after redraws", SingleInputHandler);
+            yield return ("Item wheel: classic bar hidden, HUD shows the equipped item", WheelHud);
+            yield return ("Item wheel: every HUD position and size", WheelHudLayouts);
+            yield return ("Item wheel: previous/next skip empty slots, popup shows and fades", WheelPopup);
+            yield return ("Item wheel: wheel lists filled slots only and equips the pointed one", WheelPick);
+            yield return ("Item wheel: overlay opens, pauses per setting, never with the PDA", WheelOverlay);
+            yield return ("Item wheel: overlay empty slot picks an inventory item", WheelOverlayPicker);
+            yield return ("Item wheel: open wheel takes the input, hides the crosshair, arrow and prompt", WheelOpenState);
+            yield return ("Item wheel: Esc closes the wheel and overlay, not into the pause menu", WheelEscape);
+            yield return ("Item wheel: no backdrop discs, overlay slots on a ring with one label each", WheelRingLooks);
+            yield return ("Item wheel: popup next side, button prompts and hotkey labels per position", WheelPopupPrompts);
+            yield return ("Item wheel: selection mode option", WheelSelectOption);
+            yield return ("Item wheel: previous/next slide briefly, hotkeys do not", WheelSwipe);
+            yield return ("Item wheel: bottom-centre popup fades the game's tool prompt", WheelUseText);
+            yield return ("Item wheel: classic style gives the bar back", WheelOff);
+            yield return ("Item wheel: performance", WheelPerformance);
+        }
+
+        // ---------------------------------------------------------------- item wheel
+
+        private const double BudgetWheelUpdateMs = 0.2;
+
+        private static ItemWheel Wheel => ItemWheel.Instance;
+
+        // Puts tools on slots 1, 3, 5 and 8 of a 10-slot bar, leaving the rest empty. Returns false (and
+        // skips) when the inventory has fewer than 4 tools.
+        private bool SetUpWheelBar(out int[] filled)
+        {
+            filled = new[] { 0, 2, 4, 7 };
+            Options.slotCount = 10;
+            Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+            QuickSlotsPlus.RedrawQuickSlots();
+            List<InventoryItem> tools = Inventory.main.container.Where(item => item.item != null && IsEquippable(item)).Take(4).ToList();
+            if (tools.Count < 4)
+            {
+                Skip("Fewer than 4 tools in the inventory (knife, scanner, flashlight...). Carry 4 to test the item wheel.");
+                return false;
+            }
+            QuickSlots.DeselectImmediate();
+            for (int i = 0; i < 10; i++)
+            {
+                QuickSlots.Unbind(i);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                QuickSlots.Bind(filled[i], tools[i]);
+            }
+            return true;
+        }
+
+        private IEnumerator WheelHud()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(3);
+            if (!Check(Wheel != null, "ItemWheel is on the quickbar HUD"))
+            {
+                yield break;
+            }
+            CanvasGroup group = Hud.GetComponent<CanvasGroup>();
+            Check(Wheel.BarHidden && group != null && group.alpha == 0f, $"classic bar hidden (alpha {group?.alpha})");
+            Check(Wheel.HudSlot == -1, $"nothing equipped: HUD shows no slot (got {Wheel.HudSlot + 1})");
+
+            QuickSlots.Select(filled[1]);
+            yield return Frames(3);
+            Check(Wheel.HudSlot == filled[1], $"HUD shows slot {filled[1] + 1} once it is equipped (got {Wheel.HudSlot + 1})");
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelHudLayouts()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            QuickSlots.Select(filled[0]);
+            foreach (Core.HudPosition position in Enum.GetValues(typeof(Core.HudPosition)))
+            {
+                foreach (float size in new[] { 40f, 88f, 160f })
+                {
+                    Options.hudPosition = (int)position;
+                    Options.hudIconSize = size;
+                    yield return Redraw();
+                    Wheel.Step(1);
+                    yield return SwipeDone();
+                    // In the full-screen root's own space, so it holds whatever the canvas scaling is.
+                    RectTransform root = Wheel.Root;
+                    var corners = new Vector3[4];
+                    var off = new List<string>();
+                    int icons = 0;
+                    foreach (RectTransform rect in root.GetComponentsInChildren<RectTransform>())
+                    {
+                        if (!(rect.name.StartsWith("Popup") && rect.name != "Popup" || rect.name == "Equipped"))
+                        {
+                            continue;
+                        }
+                        icons++;
+                        rect.GetWorldCorners(corners);
+                        Vector3 centre = root.InverseTransformPoint((corners[0] + corners[2]) / 2f);
+                        if (!root.rect.Contains(centre))
+                        {
+                            off.Add($"{rect.name} at {centre}");
+                        }
+                    }
+                    Check(off.Count == 0 && icons >= 2, $"{position}, size {size}: HUD icon and {icons - 1} popup icons on screen" +
+                        (off.Count > 0 ? $"; off screen {string.Join(", ", off)} (root {root.rect})" : ""));
+                }
+            }
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelPopup()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            Options.hudPopupSeconds = 0.5f;
+            yield return Redraw();
+
+            int[] expected = { filled[0], filled[1], filled[2], filled[3], filled[0] }; // wraps past the end
+            foreach (int slot in expected)
+            {
+                Wheel.Step(1);
+                yield return Frames(2);
+                Check(ItemWheel.CurrentSlot(QuickSlots) == slot, $"next goes to slot {slot + 1} (got {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+            }
+            Wheel.Step(-1);
+            yield return Frames(2);
+            Check(ItemWheel.CurrentSlot(QuickSlots) == filled[3], $"previous wraps back to slot {filled[3] + 1} (got {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+
+            Check(Wheel.PopupAlpha == 1f, $"popup shown after previous/next (alpha {Wheel.PopupAlpha})");
+            Check(Wheel.PopupSlots.Count == 4 && Wheel.PopupSlots.All(slot => Array.IndexOf(filled, slot) >= 0),
+                $"popup holds the 4 filled slots (got {string.Join(",", Wheel.PopupSlots.Select(s => s + 1))})");
+            float start = UnityEngine.Time.unscaledTime;
+            while (UnityEngine.Time.unscaledTime - start < 0.75f)
+            {
+                yield return null;
+            }
+            Check(Wheel.PopupAlpha > 0f && Wheel.PopupAlpha < 1f, $"popup fading 0.25 s after its time (alpha {Wheel.PopupAlpha})");
+            while (UnityEngine.Time.unscaledTime - start < 1.2f)
+            {
+                yield return null;
+            }
+            Check(Wheel.PopupAlpha == 0f, $"popup gone after time + fade (alpha {Wheel.PopupAlpha})");
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelPick()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            if (!Check(Wheel.OpenWheel(), "wheel opens"))
+            {
+                yield break;
+            }
+            Check(Wheel.WheelSlots.SequenceEqual(filled), $"wheel holds slots {string.Join(",", filled.Select(s => s + 1))} (got {string.Join(",", Wheel.WheelSlots.Select(s => s + 1))})");
+            Check(!MainCameraControl.main.mouseLookEnabled, "camera look is off while the wheel is open");
+
+            for (int i = 0; i < filled.Length; i++)
+            {
+                var (x, y) = Wheel.WheelPosition(i);
+                Wheel.SetPointer(x, y);
+                Check(Wheel.HoveredSlot == filled[i], $"pointing at wheel item {i} hovers slot {filled[i] + 1} (got {Wheel.HoveredSlot + 1})");
+            }
+            Wheel.SetPointer(0f, 0f);
+            Check(Wheel.HoveredSlot == -1, "centre of the wheel hovers nothing");
+
+            var (px, py) = Wheel.WheelPosition(2);
+            Wheel.SetPointer(px, py);
+            Wheel.CloseWheel(true);
+            yield return Frames(30);
+            Check(ItemWheel.CurrentSlot(QuickSlots) == filled[2], $"closing on slot {filled[2] + 1} equips it (got {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+            Check(MainCameraControl.main.mouseLookEnabled, "camera look is back after closing");
+
+            Wheel.OpenWheel();
+            Wheel.SetPointer(0f, 0f);
+            Wheel.CloseWheel(true);
+            yield return Frames(5);
+            Check(ItemWheel.CurrentSlot(QuickSlots) == filled[2], "closing on the centre keeps the equipped item");
+
+            QuickSlots.DeselectImmediate();
+            for (int i = 0; i < 10; i++)
+            {
+                QuickSlots.Unbind(i);
+            }
+            Check(!Wheel.OpenWheel() && !Wheel.WheelOpen, "with nothing on the bar the wheel does not open");
+        }
+
+        private IEnumerator WheelOverlay()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            bool pdaPause = MiscSettings.pdaPause;
+            try
+            {
+                foreach (var (setting, pda, paused) in new[] {
+                    (Core.OverlayPause.SameAsPda, false, false), (Core.OverlayPause.SameAsPda, true, true),
+                    (Core.OverlayPause.Always, false, true), (Core.OverlayPause.Never, true, false) })
+                {
+                    Options.overlayPause = (int)setting;
+                    MiscSettings.pdaPause = pda;
+                    if (!Check(Wheel.OpenOverlay(), $"overlay opens ({setting}, PDA pause {pda})"))
+                    {
+                        continue;
+                    }
+                    yield return null;
+                    Check(Wheel.Overlay.Paused == paused && UWE.FreezeTime.Contains(QuickSlotOverlay.PauseId) == paused,
+                        $"{setting} with PDA pause {pda}: paused {paused} (got {Wheel.Overlay.Paused})");
+                    Check(FPSInputModule.current.lastGroup == Wheel.Overlay, "overlay has the input");
+                    Wheel.Overlay.Close();
+                    yield return null;
+                    Check(!UWE.FreezeTime.Contains(QuickSlotOverlay.PauseId), "closing unpauses");
+                }
+            }
+            finally
+            {
+                MiscSettings.pdaPause = pdaPause;
+            }
+
+            // Opening the PDA closes the overlay; the overlay won't open over the PDA.
+            Wheel.OpenOverlay();
+            yield return null;
+            PDA pdaObject = Player.main.GetPDA();
+            pdaObject.Open();
+            yield return Frames(5);
+            Check(!Wheel.Overlay.IsOpen, "opening the PDA closes the overlay");
+            Check(!Wheel.OpenOverlay(), "the overlay does not open while the PDA is open");
+            pdaObject.Close();
+            yield return Frames(40);
+
+            // Choosing a filled slot equips it and closes the overlay.
+            Wheel.OpenOverlay();
+            yield return null;
+            Wheel.Overlay.Choose(filled[3]);
+            yield return Frames(30);
+            Check(!Wheel.Overlay.IsOpen && ItemWheel.CurrentSlot(QuickSlots) == filled[3],
+                $"choosing slot {filled[3] + 1} equips it and closes (open {Wheel.Overlay.IsOpen}, equipped {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelOverlayPicker()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            QuickSlots.Unbind(filled[3]); // frees one tool to pick
+            yield return Frames(2);
+            Wheel.OpenOverlay();
+            yield return null;
+            Wheel.Overlay.Choose(1); // slot 2 is empty
+            if (!Check(Wheel.Overlay.PickingFor == 1 && Wheel.Overlay.PickerItems.Count > 0,
+                $"choosing empty slot 2 lists bindable items (picking for {Wheel.Overlay.PickingFor + 1}, {Wheel.Overlay.PickerItems.Count} items)"))
+            {
+                Wheel.Overlay.Close();
+                yield break;
+            }
+            Check(Wheel.Overlay.PickerItems.All(item => QuickSlots.GetSlotByItem(item) < 0), "the picker lists only items not on the bar");
+            InventoryItem picked = Wheel.Overlay.PickerItems[0];
+            Wheel.Overlay.Choose(0);
+            yield return null;
+            Check(QuickSlots.binding[1] == picked && Wheel.Overlay.IsOpen && Wheel.Overlay.PickingFor == -1,
+                $"picking binds {Describe(picked)} to slot 2 and goes back to the slots (got {Describe(QuickSlots.binding[1])})");
+            Wheel.Overlay.Close();
+        }
+
+        private IEnumerator WheelOpenState()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            Wheel.HoldForTest = true; // as if the wheel button were held down
+            if (!Check(Wheel.OpenWheel(), "wheel opens"))
+            {
+                Wheel.HoldForTest = false;
+                yield break;
+            }
+            yield return null;
+            Check(Wheel.WheelOpen, "the wheel stays open while its button is held");
+            Check(Wheel.InputBlocked && !AvatarInputHandler.main.IsEnabled(), "the open wheel holds the input stack: the player neither moves nor uses the tool");
+            Check(Wheel.CrosshairHidden, "the crosshair is hidden while the wheel is open");
+            Check(Wheel.PromptText.Contains(Language.main.Get("Close")), $"the wheel shows a close prompt (\"{Wheel.PromptText}\")");
+
+            var (x, y) = Wheel.WheelPosition(1);
+            Wheel.SetPointer(x, y);
+            float expected = Core.WheelRules.ArrowAngle(x, y);
+            Check(Wheel.Arrow.Visible && Mathf.Abs(Mathf.DeltaAngle(Wheel.Arrow.Angle, expected)) < 0.5f,
+                $"the arrow points at the hovered item ({Wheel.Arrow.Angle:0} vs {expected:0} degrees)");
+            Wheel.SetPointer(0f, 0f);
+            Check(!Wheel.Arrow.Visible, "no arrow while pointing at the middle");
+
+            Wheel.HoldForTest = false;
+            yield return null;
+            Check(!Wheel.WheelOpen, "letting go of the wheel button closes it (quick select)");
+            Wheel.CloseWheel(false);
+            yield return Frames(3);
+            Check(!Wheel.InputBlocked && AvatarInputHandler.main.IsEnabled(), "closing gives the input back to the player");
+            Check(!Wheel.CrosshairHidden, "closing shows the crosshair again");
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelEscape()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            Wheel.OpenWheel();
+            IngameMenu.main.Open();
+            yield return Frames(2);
+            Check(!Wheel.WheelOpen && !IngameMenu.main.selected, "Esc with the wheel open closes the wheel and no pause menu opens");
+
+            Wheel.OpenOverlay();
+            yield return null;
+            IngameMenu.main.Open();
+            yield return Frames(2);
+            Check(!Wheel.Overlay.IsOpen && !IngameMenu.main.selected, "Esc with the overlay open closes the overlay and no pause menu opens");
+            if (IngameMenu.main.selected)
+            {
+                IngameMenu.main.Close();
+            }
+        }
+
+        private IEnumerator WheelRingLooks()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return Frames(2);
+            Wheel.OpenWheel();
+            // Only the wheel's and the panel's own children: every item icon has a "Background" of its own.
+            string[] discs = { "Disc", "Background" };
+            Transform wheelRoot = Wheel.Root.Find("Wheel");
+            Check(wheelRoot != null && !wheelRoot.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the wheel has no backdrop disc");
+            Wheel.CloseWheel(false);
+
+            Wheel.OpenOverlay();
+            yield return null;
+            QuickSlotOverlay overlay = Wheel.Overlay;
+            Transform panel = overlay.transform.Find("Panel");
+            Check(panel != null && !panel.Cast<Transform>().Any(t => Array.IndexOf(discs, t.name) >= 0), "the overlay has no backdrop disc");
+            int count = QuickSlots.slotCount;
+            bool ring = true, oneText = true;
+            for (int i = 0; i < count; i++)
+            {
+                var (x, y) = overlay.CellPosition(i);
+                var (ex, ey) = Core.WheelGeometry.Position(i, count, overlay.RingRadius);
+                ring &= Mathf.Abs(x - ex) < 0.5f && Mathf.Abs(y - ey) < 0.5f;
+                oneText &= overlay.CellTextCount(i) == 1;
+            }
+            Check(ring, $"the overlay's {count} slots sit on a ring of radius {overlay.RingRadius:0}, slot 1 at the top");
+            Check(oneText, "each overlay slot has its hotkey label only, no separate slot number");
+            Check(overlay.PromptText.Contains(Language.main.Get("Close")), $"the overlay shows a close prompt (\"{overlay.PromptText}\")");
+            overlay.Close();
+        }
+
+        private IEnumerator WheelPopupPrompts()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            Options.wheelShowLabels = true;
+            QuickSlots.Select(filled[1]);
+            foreach (Core.HudPosition position in Enum.GetValues(typeof(Core.HudPosition)))
+            {
+                Options.hudPosition = (int)position;
+                yield return Redraw();
+                Wheel.Step(1); // now on filled[2]: one item each side at least
+                yield return SwipeDone();
+                var previous = Wheel.PopupPreviousText;
+                var next = Wheel.PopupNextText;
+                bool shown = previous.gameObject.activeSelf && next.gameObject.activeSelf;
+                Check(shown && previous.text == WheelInput.Format(GameInput.Button.CyclePrev) && next.text == WheelInput.Format(GameInput.Button.CycleNext),
+                    $"{position}: Cycle previous / next buttons shown at the popup's ends (\"{previous.text}\" / \"{next.text}\")");
+                Check(next.rectTransform.anchoredPosition.x > previous.rectTransform.anchoredPosition.x,
+                    $"{position}: the next end is further right ({next.rectTransform.anchoredPosition} vs {previous.rectTransform.anchoredPosition})");
+
+                // The item after the equipped one in the popup is the one Cycle next goes to, on the next side.
+                int centre = Wheel.PopupSlots.IndexOf(ItemWheel.CurrentSlot(QuickSlots));
+                if (centre >= 0 && centre + 1 < Wheel.PopupSlots.Count && centre > 0)
+                {
+                    float nextX = Wheel.PopupIcons[centre + 1].root.anchoredPosition.x;
+                    float prevX = Wheel.PopupIcons[centre - 1].root.anchoredPosition.x;
+                    Check(nextX > prevX, $"{position}: the next item sits right of the previous one ({nextX:0} vs {prevX:0})");
+                    // Each button sits on the line from the equipped icon to the item it steps to, in the gap.
+                    foreach (var (prompt, item, which) in new[] { (previous, Wheel.PopupIcons[centre - 1], "previous"), (next, Wheel.PopupIcons[centre + 1], "next") })
+                    {
+                        Vector2 p = prompt.rectTransform.anchoredPosition, q = item.root.anchoredPosition;
+                        float along = Vector2.Dot(p, q.normalized), off = Mathf.Abs(p.x * q.normalized.y - p.y * q.normalized.x);
+                        Check(off < 2f && along > Options.hudIconSize / 2f - 1f && along < q.magnitude - Options.hudPopupIconSize / 2f + 1f,
+                            $"{position}: the {which} button sits between the equipped icon and its item ({p} toward {q})");
+                    }
+                }
+                bool labels = true;
+                for (int i = 0; i < Wheel.PopupSlots.Count; i++)
+                {
+                    WheelIcon icon = Wheel.PopupIcons[i];
+                    if (icon.Active)
+                    {
+                        labels &= icon.label != null && icon.label.gameObject.activeSelf && icon.label.text == LabelUtil.GetSlotKeyText(Wheel.PopupSlots[i]);
+                    }
+                }
+                Check(labels, $"{position}: every popup item shows its own hotkey");
+                // The equipped item's own label stays on screen (the bottom edge cut it off).
+                if (Wheel.HudIcon.label != null)
+                {
+                    TMPro.TextMeshProUGUI label = Wheel.HudIcon.label;
+                    label.ForceMeshUpdate();
+                    RectTransform canvas = (RectTransform)label.canvas.rootCanvas.transform;
+                    Vector3 bottom = canvas.InverseTransformPoint(label.rectTransform.TransformPoint(new Vector3(0f, label.textBounds.min.y, 0f)));
+                    Check(bottom.y + 2f >= canvas.rect.yMin, $"{position}: the equipped item's hotkey label is on screen ({bottom.y:0} vs edge {canvas.rect.yMin:0})");
+                }
+            }
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelSwipe()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            QuickSlots.Select(filled[1]);
+            yield return Redraw();
+            Wheel.Step(1);
+            Check(Wheel.Swiping, "a step slides the popup");
+            float started = UnityEngine.Time.unscaledTime;
+            while (Wheel.Swiping && UnityEngine.Time.unscaledTime - started < 1f)
+            {
+                yield return null;
+            }
+            float took = UnityEngine.Time.unscaledTime - started;
+            Check(!Wheel.Swiping && took <= Core.PopupSwipe.Seconds + 0.05f, $"the slide is over within {Core.PopupSwipe.Seconds} s (took {took:0.000} s, one frame of slack)");
+
+            // Ends exactly where the popup lays the items out without a slide.
+            var after = Wheel.PopupIcons.Select(i => i.root.anchoredPosition).ToList();
+            Wheel.Step(-1);
+            Wheel.Step(1);
+            yield return Frames(15);
+            bool same = Wheel.PopupIcons.Select(i => i.root.anchoredPosition).Zip(after, (a, b) => (a - b).sqrMagnitude < 0.5f).All(x => x);
+            Check(same, "the slide ends at the same spots as an unanimated popup");
+
+            // A slot picked with its own hotkey (QuickSlots.Select, as the hotkey does) does not slide.
+            QuickSlots.Select(filled[0]);
+            yield return null;
+            Check(!Wheel.Swiping, "picking a slot directly does not slide");
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelUseText()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            Options.hudPopupSeconds = 0.5f;
+            Options.hudPosition = (int)Core.HudPosition.BottomCenter;
+            QuickSlots.Select(filled[1]);
+            yield return Redraw();
+            Wheel.Step(1);
+            yield return Frames(3);
+            Check(Wheel.UseTextAlpha < 0.05f, $"bottom centre: the tool prompt is hidden while the popup shows (alpha {Wheel.UseTextAlpha:0.00})");
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(Wheel.UseTextAlpha > 0.95f, $"bottom centre: the tool prompt comes back when the popup has faded (alpha {Wheel.UseTextAlpha:0.00})");
+
+            Options.hudPosition = (int)Core.HudPosition.BottomRight;
+            yield return Redraw();
+            Wheel.Step(1);
+            yield return Frames(3);
+            Check(Wheel.UseTextAlpha > 0.95f, $"a corner popup leaves the tool prompt alone (alpha {Wheel.UseTextAlpha:0.00})");
+            QuickSlots.DeselectImmediate();
+        }
+
+        private IEnumerator WheelSelectOption()
+        {
+            yield return null;
+            Check(Options.SelectMode == Core.WheelSelectMode.QuickRelease || Options.wheelSelect != 0,
+                "selection defaults to quick select on release");
+            Options.wheelSelect = (int)Core.WheelSelectMode.Confirm;
+            Check(Options.SelectMode == Core.WheelSelectMode.Confirm, "confirm mode can be chosen");
+            Options.wheelSelect = 7;
+            Check(Options.SelectMode == Core.WheelSelectMode.Confirm, "an out-of-range value is clamped");
+            Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
+            Check(Core.WheelRules.OnRelease(Core.WheelSelectMode.Confirm, true, ItemWheel.TapTime / 2f, false, ItemWheel.TapTime) == Core.WheelRelease.Step,
+                $"a pad tap under {ItemWheel.TapTime} s still steps in either mode");
+        }
+
+        private IEnumerator WheelOff()
+        {
+            Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+            yield return Redraw();
+            CanvasGroup group = Hud.GetComponent<CanvasGroup>();
+            Check((group == null || group.alpha == 1f) && (Wheel == null || !Wheel.BarHidden), "classic style: bar visible, nothing taken over");
+            Options.slotCount = 10;
+            yield return Redraw();
+            CheckBar(10, "classic style after the wheel");
+        }
+
+        private IEnumerator WheelPerformance()
+        {
+            Options.slotCount = 20;
+            Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+            yield return Redraw();
+            if (Wheel == null)
+            {
+                Fail("no ItemWheel");
+                yield break;
+            }
+            Time("ItemWheel.Update, 20 slots", 2000, BudgetWheelUpdateMs, Wheel.Update);
+            if (Wheel.OpenWheel())
+            {
+                Time("ItemWheel.Update, wheel open", 2000, BudgetWheelUpdateMs * 2, Wheel.Update);
+                Wheel.CloseWheel(false);
+            }
         }
 
         // ---------------------------------------------------------------- tests
@@ -486,6 +1020,17 @@ namespace QuickSlotsPlus.SelfTest
             yield return null;
         }
 
+        /// <summary>Waits for the popup's short slide after a step, so positions are the final ones.</summary>
+        private IEnumerator SwipeDone()
+        {
+            float until = UnityEngine.Time.unscaledTime + 1f;
+            while (Wheel.Swiping && UnityEngine.Time.unscaledTime < until)
+            {
+                yield return null;
+            }
+            yield return null;
+        }
+
         private static IEnumerator Frames(int count)
         {
             for (int i = 0; i < count; i++)
@@ -602,6 +1147,8 @@ namespace QuickSlotsPlus.SelfTest
         private IEnumerator Guard(string name, IEnumerator test)
         {
             Log($"--- {name}");
+            currentTest = name;
+            double startedAt = runWatch?.Elapsed.TotalSeconds ?? 0;
             int errorsBefore = unityErrors.Count;
             while (true)
             {
@@ -622,6 +1169,8 @@ namespace QuickSlotsPlus.SelfTest
                 yield return current;
             }
 
+            double took = (runWatch?.Elapsed.TotalSeconds ?? 0) - startedAt;
+            Log($"    took {took.ToString("0.00", CultureInfo.InvariantCulture)} s");
             var newErrors = unityErrors.Skip(errorsBefore).ToList();
             Check(newErrors.Count == 0, $"{name}: no errors or exceptions logged" +
                 (newErrors.Count > 0 ? ":\n    " + string.Join("\n    ", newErrors.Take(5)) : ""));
@@ -694,8 +1243,29 @@ namespace QuickSlotsPlus.SelfTest
             ErrorMessage.AddError($"QuickSlots+ self-test: {what}");
         }
 
+        /*
+         * The timeout: a test waiting on something that never happens (a menu that does not open, a
+         * frame count that never comes) would otherwise leave the run, and the user's settings, stuck.
+         */
+        private void Update()
+        {
+            if (finished || runWatch == null || runWatch.Elapsed.TotalSeconds <= TimeoutSeconds)
+            {
+                return;
+            }
+            StopAllCoroutines();
+            Application.logMessageReceived -= OnUnityLog;
+            Fail($"timed out after {TimeoutSeconds} s, in \"{currentTest}\"");
+            Finish();
+        }
+
         private void Finish()
         {
+            if (finished)
+            {
+                return;
+            }
+            finished = true;
             try
             {
                 snapshot?.RestoreAll();
@@ -706,7 +1276,8 @@ namespace QuickSlotsPlus.SelfTest
                 Fail($"restoring your settings threw {ex}. Restart the game before playing on.");
             }
 
-            string summary = $"QuickSlots+ self-test: {passed} passed, {failed} failed, {skipped} skipped. Details in BepInEx/LogOutput.log";
+            string took = runWatch != null ? $" in {runWatch.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s" : "";
+            string summary = $"QuickSlots+ self-test: {passed} passed, {failed} failed, {skipped} skipped{took}. Details in BepInEx/LogOutput.log";
             QuickSlotsPlus.logger.Log(failed > 0 ? BepInEx.Logging.LogLevel.Error : BepInEx.Logging.LogLevel.Message, $"{Tag} {summary}");
             ErrorMessage.AddMessage(summary);
             Running = false;
@@ -751,6 +1322,9 @@ namespace QuickSlotsPlus.SelfTest
 #if BELOWZERO
             private Color color;
 #endif
+            private int quickbarStyle, hudPosition, overlayPause, wheelSelect;
+            private bool wheelShowLabels;
+            private float hudIconSize, hudPopupIconSize, hudPopupSeconds;
             private InventoryItem[] binding;
             private string allowItems, customLabels;
 
@@ -769,6 +1343,14 @@ namespace QuickSlotsPlus.SelfTest
 #if BELOWZERO
                     color = options.color,
 #endif
+                    quickbarStyle = options.quickbarStyle,
+                    hudPosition = options.hudPosition,
+                    overlayPause = options.overlayPause,
+                    wheelSelect = options.wheelSelect,
+                    wheelShowLabels = options.wheelShowLabels,
+                    hudIconSize = options.hudIconSize,
+                    hudPopupIconSize = options.hudPopupIconSize,
+                    hudPopupSeconds = options.hudPopupSeconds,
                     binding = (InventoryItem[])Inventory.main.quickSlots.binding.Clone(),
                     allowItems = ReadOrNull(ItemHelper.FilePath),
                     customLabels = ReadOrNull(LabelUtil.CustomLabelsPath),
@@ -793,6 +1375,20 @@ namespace QuickSlotsPlus.SelfTest
 #if BELOWZERO
                 options.color = color;
 #endif
+                options.quickbarStyle = quickbarStyle;
+                options.hudPosition = hudPosition;
+                options.overlayPause = overlayPause;
+                options.wheelSelect = wheelSelect;
+                options.wheelShowLabels = wheelShowLabels;
+                options.hudIconSize = hudIconSize;
+                options.hudPopupIconSize = hudPopupIconSize;
+                options.hudPopupSeconds = hudPopupSeconds;
+                if (ItemWheel.Instance != null)
+                {
+                    ItemWheel.Instance.HoldForTest = false;
+                }
+                ItemWheel.Instance?.CloseWheel(false);
+                ItemWheel.Instance?.Overlay?.Close();
             }
 
             public void RestoreAll()

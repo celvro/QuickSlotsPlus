@@ -12,6 +12,10 @@ namespace QuickSlotsPlus.Patches
         public static void Postfix(uGUI_QuickSlots __instance)
         {
             LabelUtil.DrawLabels(__instance);
+            ItemWheel.Attach(__instance);
+#if SELFTEST
+            SelfTest.SelfTestCommands.ArmAutoStart(__instance);
+#endif
         }
     }
 }

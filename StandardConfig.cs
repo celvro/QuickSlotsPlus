@@ -47,6 +47,55 @@ namespace QuickSlotsPlus
         [Slider(-20, 100, Label = "LabelVertical", DefaultValue = 0), OnChange(nameof(RedrawQuickSlots))]
         public float labelYpos = 0;
 
+        /*
+         * Item wheel mode. The choices are indexes into Core.QuickbarStyle, Core.HudPosition and
+         * Core.OverlayPause; the game translates each option string itself (uGUI_Choice), so they are
+         * language ids, listed in OptionKeys.
+         */
+        [Choice(Label = "QuickbarStyle", TooltipLanguageId = "QuickbarStyle_Tooltip", Options = new[] { OptionKeys.StyleClassicKey, OptionKeys.StyleWheelKey }), OnChange(nameof(RedrawQuickSlots))]
+        public int quickbarStyle = (int)Core.QuickbarStyle.Classic;
+
+        [Toggle(Label = "WheelShowLabels"), OnChange(nameof(RedrawQuickSlots))]
+        public bool wheelShowLabels = true;
+
+        [Choice(Label = "HudPosition", Options = new[] {
+            OptionKeys.BottomRightKey, OptionKeys.BottomCenterKey, OptionKeys.BottomLeftKey, OptionKeys.TopLeftKey, OptionKeys.TopRightKey }),
+            OnChange(nameof(RedrawQuickSlots))]
+        public int hudPosition = (int)Core.HudPosition.BottomRight;
+
+        [Slider(40, 160, Label = "HudIconSize", DefaultValue = 88, Step = 4), OnChange(nameof(RedrawQuickSlots))]
+        public float hudIconSize = 88;
+
+        [Slider(24, 100, Label = "HudPopupIconSize", DefaultValue = 52, Step = 4), OnChange(nameof(RedrawQuickSlots))]
+        public float hudPopupIconSize = 52;
+
+        [Slider(0.5f, 10, Label = "HudPopupSeconds", DefaultValue = 2, Step = 0.5f, Format = "{0:0.0}")]
+        public float hudPopupSeconds = 2;
+
+        [Choice(Label = "WheelSelect", TooltipLanguageId = "WheelSelect_Tooltip", Options = new[] { OptionKeys.SelectReleaseKey, OptionKeys.SelectConfirmKey })]
+        public int wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
+
+        [Choice(Label = "OverlayPause", TooltipLanguageId = "OverlayPause_Tooltip", Options = new[] { OptionKeys.PauseSameAsPdaKey, OptionKeys.PauseAlwaysKey, OptionKeys.PauseNeverKey })]
+        public int overlayPause = (int)Core.OverlayPause.SameAsPda;
+
+#if BELOWZERO
+        // Subnautica has these as key bindings in the game's own controls menu (QuickSlotsPlus.ItemWheel).
+        [Keybind(Label = "OptionQSPItemWheel")]
+        public KeyCode wheelKey = KeyCode.Mouse2;
+
+        [Keybind(Label = "OptionQSPItemOverlay")]
+        public KeyCode overlayKey = KeyCode.G;
+#endif
+
+        [Newtonsoft.Json.JsonIgnore]
+        public Core.QuickbarStyle Style => (Core.QuickbarStyle)quickbarStyle;
+        [Newtonsoft.Json.JsonIgnore]
+        public Core.HudPosition Position => (Core.HudPosition)Mathf.Clamp(hudPosition, 0, 4);
+        [Newtonsoft.Json.JsonIgnore]
+        public Core.WheelSelectMode SelectMode => (Core.WheelSelectMode)Mathf.Clamp(wheelSelect, 0, 1);
+        [Newtonsoft.Json.JsonIgnore]
+        public Core.OverlayPause Pause => (Core.OverlayPause)Mathf.Clamp(overlayPause, 0, 2);
+
 #if BELOWZERO
         [Keybind(Label = "OptionSlot6"), OnChange(nameof(RedrawQuickSlots))]
         public KeyCode HotKey6 = KeyCode.Alpha6;
@@ -101,5 +150,22 @@ namespace QuickSlotsPlus
         {
             QuickSlotsPlus.RedrawQuickSlots();
         }
+    }
+
+    /// <summary>Language ids of the choice options; Test-Release finds them by their Key suffix.</summary>
+    internal static class OptionKeys
+    {
+        public const string StyleClassicKey = "QuickbarStyleClassic";
+        public const string StyleWheelKey = "QuickbarStyleWheel";
+        public const string BottomRightKey = "HudBottomRight";
+        public const string BottomCenterKey = "HudBottomCenter";
+        public const string BottomLeftKey = "HudBottomLeft";
+        public const string TopLeftKey = "HudTopLeft";
+        public const string TopRightKey = "HudTopRight";
+        public const string SelectReleaseKey = "WheelSelectRelease";
+        public const string SelectConfirmKey = "WheelSelectConfirm";
+        public const string PauseSameAsPdaKey = "OverlayPauseSameAsPda";
+        public const string PauseAlwaysKey = "OverlayPauseAlways";
+        public const string PauseNeverKey = "OverlayPauseNever";
     }
 }

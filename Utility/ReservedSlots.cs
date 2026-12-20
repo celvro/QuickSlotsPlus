@@ -24,10 +24,10 @@ namespace QuickSlotsPlus.Utility
         internal static uGUI_ItemIcon PointerIcon;
 
         /// <summary>For the self-test: act as if the PDA inventory were open, or closed (null: as it is).</summary>
-        internal static bool? PdaForTest;
+        internal static bool? PdaForTest = null;
 
         /// <summary>For the self-test: the hovered slot while the PDA is open, in place of the pointer (-1: none).</summary>
-        internal static int? HoverForTest;
+        internal static int? HoverForTest = null;
 
         private uGUI_QuickSlots bar;
         private uGUI_ItemIcon[] madeFor;

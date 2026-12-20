@@ -6,7 +6,7 @@ namespace QuickSlotsPlus.Tests
     public class RunTimeoutTests
     {
         [Fact]
-        public void NoHistoryUsesTheMinimum() => Assert.Equal(RunTimeout.Minimum, RunTimeout.For(new double[0]));
+        public void NoHistoryAllowsAWholeFirstRun() => Assert.Equal(RunTimeout.FirstRun, RunTimeout.For(new double[0]));
 
         [Fact]
         public void ShortRunsKeepTheMinimum() => Assert.Equal(RunTimeout.Minimum, RunTimeout.For(new[] { 3.0, 4.0 }));

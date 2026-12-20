@@ -45,8 +45,14 @@ $log = $info.PlayerLog
 
 $gameDir = $info.Dir
 $tourFolder = Join-Path (Split-Path $tools) 'docs\item-wheel\tour'
-if ($Tour) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-tour') -Value $tourFolder }
-if ($Only) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-only') -Value $Only }
+$tourFile = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-tour'
+if ($Tour) { Set-Content -Path $tourFile -Value $tourFolder }
+elseif (Test-Path $tourFile) { Remove-Item $tourFile }
+# A run that never reached the world leaves its -Only file behind: without -Only, remove it, or the
+# full run silently runs only those tests.
+$onlyFile = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-only'
+if ($Only) { Set-Content -Path $onlyFile -Value $Only }
+elseif (Test-Path $onlyFile) { Remove-Item $onlyFile }
 
 # HeroShot's lined-up views live in the repo; the game reads and writes its own copy.
 $heroViews = Join-Path $tools 'hero-views.txt'

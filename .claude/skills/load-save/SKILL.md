@@ -53,10 +53,12 @@ save further down the list, before the last X.
    Loading ends with the player in the water or in the base, with the PDA closed.
 6. From here the keyboard works: Shift+Enter opens the dev console (for `qsp_selftest`).
 
-## Below Zero
+## Below Zero: try the pad, then ask the user
 
-Below Zero loads the same way (same buttons). On 2026-12-20 its menu once ignored the virtual pad;
-that no longer happens. If the menu doesn't react, bring the window to the front and try again
-before asking the user to press X, X, Down, X on their controller.
+Below Zero uses the same buttons, and a real controller loads it. The virtual pad doesn't: its menu
+switches to controller prompts ("X Select") but ignores every press. That was seen with a DS4 and an
+Xbox 360 pad, with longer settle and delay times and the window in front, and again on 2026-12-20
+after it was thought fixed. Try the pad once; if the menu hasn't moved, ask the user to press X, X,
+Down, X on their controller, then run the rest yourself. `tools\Run-SelfTest.ps1` does exactly that.
 
 Don't click or keyboard-navigate the main menu (see CLAUDE.md, "Debugging in game").

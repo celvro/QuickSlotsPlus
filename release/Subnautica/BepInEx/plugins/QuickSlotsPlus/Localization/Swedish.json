@@ -22,7 +22,6 @@
 	"HudTopLeft": "Uppe till vänster",
 	"HudTopRight": "Uppe till höger",
 	"HudIconSize": "Det utrustade föremålets storlek",
-	"HudPopupIconSize": "Storlek på popup-föremål",
 	"HudPopupSeconds": "Popup-tid (sekunder)",
 	"WheelSelect": "Val i hjulet",
 	"WheelSelect_Tooltip": "Snabbval: när du släpper hjulknappen utrustas föremålet du pekar på. Bekräfta: hjulet förblir öppet tills du trycker på Välj eller klickar; Avbryt, Esc eller hjulknappen igen stänger det utan att byta föremål.",

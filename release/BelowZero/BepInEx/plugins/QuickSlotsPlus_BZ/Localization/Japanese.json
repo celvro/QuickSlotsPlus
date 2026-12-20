@@ -22,7 +22,6 @@
 	"HudTopLeft": "左上",
 	"HudTopRight": "右上",
 	"HudIconSize": "装備アイテムのサイズ",
-	"HudPopupIconSize": "ポップアップのアイテムサイズ",
 	"HudPopupSeconds": "ポップアップ表示時間（秒）",
 	"WheelSelect": "ホイールの選択方法",
 	"WheelSelect_Tooltip": "クイック選択：ホイールのボタンを離すと、指しているアイテムを装備します。確定：選択ボタンを押すかクリックするまでホイールは開いたままです。キャンセル、Esc、またはもう一度ホイールのボタンを押すと、アイテムを変えずに閉じます。",

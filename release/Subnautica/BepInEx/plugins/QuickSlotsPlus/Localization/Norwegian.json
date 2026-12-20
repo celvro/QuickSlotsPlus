@@ -22,7 +22,6 @@
 	"HudTopLeft": "Oppe til venstre",
 	"HudTopRight": "Oppe til høyre",
 	"HudIconSize": "Størrelse på utrustet gjenstand",
-	"HudPopupIconSize": "Størrelse på popup-gjenstander",
 	"HudPopupSeconds": "Popup-tid (sekunder)",
 	"WheelSelect": "Valg i hjulet",
 	"WheelSelect_Tooltip": "Hurtigvalg: når du slipper hjulknappen, utstyres gjenstanden du peker på. Bekreft: hjulet blir stående åpent til du trykker Velg eller klikker; Avbryt, Esc eller hjulknappen igjen lukker det uten å bytte gjenstand.",

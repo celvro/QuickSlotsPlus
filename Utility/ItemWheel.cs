@@ -249,7 +249,7 @@ namespace QuickSlotsPlus.Utility
             hud.SetSize(options.hudIconSize);
             foreach (WheelIcon icon in popupIcons)
             {
-                icon.SetSize(options.hudPopupIconSize);
+                icon.SetSize(HudLayout.PopupIconSize(options.hudIconSize));
                 if (icon.label != null)
                 {
                     icon.label.gameObject.SetActive(options.wheelShowLabels);
@@ -643,7 +643,7 @@ namespace QuickSlotsPlus.Utility
             int arcCount = 2 * perSide + 1;
             int offset = perSide - centreIndex;
             HudPosition position = options.Position;
-            float radius = HudLayout.PopupRadius(position, options.hudIconSize, options.hudPopupIconSize, arcCount);
+            float radius = HudLayout.PopupRadius(position, options.hudIconSize, HudLayout.PopupIconSize(options.hudIconSize), arcCount);
 
             bool labels = options.wheelShowLabels;
             Vector2 previousAt = Vector2.zero, nextAt = Vector2.zero;
@@ -709,7 +709,7 @@ namespace QuickSlotsPlus.Utility
                 return;
             }
             text.text = WheelInput.Format(button);
-            var (x, y) = HudLayout.PromptPosition(item.x, item.y, options.hudIconSize, options.hudPopupIconSize);
+            var (x, y) = HudLayout.PromptPosition(item.x, item.y, options.hudIconSize, HudLayout.PopupIconSize(options.hudIconSize));
             text.rectTransform.anchoredPosition = new Vector2(x, y);
         }
 

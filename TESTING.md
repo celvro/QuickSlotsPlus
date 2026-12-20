@@ -49,8 +49,8 @@ The full regression and the screenshot tour are release checks. One command runs
 
 For each game it builds the self-test, runs `tools\Run-SelfTest.ps1 -Tour` (closes and starts the
 game, loads the newest save, runs every test, then saves the tour's screenshots to
-`docs\item-wheel\tour\`), and installs the normal build again. Both games load their save from a
-virtual pad; if that fails, the script asks you to load it by hand. Look through the tour's screenshots for anything out of place.
+`docs\item-wheel\tour\`), and installs the normal build again. The save loads from a virtual pad;
+Below Zero's menu ignores it, so the script asks you to load that one with your controller. Look through the tour's screenshots for anything out of place.
 
 **While working on something, run only the tests it touches.** Each test has a name, its method name
 in [SelfTestRunner.cs](SelfTest/SelfTestRunner.cs), which every run lists at the top of the log:
@@ -65,7 +65,7 @@ A name also picks the tests that start with it (`Wheel` is every item wheel test
 self-test first (`-p:SelfTest=true`, below).
 
 `WheelReload` runs only by name, because it quits to the main menu: it counts the HUD's objects, the
-wheel's and the textures, quits, and once the save is loaded again (from the virtual pad) runs by itself and checks that nothing was left over from the first world.
+wheel's and the textures, quits, and once the save is loaded again (from the virtual pad, or by hand in Below Zero) runs by itself and checks that nothing was left over from the first world.
 `WheelMemory` (in every run) does the same over 20 rounds of redraws and checks that the open wheel,
 overlay and picker make no garbage a frame. `SlotNamesPatched` fails if a game update moves the
 `QuickSlots.slotNames` reads that [QuickSlots_SlotNames_Patch.cs](Patches/QuickSlots_SlotNames_Patch.cs)

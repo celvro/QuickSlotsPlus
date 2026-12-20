@@ -22,7 +22,6 @@
 	"HudTopLeft": "Zgoraj levo",
 	"HudTopRight": "Zgoraj desno",
 	"HudIconSize": "Velikost opremljenega predmeta",
-	"HudPopupIconSize": "Velikost pojavnih predmetov",
 	"HudPopupSeconds": "Čas pojavnega okna (sekunde)",
 	"WheelSelect": "Izbira v kolesu",
 	"WheelSelect_Tooltip": "Hitra izbira: ko spustiš tipko kolesa, se opremi predmet, na katerega kažeš. Potrditev: kolo ostane odprto, dokler ne pritisneš Izberi ali klikneš; Prekliči, Esc ali ponovni pritisk tipke kolesa ga zapre brez menjave predmeta.",

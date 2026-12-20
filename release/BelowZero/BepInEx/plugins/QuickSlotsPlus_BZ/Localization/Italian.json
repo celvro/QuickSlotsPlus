@@ -22,7 +22,6 @@
 	"HudTopLeft": "In alto a sinistra",
 	"HudTopRight": "In alto a destra",
 	"HudIconSize": "Dimensione oggetto equipaggiato",
-	"HudPopupIconSize": "Dimensione oggetti a comparsa",
 	"HudPopupSeconds": "Durata comparsa (secondi)",
 	"WheelSelect": "Selezione nella ruota",
 	"WheelSelect_Tooltip": "Selezione rapida: rilasciando il tasto della ruota si equipaggia l'oggetto indicato. Conferma: la ruota resta aperta finché non premi Seleziona o fai clic; Annulla, Esc o di nuovo il tasto della ruota la chiude senza cambiare oggetto.",

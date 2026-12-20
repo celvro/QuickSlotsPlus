@@ -45,5 +45,7 @@ while ((Get-Date) -lt $deadline) {
         exit 0
     }
 }
-Write-Error "No '$marker' in $log within $TimeoutSeconds s: the save didn't load (was the game window in front?)."
+# A warning, not Write-Error: callers running with ErrorActionPreference Stop (Test-Release) would end
+# there instead of reading the exit code and falling back to a load by hand.
+Write-Warning "No '$marker' in $log within $TimeoutSeconds s: the save didn't load (was the game window in front?)."
 exit 1

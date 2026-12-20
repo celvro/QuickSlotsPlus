@@ -55,9 +55,6 @@ namespace QuickSlotsPlus
         [Slider(40, 160, Label = "HudIconSize", DefaultValue = 88, Step = 4), OnChange(nameof(RedrawQuickSlots))]
         public float hudIconSize = 88;
 
-        [Slider(24, 100, Label = "HudPopupIconSize", DefaultValue = 52, Step = 4), OnChange(nameof(RedrawQuickSlots))]
-        public float hudPopupIconSize = 52;
-
         [Slider(0.5f, 10, Label = "HudPopupSeconds", DefaultValue = 2, Step = 0.5f, Format = "{0:0.0}")]
         public float hudPopupSeconds = 2;
 

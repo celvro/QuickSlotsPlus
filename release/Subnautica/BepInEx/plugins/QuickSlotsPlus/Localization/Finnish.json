@@ -22,7 +22,6 @@
 	"HudTopLeft": "Vasemmalla ylhäällä",
 	"HudTopRight": "Oikealla ylhäällä",
 	"HudIconSize": "Varustetun esineen koko",
-	"HudPopupIconSize": "Ponnahdusesineiden koko",
 	"HudPopupSeconds": "Ponnahdusaika (sekuntia)",
 	"WheelSelect": "Valinta pyörästä",
 	"WheelSelect_Tooltip": "Pikavalinta: pyörän painikkeen vapauttaminen varustaa esineen, johon osoitat. Vahvistus: pyörä pysyy auki, kunnes painat Valitse tai napsautat; Peru, Esc tai pyörän painike uudelleen sulkee sen vaihtamatta esinettä.",

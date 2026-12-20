@@ -22,7 +22,6 @@
 	"HudTopLeft": "左上",
 	"HudTopRight": "右上",
 	"HudIconSize": "已裝備物品大小",
-	"HudPopupIconSize": "彈出物品大小",
 	"HudPopupSeconds": "彈出時間（秒）",
 	"WheelSelect": "輪盤選擇方式",
 	"WheelSelect_Tooltip": "快速選擇：放開輪盤按鍵即裝備所指向的物品。確認：輪盤會保持開啟，直到按下選擇鍵或點擊；按取消、Esc 或再按一次輪盤按鍵會關閉輪盤且不更換物品。",

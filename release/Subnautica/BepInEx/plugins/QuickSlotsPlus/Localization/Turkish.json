@@ -22,7 +22,6 @@
 	"HudTopLeft": "Sol üst",
 	"HudTopRight": "Sağ üst",
 	"HudIconSize": "Kuşanılan eşyanın boyutu",
-	"HudPopupIconSize": "Açılır eşya boyutu",
 	"HudPopupSeconds": "Açılır pencere süresi (saniye)",
 	"WheelSelect": "Çarkta seçim",
 	"WheelSelect_Tooltip": "Hızlı seçim: çark tuşunu bıraktığınızda işaret ettiğiniz eşya kuşanılır. Onayla: Seç'e basana ya da tıklayana kadar çark açık kalır; İptal, Esc veya çark tuşuna yeniden basmak eşyayı değiştirmeden kapatır.",

@@ -618,4 +618,14 @@ namespace QuickSlotsPlus.Tests
             Assert.Equal(stillHeld, latch.Latched);
         }
     }
+
+    public class PopupIconSizeTests
+    {
+        [Theory]
+        [InlineData(88f, 52f)]  // the default: the popup's old default size
+        [InlineData(40f, 24f)]  // the slider's ends give the old popup slider's range
+        [InlineData(160f, 95f)]
+        public void PopupScalesWithTheEquippedIcon(float hud, float popup) =>
+            Assert.Equal(popup, QuickSlotsPlus.Core.HudLayout.PopupIconSize(hud));
+    }
 }

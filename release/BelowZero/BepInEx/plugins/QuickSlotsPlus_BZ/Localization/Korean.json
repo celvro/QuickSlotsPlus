@@ -22,7 +22,6 @@
 	"HudTopLeft": "왼쪽 위",
 	"HudTopRight": "오른쪽 위",
 	"HudIconSize": "장착 아이템 크기",
-	"HudPopupIconSize": "팝업 아이템 크기",
 	"HudPopupSeconds": "팝업 시간(초)",
 	"WheelSelect": "휠 선택 방식",
 	"WheelSelect_Tooltip": "빠른 선택: 휠 버튼을 놓으면 가리키는 아이템을 장착합니다. 확인: 선택을 누르거나 클릭할 때까지 휠이 열려 있으며, 취소, Esc 또는 휠 버튼을 다시 누르면 아이템을 바꾸지 않고 닫습니다.",

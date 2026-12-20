@@ -232,6 +232,9 @@ namespace QuickSlotsPlus.Core
     /// <summary>Where the HUD icon sits and how the popup of neighbouring items fans out from it.</summary>
     public static class HudLayout
     {
+        /// <summary>The popup's items, in proportion to the equipped icon: 52 px at its default 88.</summary>
+        public static float PopupIconSize(float hudIconSize) => (float)Math.Round(hudIconSize * 52f / 88f);
+
         /// <summary>The anchor, 0-1 across and up the screen.</summary>
         public static (float x, float y) Anchor(HudPosition position)
         {

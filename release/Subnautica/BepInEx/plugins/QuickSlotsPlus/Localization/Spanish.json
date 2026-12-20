@@ -22,7 +22,6 @@
 	"HudTopLeft": "Arriba a la izquierda",
 	"HudTopRight": "Arriba a la derecha",
 	"HudIconSize": "Tamaño del objeto equipado",
-	"HudPopupIconSize": "Tamaño de objetos emergentes",
 	"HudPopupSeconds": "Tiempo emergente (segundos)",
 	"WheelSelect": "Selección en la rueda",
 	"WheelSelect_Tooltip": "Selección rápida: al soltar el botón de la rueda se equipa el objeto al que apuntas. Confirmar: la rueda sigue abierta hasta que pulses Seleccionar o hagas clic; Cancelar, Esc o el botón de la rueda otra vez la cierra sin cambiar el objeto.",

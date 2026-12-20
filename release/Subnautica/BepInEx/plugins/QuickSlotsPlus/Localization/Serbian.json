@@ -22,7 +22,6 @@
 	"HudTopLeft": "Gore levo",
 	"HudTopRight": "Gore desno",
 	"HudIconSize": "Veličina opremljenog predmeta",
-	"HudPopupIconSize": "Veličina iskačućih predmeta",
 	"HudPopupSeconds": "Trajanje iskačućeg prikaza (sekunde)",
 	"WheelSelect": "Izbor u točku",
 	"WheelSelect_Tooltip": "Brzi izbor: puštanje tastera točka oprema predmet na koji pokazuješ. Potvrda: točak ostaje otvoren dok ne pritisneš Izaberi ili klikneš; Otkaži, Esc ili ponovni pritisak tastera točka ga zatvara bez promene predmeta.",

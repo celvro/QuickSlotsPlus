@@ -90,8 +90,7 @@ All in **Options > Mods > QuickSlots+**, in this order. Most take effect at once
 | **Item wheel** | | Used with Quickbar Style = Item Wheel |
 | Item Wheel (hold), Quick Slot Overlay | Middle mouse button, G | Below Zero only: in Subnautica these are in Options > Mod Input |
 | Equipped Item Position | Bottom Right | Also Bottom Center, Bottom Left, Top Left, Top Right |
-| Equipped Item Size | 88 | |
-| Popup Item Size | 52 | Size of the items that slide past when you step with previous / next |
+| Equipped Item Size | 88 | The previous / next popup's items scale with it |
 | Popup Time (seconds) | 2.0 | |
 | Wheel Selection | Quick Select on Release | Or Confirm with a Button: the wheel stays open until you press Select |
 | Wheel Background | Blur | Or Dark |
@@ -295,6 +294,7 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 * **The Wheel Update:** a new, optional **Item Wheel** quickbar style, with keyboard, mouse and controller support. Off by default (see [The Wheel Update](#the-wheel-update))
 * The options are grouped: Quickbar Style first, then the item wheel's options, then the hotkey labels
+* One size option for the item wheel's HUD: the previous / next popup's items scale with Equipped Item Size, so Popup Item Size is gone
 * README: install steps, settings and their defaults, a FAQ and a list of mods known to conflict
 * Below Zero: redrawing the quickbar (changing the slot count or labels, or rebinding a key) during a teleport with the Seatruck teleportation tool or while dying no longer turns the quick slot hotkeys back on mid-sequence
 * Fixed picking up items and drawing labels breaking when `allowItems.json` or `customLabels.json` was empty or entirely commented out

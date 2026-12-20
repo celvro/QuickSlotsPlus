@@ -22,7 +22,6 @@
 	"HudTopLeft": "Vlevo nahoře",
 	"HudTopRight": "Vpravo nahoře",
 	"HudIconSize": "Velikost vybaveného předmětu",
-	"HudPopupIconSize": "Velikost předmětů ve vyskakovacím okně",
 	"HudPopupSeconds": "Doba zobrazení (sekundy)",
 	"WheelSelect": "Výběr v kole",
 	"WheelSelect_Tooltip": "Rychlý výběr: puštěním tlačítka kola se vybaví předmět, na který ukazujete. Potvrzení: kolo zůstane otevřené, dokud nestisknete Vybrat nebo nekliknete; Zrušit, Esc nebo opětovné stisknutí tlačítka kola ho zavře beze změny předmětu.",

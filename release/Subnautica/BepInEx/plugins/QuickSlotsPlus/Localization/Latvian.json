@@ -22,7 +22,6 @@
 	"HudTopLeft": "Augšā pa kreisi",
 	"HudTopRight": "Augšā pa labi",
 	"HudIconSize": "Aprīkotā priekšmeta izmērs",
-	"HudPopupIconSize": "Uznirstošo priekšmetu izmērs",
 	"HudPopupSeconds": "Uznirstošā loga laiks (sekundes)",
 	"WheelSelect": "Izvēle ritenī",
 	"WheelSelect_Tooltip": "Ātrā izvēle: atlaižot riteņa pogu, tiek aprīkots priekšmets, uz kuru norādi. Apstiprināšana: ritenis paliek atvērts, līdz nospied Izvēlēties vai noklikšķini; Atcelt, Esc vai atkārtota riteņa pogas nospiešana to aizver, nemainot priekšmetu.",

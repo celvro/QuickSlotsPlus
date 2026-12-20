@@ -22,7 +22,6 @@
 	"HudTopLeft": "En haut à gauche",
 	"HudTopRight": "En haut à droite",
 	"HudIconSize": "Taille de l'objet équipé",
-	"HudPopupIconSize": "Taille des objets en pop-up",
 	"HudPopupSeconds": "Durée du pop-up (secondes)",
 	"WheelSelect": "Sélection dans la roue",
 	"WheelSelect_Tooltip": "Sélection rapide : relâcher la touche de la roue équipe l'objet visé. Confirmation : la roue reste ouverte jusqu'à ce que vous appuyiez sur Sélectionner ou cliquiez ; Annuler, Échap ou la touche de la roue la referme sans changer d'objet.",

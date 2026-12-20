@@ -22,7 +22,6 @@
 	"HudTopLeft": "Viršuje kairėje",
 	"HudTopRight": "Viršuje dešinėje",
 	"HudIconSize": "Naudojamo daikto dydis",
-	"HudPopupIconSize": "Iššokančių daiktų dydis",
 	"HudPopupSeconds": "Iššokimo trukmė (sekundės)",
 	"WheelSelect": "Pasirinkimas rate",
 	"WheelSelect_Tooltip": "Greitas pasirinkimas: atleidus rato mygtuką, pasiimamas daiktas, į kurį rodote. Patvirtinimas: ratas lieka atidarytas, kol paspausite Pasirinkti arba spustelėsite; Atšaukti, Esc arba dar kartą paspaustas rato mygtukas jį uždaro nekeičiant daikto.",

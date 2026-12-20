@@ -22,7 +22,6 @@
 	"HudTopLeft": "A dalt a l'esquerra",
 	"HudTopRight": "A dalt a la dreta",
 	"HudIconSize": "Mida de l'objecte equipat",
-	"HudPopupIconSize": "Mida dels objectes emergents",
 	"HudPopupSeconds": "Temps emergent (segons)",
 	"WheelSelect": "Selecció a la roda",
 	"WheelSelect_Tooltip": "Selecció ràpida: en deixar anar el botó de la roda s'equipa l'objecte que assenyales. Confirmació: la roda es queda oberta fins que prems Selecciona o fas clic; Cancel·la, Esc o tornar a prémer el botó de la roda la tanca sense canviar l'objecte.",

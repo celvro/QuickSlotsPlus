@@ -22,7 +22,6 @@
 	"HudTopLeft": "Øverst til venstre",
 	"HudTopRight": "Øverst til højre",
 	"HudIconSize": "Størrelse af udrustet genstand",
-	"HudPopupIconSize": "Størrelse af pop op-genstande",
 	"HudPopupSeconds": "Pop op-tid (sekunder)",
 	"WheelSelect": "Valg i hjulet",
 	"WheelSelect_Tooltip": "Hurtigt valg: når du slipper hjulknappen, udstyres den genstand, du peger på. Bekræft: hjulet forbliver åbent, indtil du trykker på Vælg eller klikker; Annuller, Esc eller hjulknappen igen lukker det uden at skifte genstand.",

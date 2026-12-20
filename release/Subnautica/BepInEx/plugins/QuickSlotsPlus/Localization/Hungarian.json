@@ -22,7 +22,6 @@
 	"HudTopLeft": "Balra fent",
 	"HudTopRight": "Jobbra fent",
 	"HudIconSize": "Felszerelt tárgy mérete",
-	"HudPopupIconSize": "Felugró tárgyak mérete",
 	"HudPopupSeconds": "Felugrás ideje (másodperc)",
 	"WheelSelect": "Kiválasztás a keréken",
 	"WheelSelect_Tooltip": "Gyors választás: a kerék gombjának elengedésekor a kijelölt tárgy kerül kézbe. Megerősítés: a kerék nyitva marad, amíg meg nem nyomod a Kiválaszt gombot vagy nem kattintasz; a Kilép, az Esc vagy a kerék gombjának újbóli megnyomása a tárgy cseréje nélkül bezárja.",

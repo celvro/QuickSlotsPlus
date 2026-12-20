@@ -22,7 +22,6 @@
 	"HudTopLeft": "Superior esquerdo",
 	"HudTopRight": "Superior direito",
 	"HudIconSize": "Tamanho do item equipado",
-	"HudPopupIconSize": "Tamanho dos itens no pop-up",
 	"HudPopupSeconds": "Duração do pop-up (segundos)",
 	"WheelSelect": "Seleção na roda",
 	"WheelSelect_Tooltip": "Seleção rápida: soltar o botão da roda equipa o item para o qual você aponta. Confirmar: a roda fica aberta até você pressionar Selecionar ou clicar; Cancelar, Esc ou o botão da roda de novo a fecha sem trocar o item.",

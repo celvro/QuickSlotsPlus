@@ -9,8 +9,9 @@
     tools\Wait-World.ps1. Then it waits for the "QuickSlots+ self-test:" summary line in Player.log and
     prints it with every [FAIL] / [SKIP] line and the slowest tests. Exit code 0 when nothing failed.
 
-    Both games load with the virtual pad. If the world hasn't loaded 90 s after the presses (the window
-    wasn't in front, say), it asks you to load the save by hand and waits 180 s more.
+    It loads the save with the virtual pad. If the world hasn't loaded 90 s after the presses, it asks
+    you to load the save by hand and waits 180 s more. Below Zero's menu ignored the virtual pad again on
+    2026-12-20 (a real controller works), so expect to be asked there.
 
     -Tour: afterwards the self-test build shows the HUD popup in every position, with keyboard and
     then controller prompts, and all three wheels at 4 to 20 slots, and saves a screenshot of each to

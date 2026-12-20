@@ -22,7 +22,6 @@
 	"HudTopLeft": "U góry po lewej",
 	"HudTopRight": "U góry po prawej",
 	"HudIconSize": "Rozmiar wyposażonego przedmiotu",
-	"HudPopupIconSize": "Rozmiar przedmiotów w okienku",
 	"HudPopupSeconds": "Czas wyświetlania okienka (sekundy)",
 	"WheelSelect": "Wybór w kole",
 	"WheelSelect_Tooltip": "Szybki wybór: puszczenie przycisku koła wyposaża wskazany przedmiot. Potwierdzenie: koło pozostaje otwarte, dopóki nie naciśniesz Wybierz lub nie klikniesz; Anuluj, Esc lub ponowne naciśnięcie przycisku koła zamyka je bez zmiany przedmiotu.",

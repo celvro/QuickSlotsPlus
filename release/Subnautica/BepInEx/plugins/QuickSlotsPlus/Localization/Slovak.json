@@ -22,7 +22,6 @@
 	"HudTopLeft": "Vľavo hore",
 	"HudTopRight": "Vpravo hore",
 	"HudIconSize": "Veľkosť vybaveného predmetu",
-	"HudPopupIconSize": "Veľkosť predmetov v kontextovom okne",
 	"HudPopupSeconds": "Čas zobrazenia (sekundy)",
 	"WheelSelect": "Výber v kolese",
 	"WheelSelect_Tooltip": "Rýchly výber: pustením tlačidla kolesa sa vybaví predmet, na ktorý ukazujete. Potvrdenie: koleso zostane otvorené, kým nestlačíte Vybrať alebo nekliknete; Zrušiť, Esc alebo opätovné stlačenie tlačidla kolesa ho zatvorí bez zmeny predmetu.",

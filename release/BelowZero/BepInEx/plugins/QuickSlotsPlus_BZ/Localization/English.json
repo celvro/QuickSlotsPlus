@@ -22,7 +22,6 @@
 	"HudTopLeft": "Top Left",
 	"HudTopRight": "Top Right",
 	"HudIconSize": "Equipped Item Size",
-	"HudPopupIconSize": "Popup Item Size",
 	"HudPopupSeconds": "Popup Time (seconds)",
 	"WheelSelect": "Wheel Selection",
 	"WheelSelect_Tooltip": "Quick select: letting go of the wheel button equips the item you point at. Confirm: the wheel stays open until you press Select or click; Cancel, Esc or the wheel button again closes it without changing the item.",

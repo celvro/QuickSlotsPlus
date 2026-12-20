@@ -22,7 +22,6 @@
 	"HudTopLeft": "Stânga sus",
 	"HudTopRight": "Dreapta sus",
 	"HudIconSize": "Mărimea obiectului echipat",
-	"HudPopupIconSize": "Mărimea obiectelor din pop-up",
 	"HudPopupSeconds": "Durata pop-up (secunde)",
 	"WheelSelect": "Selecție în roată",
 	"WheelSelect_Tooltip": "Selecție rapidă: când eliberezi butonul roții, se echipează obiectul spre care arăți. Confirmare: roata rămâne deschisă până apeși Selectează sau dai clic; Anulează, Esc sau din nou butonul roții o închide fără a schimba obiectul.",

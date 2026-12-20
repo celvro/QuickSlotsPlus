@@ -22,7 +22,6 @@
 	"HudTopLeft": "左上",
 	"HudTopRight": "右上",
 	"HudIconSize": "已装备物品大小",
-	"HudPopupIconSize": "弹出物品大小",
 	"HudPopupSeconds": "弹出时间（秒）",
 	"WheelSelect": "轮盘选择方式",
 	"WheelSelect_Tooltip": "快速选择：松开轮盘按键即装备所指向的物品。确认：轮盘保持打开，直到按下选择键或点击；按取消、Esc 或再次按轮盘按键将关闭轮盘且不更换物品。",

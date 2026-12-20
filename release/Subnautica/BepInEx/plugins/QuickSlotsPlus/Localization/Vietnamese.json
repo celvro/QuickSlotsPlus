@@ -22,7 +22,6 @@
 	"HudTopLeft": "Trên bên trái",
 	"HudTopRight": "Trên bên phải",
 	"HudIconSize": "Kích thước vật phẩm trang bị",
-	"HudPopupIconSize": "Kích thước vật phẩm bật lên",
 	"HudPopupSeconds": "Thời gian bật lên (giây)",
 	"WheelSelect": "Cách chọn trên vòng",
 	"WheelSelect_Tooltip": "Chọn nhanh: thả nút vòng sẽ trang bị vật phẩm bạn đang chỉ vào. Xác nhận: vòng vẫn mở cho đến khi bạn nhấn Chọn hoặc nhấp chuột; Huỷ, Esc hoặc nhấn lại nút vòng sẽ đóng mà không đổi vật phẩm.",

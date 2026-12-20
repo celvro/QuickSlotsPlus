@@ -22,7 +22,6 @@
 	"HudTopLeft": "Linksboven",
 	"HudTopRight": "Rechtsboven",
 	"HudIconSize": "Grootte uitgerust voorwerp",
-	"HudPopupIconSize": "Grootte pop-upvoorwerpen",
 	"HudPopupSeconds": "Pop-uptijd (seconden)",
 	"WheelSelect": "Selectie in het wiel",
 	"WheelSelect_Tooltip": "Snel selecteren: als je de wielknop loslaat, wordt het voorwerp waarnaar je wijst uitgerust. Bevestigen: het wiel blijft open tot je op Selecteren drukt of klikt; Annuleer, Esc of nogmaals de wielknop sluit het zonder het voorwerp te wijzigen.",

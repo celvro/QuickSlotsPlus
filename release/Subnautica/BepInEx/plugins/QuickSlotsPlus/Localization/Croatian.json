@@ -22,7 +22,6 @@
 	"HudTopLeft": "Gore lijevo",
 	"HudTopRight": "Gore desno",
 	"HudIconSize": "Veličina opremljenog predmeta",
-	"HudPopupIconSize": "Veličina skočnih predmeta",
 	"HudPopupSeconds": "Trajanje skočnog prikaza (sekunde)",
 	"WheelSelect": "Odabir na kotaču",
 	"WheelSelect_Tooltip": "Brzi odabir: otpuštanje tipke kotača oprema predmet na koji pokazuješ. Potvrda: kotač ostaje otvoren dok ne pritisneš Odaberi ili klikneš; Odustani, Esc ili ponovni pritisak tipke kotača zatvara ga bez promjene predmeta.",

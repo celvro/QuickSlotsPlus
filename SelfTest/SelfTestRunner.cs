@@ -1494,7 +1494,7 @@ namespace QuickSlotsPlus.SelfTest
                     {
                         Vector2 p = prompt.rectTransform.anchoredPosition, q = item.root.anchoredPosition;
                         float along = Vector2.Dot(p, q.normalized), off = Mathf.Abs(p.x * q.normalized.y - p.y * q.normalized.x);
-                        Check(off < 2f && along > Options.hudIconSize / 2f - 1f && along < q.magnitude - Options.hudPopupIconSize / 2f + 1f,
+                        Check(off < 2f && along > Options.hudIconSize / 2f - 1f && along < q.magnitude - Core.HudLayout.PopupIconSize(Options.hudIconSize) / 2f + 1f,
                             $"{position}: the {which} button sits between the equipped icon and its item ({p} toward {q})");
                     }
                 }
@@ -3965,7 +3965,7 @@ namespace QuickSlotsPlus.SelfTest
 #endif
             private int quickbarStyle, hudPosition, overlayPause, wheelSelect;
             private bool wheelShowLabels;
-            private float hudIconSize, hudPopupIconSize, hudPopupSeconds, wheelDeadZone;
+            private float hudIconSize, hudPopupSeconds, wheelDeadZone;
             private int wheelBackdrop;
             private InventoryItem[] binding;
             private string allowItems, customLabels;
@@ -3991,7 +3991,6 @@ namespace QuickSlotsPlus.SelfTest
                     wheelSelect = options.wheelSelect,
                     wheelShowLabels = options.wheelShowLabels,
                     hudIconSize = options.hudIconSize,
-                    hudPopupIconSize = options.hudPopupIconSize,
                     hudPopupSeconds = options.hudPopupSeconds,
                     wheelDeadZone = options.wheelDeadZone,
                     wheelBackdrop = options.wheelBackdrop,
@@ -4025,7 +4024,6 @@ namespace QuickSlotsPlus.SelfTest
                 options.wheelSelect = wheelSelect;
                 options.wheelShowLabels = wheelShowLabels;
                 options.hudIconSize = hudIconSize;
-                options.hudPopupIconSize = hudPopupIconSize;
                 options.hudPopupSeconds = hudPopupSeconds;
                 options.wheelDeadZone = wheelDeadZone;
                 options.wheelBackdrop = wheelBackdrop;

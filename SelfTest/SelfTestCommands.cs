@@ -431,12 +431,12 @@ namespace QuickSlotsPlus.SelfTest
         }
 
         /*
-         * qsp_layout <position 0-4> <icon size> <popup icon size>: switches to the item wheel with that
+         * qsp_layout <position 0-4> <icon size>: switches to the item wheel with that
          * HUD layout (in memory only) and steps to the next item so the popup shows, for comparing
          * layouts in screenshots. qsp_layout off goes back to the saved settings.
          */
         [ConsoleCommand("qsp_layout")]
-        public static string Layout(string position, float iconSize = 88, float popupSize = 52)
+        public static string Layout(string position, float iconSize = 88)
         {
             var options = QuickSlotsPlus.Options;
             if (position == "off")
@@ -448,11 +448,10 @@ namespace QuickSlotsPlus.SelfTest
             options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
             options.hudPosition = Mathf.Clamp(int.TryParse(position, out int p) ? p : 0, 0, 4);
             options.hudIconSize = iconSize;
-            options.hudPopupIconSize = popupSize;
             options.hudPopupSeconds = 10;
             QuickSlotsPlus.RedrawQuickSlots();
             Utility.ItemWheel.Instance?.Step(1);
-            return $"Layout {options.Position}, icon {iconSize}, popup {popupSize}.";
+            return $"Layout {options.Position}, icon {iconSize}, popup {Core.HudLayout.PopupIconSize(iconSize)}.";
         }
     }
 }

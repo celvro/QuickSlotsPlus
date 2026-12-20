@@ -22,7 +22,6 @@
 	"HudTopLeft": "Üleval vasakul",
 	"HudTopRight": "Üleval paremal",
 	"HudIconSize": "Varustatud eseme suurus",
-	"HudPopupIconSize": "Hüpikesemete suurus",
 	"HudPopupSeconds": "Hüpiku aeg (sekundites)",
 	"WheelSelect": "Rattast valimine",
 	"WheelSelect_Tooltip": "Kiirvalik: ratta nupu vabastamine varustab eseme, millele osutad. Kinnitus: ratas jääb avatuks, kuni vajutad Vali või klõpsad; Tühista, Esc või ratta nupu uuesti vajutamine sulgeb selle eset muutmata.",

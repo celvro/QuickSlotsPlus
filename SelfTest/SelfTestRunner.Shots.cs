@@ -263,6 +263,29 @@ namespace QuickSlotsPlus.SelfTest
                 v.Key, v.Value.position.x, v.Value.position.y, v.Value.position.z, v.Value.forward.x, v.Value.forward.y, v.Value.forward.z)));
         }
 
+        // Times of day for the main picture (DayNightCycle's day scalar: sunrise 0.125, noon 0.5, sunset 0.875).
+        // 0.3 (morning) gave the deepest red on the grass on 2026-12-20; noon is bluer, evening greener. The Lost
+        // River is too deep for the light to change, so it is shot at the first time only.
+        private static readonly float[] HeroTimes = { 0.3f, 0.25f };
+
+        // Degrees each half is tilted further down than its saved view (the same for both, so the halves stay level
+        // at the join): more of the grass comes up the picture. About 12 puts the red a little past halfway up.
+        private static readonly float[] HeroTilts = { 10f, 12f, 14f, 16f };
+
+        // Sets the time of day without the "daynight" command's on-screen message, and stops the clock there.
+        private static void SetTimeOfDay(float scalar)
+        {
+            DayNightCycle cycle = DayNightCycle.main;
+            if (cycle == null)
+            {
+                return;
+            }
+            cycle.timePassedAsDouble += 1200.0 - cycle.timePassedAsDouble % 1200.0 + scalar * 1200.0;
+            cycle._dayNightSpeed = 0f;
+            cycle.skipTimeMode = false;
+            cycle.UpdateAtmosphere();
+        }
+
         private IEnumerator HeroShot()
         {
 #if SUBNAUTICA
@@ -290,7 +313,8 @@ namespace QuickSlotsPlus.SelfTest
             GameObject popups = uGUI_PopupNotification.main != null ? uGUI_PopupNotification.main.gameObject : null;
             bool popupsWere = popups != null && popups.activeSelf;
             var added = new List<TechType>();
-            int selectWas = Options.wheelSelect;
+            int selectWas = Options.wheelSelect, hudWas = Options.hudPosition;
+            double timeWas = DayNightCycle.main != null ? DayNightCycle.main.timePassedAsDouble : 0.0;
             try
             {
                 if (GameInput.input is GameInputSystem system)
@@ -300,6 +324,7 @@ namespace QuickSlotsPlus.SelfTest
                 Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
                 Options.slotCount = 10;
                 Options.wheelShowLabels = true;
+                Options.hudPosition = (int)Core.HudPosition.BottomCenter; // the equipped item's icon under the wheel
                 // Confirm: the prompt shows left click to select and the wheel button to close, as once the
                 // wheel button is let go (the test holds it).
                 Options.wheelSelect = (int)Core.WheelSelectMode.Confirm;
@@ -430,28 +455,63 @@ namespace QuickSlotsPlus.SelfTest
                         Wheel.Overlay.Close(); // opened while lining up: the wheel won't open over it
                         yield return Frames(2);
                     }
-                    Wheel.HoldForTest = true;
-                    try
+                    // Each half tilted further down by each of HeroTilts, and the grass half at each of HeroTimes (the
+                    // light changes the water's colour). The plain name is the first time, untilted; the others are
+                    // named -t<time>-a<degrees down>.
+                    Vector3 at = Player.main.transform.position;
+                    float level = cam.rotationY;
+                    float[] times = half == "blur-grassy" ? HeroTimes : new[] { HeroTimes[0] };
+                    foreach (float time in times)
                     {
-                        if (Check(Wheel.OpenWheel(), $"the wheel opened for {half}"))
+                        SetTimeOfDay(time);
+                        foreach (float tilt in HeroTilts)
                         {
-                            var (x, y) = Wheel.WheelPosition(Mathf.Min(knife, Wheel.WheelSlots.Count - 1));
-                            Wheel.SetPointer(x, y);
-                            yield return new WaitForSecondsRealtime(0.5f);
-                            yield return Shot("readme-", $"hero-{half}");
+                            Player.main.SetPosition(at); // the player drifts while the light settles
+                            cam.rotationY = level - tilt;
+                            yield return new WaitForSecondsRealtime(1f); // the light settles
+                            // The knife in hand, not only selected: the draw animation takes a moment.
+                            if (QuickSlots.activeSlot != knife)
+                            {
+                                QuickSlots.Select(knife);
+                            }
+                            for (float waited = 0f; waited < 3f && Inventory.main.GetHeld()?.GetTechType() != TechType.Knife; waited += 0.1f)
+                            {
+                                yield return new WaitForSecondsRealtime(0.1f);
+                            }
+                            yield return new WaitForSecondsRealtime(0.8f);
+                            Wheel.HoldForTest = true;
+                            try
+                            {
+                                if (Check(Wheel.OpenWheel(), $"the wheel opened for {half} at {time:0.00}, {tilt} degrees down"))
+                                {
+                                    var (x, y) = Wheel.WheelPosition(Mathf.Min(knife, Wheel.WheelSlots.Count - 1));
+                                    Wheel.SetPointer(x, y);
+                                    yield return new WaitForSecondsRealtime(0.5f);
+                                    yield return Shot("readme-", time == HeroTimes[0] && tilt == 0f ? $"hero-{half}" : $"hero-{half}-t{time * 100:00}-a{tilt:00}");
+                                }
+                            }
+                            finally
+                            {
+                                Wheel.HoldForTest = false;
+                                Wheel.CloseWheel(false);
+                            }
+                            yield return Frames(2);
                         }
                     }
-                    finally
-                    {
-                        Wheel.HoldForTest = false;
-                        Wheel.CloseWheel(false);
-                    }
-                    yield return Frames(2);
+                    Player.main.SetPosition(at);
+                    cam.rotationY = level;
                 }
             }
             finally
             {
                 Options.wheelSelect = selectWas;
+                Options.hudPosition = hudWas;
+                if (DayNightCycle.main != null)
+                {
+                    DayNightCycle.main.timePassedAsDouble = timeWas;
+                    DayNightCycle.main._dayNightSpeed = 1f;
+                    DayNightCycle.main.UpdateAtmosphere();
+                }
                 Core.WheelGeometry.TurnSectors = 0f;
                 if (subtitles != null)
                 {

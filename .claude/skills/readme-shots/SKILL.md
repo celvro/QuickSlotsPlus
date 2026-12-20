@@ -33,6 +33,24 @@ Everything lands in `docs\screenshots\candidates\` (git-ignored):
   its biome and waits: the log says `HERO: line up ...`. Ask the user to line it up (they can swim
   and look about; tell them not to leave the overlay open), then create
   `<GameDir>\BepInEx\QuickSlotsPlus-hero-go`. The view is saved, so later runs need no one.
+
+  The test puts the equipped item's HUD icon at **bottom centre**, under the wheel, whatever the
+  player's own HUD Position is, and puts it back afterwards. It also takes each half at every
+  angle in `HeroTilts` (degrees further down than the saved view, the same in both halves so the
+  horizons still meet at the join), and the grass half at every time of day in `HeroTimes`
+  (`SelfTestRunner.Shots.cs`). Those shots are named `sn-hero-<half>-t<time>-a<degrees>.jpg`; the
+  plain names are the first time and angle.
+
+  What the 2026-12-20 retakes showed:
+  - **Time of day** changes the grass a lot. Morning (0.25-0.3 of the day; sunrise 0.125, noon
+    0.5) gives the deepest, most saturated red. Noon is bluer and washed out, evening (0.75) green.
+    The Lost River, 740 m down, looks the same at any time.
+  - **More red:** tilt the camera down rather than moving the player lower. About 12 degrees
+    below the saved views puts the red a little past halfway up the left half.
+  - The time is set on `DayNightCycle` directly and its clock stopped: the `daynight` console
+    command prints a message across the screen.
+  - Check every candidate for the game's "Press F8 to report bugs" hint, breathing bubbles, empty
+    hands (the knife not drawn yet) and the pointer on the wrong slot. Any of them rules a shot out.
 - `sn-{classic-custom-labels,item-wheel,overlay,hud-popup}-{here,blood-kelp,lost-river}-N.jpg`
   from ReadmeShots (kanji labels 壱-拾).
 
@@ -46,6 +64,11 @@ Read the candidates and choose:
   ```powershell
   .\tools\Compose-Hero.ps1
   ```
+
+  To join two of the angle or time shots, name them:
+  `.\tools\Compose-Hero.ps1 -Left sn-hero-blur-grassy-t30-a12.jpg -Right sn-hero-dark-skeleton-t30-a12.jpg`
+  (same angle both sides). A contact sheet of the candidates is quicker to compare than opening
+  each one.
 
   Check that the wheel's two halves meet with no step, and that the labels read 1-5 and 壱-伍
   downwards.

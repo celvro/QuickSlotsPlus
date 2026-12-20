@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Pots canviar-ho per a ranures concretes a BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Mostra les etiquetes de les tecles ràpides",
 	"ShowLabelsWhilePiloting": "Mostra les etiquetes mentre pilotes vehicles",
-	"ShowLabelsWhilePiloting_Tooltip": "Surt del vehicle perquè tingui efecte",
 	"LabelSize": "Mida de l'etiqueta",
 	"LabelHorizontal": "Posició horitzontal",
 	"LabelVertical": "Posició vertical",

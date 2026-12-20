@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Is féidir é seo a athrú do shliotáin aonair i BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Taispeáin lipéid na n-aicearraí",
 	"ShowLabelsWhilePiloting": "Taispeáin lipéid agus feithiclí á stiúradh",
-	"ShowLabelsWhilePiloting_Tooltip": "Fág an fheithicil chun é a chur i bhfeidhm",
 	"LabelSize": "Méid na lipéad",
 	"LabelHorizontal": "Ionad cothrománach",
 	"LabelVertical": "Ionad ingearach",

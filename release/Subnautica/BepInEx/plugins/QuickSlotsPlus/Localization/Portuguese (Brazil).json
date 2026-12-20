@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Você pode alterar isso para slots específicos em BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Mostrar etiquetas das teclas de atalho",
 	"ShowLabelsWhilePiloting": "Mostrar etiquetas ao pilotar veículos",
-	"ShowLabelsWhilePiloting_Tooltip": "Saia do veículo para aplicar",
 	"LabelSize": "Tamanho da etiqueta",
 	"LabelHorizontal": "Posição horizontal",
 	"LabelVertical": "Posição vertical",

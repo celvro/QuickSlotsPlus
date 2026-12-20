@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Du kan endre dette for enkelte plasser i BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Vis etiketter for hurtigtaster",
 	"ShowLabelsWhilePiloting": "Vis etiketter når du styrer kjøretøy",
-	"ShowLabelsWhilePiloting_Tooltip": "Gå ut av kjøretøyet for at det skal tre i kraft",
 	"LabelSize": "Etikettstørrelse",
 	"LabelHorizontal": "Vannrett posisjon",
 	"LabelVertical": "Loddrett posisjon",

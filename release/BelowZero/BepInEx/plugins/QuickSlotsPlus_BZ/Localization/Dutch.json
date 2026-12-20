@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Je kunt dit per vak aanpassen in BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Sneltoetslabels weergeven",
 	"ShowLabelsWhilePiloting": "Labels weergeven tijdens het besturen van voertuigen",
-	"ShowLabelsWhilePiloting_Tooltip": "Verlaat het voertuig om dit toe te passen",
 	"LabelSize": "Labelgrootte",
 	"LabelHorizontal": "Horizontale positie",
 	"LabelVertical": "Verticale positie",

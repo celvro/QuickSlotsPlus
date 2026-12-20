@@ -99,7 +99,7 @@ All in **Options > Mods > QuickSlots+**, in this order. Most take effect at once
 | Show HotKey labels in the Item Wheel | On | |
 | **Hotkey labels** | | Labels on the classic bar's slots |
 | Show HotKey labels | On | |
-| Show labels while piloting Vehicles | Off | Takes effect when you leave the vehicle |
+| Show labels while piloting Vehicles | Off | |
 | Label Color | White | Below Zero only |
 | Label Size, Horizontal Position, Vertical Position | 20, 0, 0 | |
 | **Slot 6 - Slot 20** | 6, 7, 8, 9, 0, -, = | Below Zero only. Subnautica has them in Options > Mod Input |
@@ -301,6 +301,7 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 * A malformed `allowItems.json` now shows its error once instead of on every pickup, and deleting the file while playing clears its reservations
 * `allowItems.json` and `customLabels.json` are only re-read when they change, instead of on every pickup and redraw
 * Error messages are translated
+* Show labels while piloting Vehicles takes effect straight away, also while piloting
 * Below Zero: the Slot 6-20 key binding rows and Label Color are translated, and the tooltip names the right folder (`QuickSlotsPlus_BZ`)
 * Below Zero: slots 6-20 match the game's own wording in Chinese (Simplified), Hungarian, Norwegian, Serbian and Thai
 * Below Zero: less work per frame for the slot 6-20 hotkeys

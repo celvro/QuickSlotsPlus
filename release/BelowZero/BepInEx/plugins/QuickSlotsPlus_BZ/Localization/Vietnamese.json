@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Bạn có thể thay đổi riêng cho từng ô trong BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Hiện nhãn phím tắt",
 	"ShowLabelsWhilePiloting": "Hiện nhãn khi đang điều khiển phương tiện",
-	"ShowLabelsWhilePiloting_Tooltip": "Rời khỏi phương tiện để áp dụng",
 	"LabelSize": "Kích thước nhãn",
 	"LabelHorizontal": "Vị trí ngang",
 	"LabelVertical": "Vị trí dọc",

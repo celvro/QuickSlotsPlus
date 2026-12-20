@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Für einzelne Steckplätze kannst du das in BepInEx/plugins/QuickSlotsPlus/allowItems.json ändern",
 	"ShowHotkeyLabels": "Tastenkürzel-Beschriftungen anzeigen",
 	"ShowLabelsWhilePiloting": "Beschriftungen beim Steuern von Fahrzeugen anzeigen",
-	"ShowLabelsWhilePiloting_Tooltip": "Wird nach dem Verlassen des Fahrzeugs übernommen",
 	"LabelSize": "Beschriftungsgröße",
 	"LabelHorizontal": "Horizontale Position",
 	"LabelVertical": "Vertikale Position",

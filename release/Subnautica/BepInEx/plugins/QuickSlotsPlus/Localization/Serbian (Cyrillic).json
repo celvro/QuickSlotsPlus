@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "За појединачне слотове ово можеш променити у BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Прикажи ознаке тастера",
 	"ShowLabelsWhilePiloting": "Прикажи ознаке током управљања возилима",
-	"ShowLabelsWhilePiloting_Tooltip": "Изађи из возила да би промена ступила на снагу",
 	"LabelSize": "Величина ознаке",
 	"LabelHorizontal": "Водоравни положај",
 	"LabelVertical": "Вертикални положај",

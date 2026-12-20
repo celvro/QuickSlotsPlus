@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Μπορείτε να το αλλάξετε για συγκεκριμένες υποδοχές στο BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Εμφάνιση ετικετών συντομεύσεων",
 	"ShowLabelsWhilePiloting": "Εμφάνιση ετικετών κατά την οδήγηση οχημάτων",
-	"ShowLabelsWhilePiloting_Tooltip": "Βγείτε από το όχημα για να εφαρμοστεί",
 	"LabelSize": "Μέγεθος ετικέτας",
 	"LabelHorizontal": "Οριζόντια θέση",
 	"LabelVertical": "Κατακόρυφη θέση",

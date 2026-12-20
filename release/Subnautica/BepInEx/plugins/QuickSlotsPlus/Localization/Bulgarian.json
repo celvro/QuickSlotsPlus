@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Можете да промените това за отделни карета в BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Показвай етикети на клавишите",
 	"ShowLabelsWhilePiloting": "Показвай етикети при управление на машини",
-	"ShowLabelsWhilePiloting_Tooltip": "Излезте от машината, за да влезе в сила",
 	"LabelSize": "Размер на етикета",
 	"LabelHorizontal": "Хоризонтална позиция",
 	"LabelVertical": "Вертикална позиция",

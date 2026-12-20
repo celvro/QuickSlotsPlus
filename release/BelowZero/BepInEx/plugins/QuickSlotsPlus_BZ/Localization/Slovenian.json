@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Za posamezne slote lahko to spremeniš v BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Prikaži oznake bližnjičnih tipk",
 	"ShowLabelsWhilePiloting": "Prikaži oznake med upravljanjem vozil",
-	"ShowLabelsWhilePiloting_Tooltip": "Izstopi iz vozila, da začne veljati",
 	"LabelSize": "Velikost oznake",
 	"LabelHorizontal": "Vodoravni položaj",
 	"LabelVertical": "Navpični položaj",

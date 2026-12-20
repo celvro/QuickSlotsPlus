@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Voit muuttaa tätä yksittäisille pikavalinnoille tiedostossa BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Näytä pikanäppäinten merkinnät",
 	"ShowLabelsWhilePiloting": "Näytä merkinnät ajoneuvoa ohjatessa",
-	"ShowLabelsWhilePiloting_Tooltip": "Tulee voimaan, kun poistut ajoneuvosta",
 	"LabelSize": "Merkinnän koko",
 	"LabelHorizontal": "Vaakasijainti",
 	"LabelVertical": "Pystysijainti",

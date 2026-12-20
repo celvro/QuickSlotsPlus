@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Для отдельных слотов это можно изменить в BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Показывать подписи горячих клавиш",
 	"ShowLabelsWhilePiloting": "Показывать подписи при управлении транспортом",
-	"ShowLabelsWhilePiloting_Tooltip": "Вступит в силу после выхода из транспорта",
 	"LabelSize": "Размер подписи",
 	"LabelHorizontal": "Положение по горизонтали",
 	"LabelVertical": "Положение по вертикали",

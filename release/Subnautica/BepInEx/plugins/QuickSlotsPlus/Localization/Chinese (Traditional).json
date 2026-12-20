@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "可在 BepInEx/plugins/QuickSlotsPlus/allowItems.json 中針對個別欄位另行設定",
 	"ShowHotkeyLabels": "顯示快捷鍵標籤",
 	"ShowLabelsWhilePiloting": "駕駛載具時顯示標籤",
-	"ShowLabelsWhilePiloting_Tooltip": "離開載具後生效",
 	"LabelSize": "標籤大小",
 	"LabelHorizontal": "水平位置",
 	"LabelVertical": "垂直位置",

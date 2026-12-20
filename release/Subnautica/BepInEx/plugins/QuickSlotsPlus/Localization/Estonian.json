@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Üksikute pesade puhul saad seda muuta failis BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Näita kiirklahvide silte",
 	"ShowLabelsWhilePiloting": "Näita silte sõidukit juhtides",
-	"ShowLabelsWhilePiloting_Tooltip": "Jõustub pärast sõidukist väljumist",
 	"LabelSize": "Sildi suurus",
 	"LabelHorizontal": "Horisontaalne asend",
 	"LabelVertical": "Vertikaalne asend",

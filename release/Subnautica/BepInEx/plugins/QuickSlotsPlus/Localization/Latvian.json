@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Atsevišķām pogām to var mainīt failā BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Rādīt ātro taustiņu apzīmējumus",
 	"ShowLabelsWhilePiloting": "Rādīt apzīmējumus, vadot transportlīdzekļus",
-	"ShowLabelsWhilePiloting_Tooltip": "Izkāp no transportlīdzekļa, lai stātos spēkā",
 	"LabelSize": "Apzīmējuma izmērs",
 	"LabelHorizontal": "Horizontālais novietojums",
 	"LabelVertical": "Vertikālais novietojums",

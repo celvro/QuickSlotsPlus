@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Pro jednotlivé sloty to můžeš změnit v BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Zobrazovat popisky klávesových zkratek",
 	"ShowLabelsWhilePiloting": "Zobrazovat popisky při řízení vozidel",
-	"ShowLabelsWhilePiloting_Tooltip": "Projeví se po opuštění vozidla",
 	"LabelSize": "Velikost popisku",
 	"LabelHorizontal": "Vodorovná poloha",
 	"LabelVertical": "Svislá poloha",

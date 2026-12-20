@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Для окремих комірок це можна змінити у BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Показувати підписи гарячих клавіш",
 	"ShowLabelsWhilePiloting": "Показувати підписи під час керування транспортом",
-	"ShowLabelsWhilePiloting_Tooltip": "Набуде чинності після виходу з транспорту",
 	"LabelSize": "Розмір підпису",
 	"LabelHorizontal": "Положення по горизонталі",
 	"LabelVertical": "Положення по вертикалі",

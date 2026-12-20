@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Az egyes helyekre vonatkozóan ezt a BepInEx/plugins/QuickSlotsPlus/allowItems.json fájlban módosíthatod",
 	"ShowHotkeyLabels": "Gyorsbillentyűk feliratainak megjelenítése",
 	"ShowLabelsWhilePiloting": "Feliratok megjelenítése járművezetés közben",
-	"ShowLabelsWhilePiloting_Tooltip": "Szállj ki a járműből, hogy érvénybe lépjen",
 	"LabelSize": "Feliratméret",
 	"LabelHorizontal": "Vízszintes pozíció",
 	"LabelVertical": "Függőleges pozíció",

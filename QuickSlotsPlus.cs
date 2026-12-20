@@ -21,7 +21,7 @@ namespace QuickSlotsPlus
 
         private const string myGUID = "com.celvro.subnautica.quickslotsplus";
         private const string pluginName = "Quick Slots Plus";
-        private const string versionString = "3.2.0";
+        internal const string versionString = "3.2.0";
         internal const string Version = versionString;
 
         private Harmony harmony;
@@ -244,6 +244,14 @@ namespace QuickSlotsPlus
             Inventory.main.quickSlots.binding = Bindings.Resize(oldBinding, Inventory.main.quickSlots.slotCount);
             Inventory.main.quickSlots.SetIgnoreHotkeyInput(ignoreHotkeys);
             Inventory.main.quickSlots.SetIgnoreScrollInput(ignoreScroll);
+
+            // Piloting, the bar shows the vehicle's slots, which the rebuild above doesn't touch: draw it
+            // again for the same target, so its labels follow the options (Show labels while piloting).
+            uGUI_QuickSlots bar = uGUI.main != null ? uGUI.main.quickSlots : null;
+            if (bar != null && bar.target != null && !ReferenceEquals(bar.target, Inventory.main.quickSlots))
+            {
+                bar.Init(bar.target);
+            }
         }
     }
 }

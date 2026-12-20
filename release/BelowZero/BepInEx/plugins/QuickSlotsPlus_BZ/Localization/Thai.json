@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "คุณสามารถกําหนดแยกสําหรับแต่ละช่องได้ใน BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "แสดงป้ายกํากับปุ่มลัด",
 	"ShowLabelsWhilePiloting": "แสดงป้ายกํากับขณะขับยานพาหนะ",
-	"ShowLabelsWhilePiloting_Tooltip": "ออกจากยานพาหนะเพื่อให้มีผล",
 	"LabelSize": "ขนาดป้ายกํากับ",
 	"LabelHorizontal": "ตําแหน่งแนวนอน",
 	"LabelVertical": "ตําแหน่งแนวตั้ง",

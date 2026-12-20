@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Bunu tek tek yuvalar için BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json dosyasından değiştirebilirsin",
 	"ShowHotkeyLabels": "Kısayol tuşu etiketlerini göster",
 	"ShowLabelsWhilePiloting": "Araç kullanırken etiketleri göster",
-	"ShowLabelsWhilePiloting_Tooltip": "Etkili olması için araçtan çık",
 	"LabelSize": "Etiket boyutu",
 	"LabelHorizontal": "Yatay konum",
 	"LabelVertical": "Dikey konum",

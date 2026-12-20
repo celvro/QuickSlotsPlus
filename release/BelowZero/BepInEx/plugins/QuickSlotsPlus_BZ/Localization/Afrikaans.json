@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Jy kan dit vir afsonderlike slots verander in BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Wys kortpadsleutel-etikette",
 	"ShowLabelsWhilePiloting": "Wys etikette terwyl jy voertuie bestuur",
-	"ShowLabelsWhilePiloting_Tooltip": "Verlaat die voertuig sodat dit in werking tree",
 	"LabelSize": "Etiketgrootte",
 	"LabelHorizontal": "Horisontale posisie",
 	"LabelVertical": "Vertikale posisie",

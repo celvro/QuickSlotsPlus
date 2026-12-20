@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json でスロットごとに個別に設定できます",
 	"ShowHotkeyLabels": "ホットキーのラベルを表示",
 	"ShowLabelsWhilePiloting": "乗り物の操紞中もラベルを表示",
-	"ShowLabelsWhilePiloting_Tooltip": "乗り物から降りると適用されます",
 	"LabelSize": "ラベルのサイズ",
 	"LabelHorizontal": "水平位置",
 	"LabelVertical": "垂直位置",

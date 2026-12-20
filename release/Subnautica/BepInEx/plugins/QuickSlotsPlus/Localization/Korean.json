@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "BepInEx/plugins/QuickSlotsPlus/allowItems.json에서 슬롯별로 따로 설정할 수 있습니다",
 	"ShowHotkeyLabels": "단축키 라벨 표시",
 	"ShowLabelsWhilePiloting": "탈것 조종 중에도 라벨 표시",
-	"ShowLabelsWhilePiloting_Tooltip": "탈것에서 내리면 적용됩니다",
 	"LabelSize": "라벨 크기",
 	"LabelHorizontal": "수평 위치",
 	"LabelVertical": "수직 위치",

@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Poți schimba asta pentru compartimente individuale în BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Afișează etichetele tastelor rapide",
 	"ShowLabelsWhilePiloting": "Afișează etichetele în timpul pilotării vehiculelor",
-	"ShowLabelsWhilePiloting_Tooltip": "Ieși din vehicul pentru a avea efect",
 	"LabelSize": "Dimensiunea etichetei",
 	"LabelHorizontal": "Poziție orizontală",
 	"LabelVertical": "Poziție verticală",

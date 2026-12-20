@@ -77,7 +77,7 @@ namespace QuickSlotsPlus
         [Toggle(Label = "ShowHotkeyLabels"), OnChange(nameof(RedrawQuickSlots))]
         public bool showLabels = true;
 
-        [Toggle(Label = "ShowLabelsWhilePiloting", TooltipLanguageId = "ShowLabelsWhilePiloting_Tooltip")]
+        [Toggle(Label = "ShowLabelsWhilePiloting"), OnChange(nameof(RedrawQuickSlots))]
         public bool showLabelsWhilePiloting = false;
 
 #if BELOWZERO

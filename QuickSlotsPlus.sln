@@ -5,6 +5,8 @@ VisualStudioVersion = 17.3.32811.315
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuickSlotsPlus", "QuickSlotsPlus.csproj", "{BB85C5A1-8FC2-4065-9DA4-91A20B5B77AE}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "QuickSlotsPlus.Tests", "Tests\QuickSlotsPlus.Tests\QuickSlotsPlus.Tests.csproj", "{F9C76C66-473F-4F22-933A-A2D40AA7B5BB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		BelowZero|Any CPU = BelowZero|Any CPU
@@ -13,8 +15,12 @@ Global
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{BB85C5A1-8FC2-4065-9DA4-91A20B5B77AE}.BelowZero|Any CPU.ActiveCfg = BelowZero|Any CPU
 		{BB85C5A1-8FC2-4065-9DA4-91A20B5B77AE}.BelowZero|Any CPU.Build.0 = BelowZero|Any CPU
+		{F9C76C66-473F-4F22-933A-A2D40AA7B5BB}.BelowZero|Any CPU.ActiveCfg = Debug|Any CPU
+		{F9C76C66-473F-4F22-933A-A2D40AA7B5BB}.BelowZero|Any CPU.Build.0 = Debug|Any CPU
 		{BB85C5A1-8FC2-4065-9DA4-91A20B5B77AE}.Subnautica|Any CPU.ActiveCfg = Subnautica|Any CPU
 		{BB85C5A1-8FC2-4065-9DA4-91A20B5B77AE}.Subnautica|Any CPU.Build.0 = Subnautica|Any CPU
+		{F9C76C66-473F-4F22-933A-A2D40AA7B5BB}.Subnautica|Any CPU.ActiveCfg = Debug|Any CPU
+		{F9C76C66-473F-4F22-933A-A2D40AA7B5BB}.Subnautica|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "Atskiroms vietoms tai galima pakeisti faile BepInEx/plugins/QuickSlotsPlus_BZ/allowItems.json",
 	"ShowHotkeyLabels": "Rodyti sparčiųjų klavišų žymas",
 	"ShowLabelsWhilePiloting": "Rodyti žymas valdant transporto priemones",
-	"ShowLabelsWhilePiloting_Tooltip": "Įsigalios išlipus iš transporto priemonės",
 	"LabelSize": "Žymos dydis",
 	"LabelHorizontal": "Horizontali padėtis",
 	"LabelVertical": "Vertikali padėtis",

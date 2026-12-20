@@ -5,7 +5,6 @@
 	"DisableBindToEmpty_Tooltip": "You can override this for individual slots in BepInEx/plugins/QuickSlotsPlus/allowItems.json",
 	"ShowHotkeyLabels": "Show HotKey labels",
 	"ShowLabelsWhilePiloting": "Show labels while piloting Vehicles",
-	"ShowLabelsWhilePiloting_Tooltip": "Exit vehicle to take effect",
 	"LabelSize": "Label Size",
 	"LabelHorizontal": "Horizontal Position",
 	"LabelVertical": "Vertical Position",

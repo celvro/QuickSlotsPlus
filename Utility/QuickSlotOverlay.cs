@@ -247,7 +247,13 @@ namespace QuickSlotsPlus.Utility
                 return;
             }
 
-            if (WheelInput.OverlayDown || GameInput.GetButtonDown(GameInput.Button.UICancel) || Input.GetMouseButtonDown(1))
+            // Right click / triangle empties the hovered slot; while picking an item it backs out instead.
+            if (WheelInput.ClearDown(fromPad) && PickingFor < 0)
+            {
+                ClearSlot(Hovered);
+                return;
+            }
+            if (WheelInput.OverlayDown || GameInput.GetButtonDown(GameInput.Button.UICancel) || (PickingFor >= 0 && Input.GetMouseButtonDown(1)))
             {
                 if (PickingFor >= 0)
                 {
@@ -274,7 +280,8 @@ namespace QuickSlotsPlus.Utility
             }
             AimWithStick(count);
 
-            if (fromPad && !padReleased && !GameInput.GetButtonHeld(GameInput.Button.CyclePrev))
+            bool heldForTest = ItemWheel.Instance != null && ItemWheel.Instance.HoldForTest;
+            if (fromPad && !padReleased && !heldForTest && !GameInput.GetButtonHeld(GameInput.Button.CyclePrev))
             {
                 padReleased = true;
                 float heldFor = Time.unscaledTime - openedAt;
@@ -388,6 +395,28 @@ namespace QuickSlotsPlus.Utility
             return -1;
         }
 
+        /// <summary>Empties a slot, as the clear button does on the hovered one.</summary>
+        public void ClearSlot(int index)
+        {
+            QuickSlots slots = Slots;
+            if (!IsOpen || slots == null || index < 0 || index >= slots.slotCount || slots.binding[index] == null)
+            {
+                return;
+            }
+            slots.Unbind(index);
+            ShowSlots();
+            Hovered = index;
+        }
+
+        /// <summary>When a held controller button opened the overlay, its release is timed from the press.</summary>
+        internal void PressedAt(float time)
+        {
+            if (IsOpen)
+            {
+                openedAt = time;
+            }
+        }
+
         /// <summary>Choose a slot (or, while picking, an item), as a click or Submit does.</summary>
         public void Choose(int index)
         {
@@ -450,7 +479,7 @@ namespace QuickSlotsPlus.Utility
             // The title above the ring, the hovered item's name in its middle.
             SetText(title, Translations.Get(TitleKey, TitleEnglish), radius + CellSize / 2f + 50f);
             SetText(itemName, "", 0f);
-            SetText(prompt, WheelInput.Prompt(WheelInput.SubmitText()), -(radius + CellSize / 2f + 50f));
+            SetText(prompt, WheelInput.Prompt(WheelInput.SubmitText(), WheelInput.ClearText(fromPad)), -(radius + CellSize / 2f + 50f));
             Refresh();
         }
 

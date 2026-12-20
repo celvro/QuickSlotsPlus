@@ -119,6 +119,14 @@ namespace QuickSlotsPlus.SelfTest
 #endif
             }
 
+            private IEnumerator Shot(string name)
+            {
+                string file = Path.Combine(folder, name + ".png");
+                ScreenCapture.CaptureScreenshot(file);
+                yield return new WaitForSecondsRealtime(0.3f);
+                QuickSlotsPlus.logger.LogInfo($"TOUR shot {file}");
+            }
+
             private IEnumerator Start()
             {
                 while (SelfTestRunner.Running)
@@ -149,6 +157,52 @@ namespace QuickSlotsPlus.SelfTest
                             ScreenCapture.CaptureScreenshot(file);
                             yield return new WaitForSecondsRealtime(0.3f);
                             QuickSlotsPlus.logger.LogInfo($"TOUR shot {file}");
+                        }
+
+                        // The wheel itself, with its Select / Clear / Close prompt.
+                        var wheel = Utility.ItemWheel.Instance;
+                        if (wheel != null)
+                        {
+                            UseDevice(device);
+                            wheel.HoldForTest = true;
+                            if (wheel.OpenWheel(device == GameInput.Device.Controller))
+                            {
+                                var (x, y) = wheel.WheelPosition(1);
+                                wheel.SetPointer(x, y);
+                                yield return new WaitForSecondsRealtime(0.3f);
+                                yield return Shot($"{GameTag}-{name}-wheel");
+                            }
+                            wheel.HoldForTest = false;
+                            wheel.CloseWheel(false);
+                            yield return new WaitForSecondsRealtime(0.3f);
+
+                            // The PDA's assign wheel, over an item in the inventory.
+                            InventoryItem item = null;
+                            foreach (InventoryItem candidate in Inventory.main.container)
+                            {
+                                if (candidate.item != null && Inventory.main.GetCanBindItem(candidate))
+                                {
+                                    item = candidate;
+                                    break;
+                                }
+                            }
+                            PDA pda = Player.main.GetPDA();
+                            if (item != null && pda != null)
+                            {
+                                pda.Open(PDATab.Inventory);
+                                yield return new WaitForSecondsRealtime(1.2f);
+                                UseDevice(device);
+                                if (wheel.OpenAssignWheel(item, device == GameInput.Device.Controller))
+                                {
+                                    var (x, y) = wheel.WheelPosition(wheel.WheelSlots.Count - 1);
+                                    wheel.SetPointer(x, y);
+                                    yield return new WaitForSecondsRealtime(0.3f);
+                                    yield return Shot($"{GameTag}-{name}-pda-assign");
+                                    wheel.CloseWheel(false);
+                                }
+                                pda.Close();
+                                yield return new WaitForSecondsRealtime(1.2f);
+                            }
                         }
                     }
                 }

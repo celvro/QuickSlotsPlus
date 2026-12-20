@@ -78,11 +78,22 @@ namespace QuickSlotsPlus.Utility
          * (ItemSelectorSelect / Close, which every game language has) and button glyphs. select is the
          * button that picks: the wheel button itself while quick select waits for its release.
          */
-        public static string Prompt(string select)
+        public static string Prompt(string select, string clear = null)
         {
             string close = Format(GameInput.Button.UICancel);
-            return $"{select} {Word("ItemSelectorSelect", "Select")}      {close} {Word("Close", "Close")}";
+            string clearPart = string.IsNullOrEmpty(clear) ? "" : $"      {clear} {Word("QuickslotClear", "Clear")}";
+            return $"{select} {Word("ItemSelectorSelect", "Select")}{clearPart}      {close} {Word("Close", "Close")}";
         }
+
+        /*
+         * The wheel's clear button: right click with keyboard and mouse, the controller's Assign
+         * button (triangle / Y) on a pad, the same one the game's own quickslot assign uses next to it.
+         */
+        public static bool ClearDown(bool fromPad) => fromPad || Gamepad
+            ? GameInput.GetButtonDown(GameInput.Button.UIAssign)
+            : Input.GetMouseButtonDown(1);
+
+        public static string ClearText(bool fromPad) => Format(fromPad || Gamepad ? GameInput.Button.UIAssign : GameInput.Button.RightHand);
 
         /// <summary>The confirm button: Submit on a pad, the left mouse button otherwise.</summary>
         public static string SubmitText() => Format(Gamepad ? GameInput.Button.UISubmit : GameInput.Button.LeftHand);

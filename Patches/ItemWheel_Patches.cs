@@ -34,6 +34,50 @@ namespace QuickSlotsPlus.Patches
         }
     }
 
+    /*
+     * In item wheel mode the PDA has no quickbar to assign on: the game's Assign (a controller's
+     * triangle / Y on an item) opens the wheel with every slot instead, and the slot picked gets the item.
+     */
+    [HarmonyPatch(typeof(QuickSlots), nameof(QuickSlots.BeginAssign))]
+    public static class QuickSlots_BeginAssign_Patch
+    {
+        public static bool Prefix(QuickSlots __instance, InventoryItem item)
+        {
+            ItemWheel wheel = ItemWheel.Instance;
+            if (!ItemWheel.Enabled || wheel == null || item == null || Inventory.main == null || !ReferenceEquals(__instance, Inventory.main.quickSlots))
+            {
+                return true;
+            }
+            wheel.OpenAssignWheel(item, true);
+            return false;
+        }
+    }
+
+    /*
+     * The PDA tooltip's "1-5 - bind quick slot": in item wheel mode it names the wheel button, which
+     * opens the wheel over the item to pick its slot. The number keys still bind as before.
+     */
+    [HarmonyPatch(typeof(TooltipFactory), "ItemActions")]
+    public static class TooltipFactory_ItemActions_Patch
+    {
+        private static string original;
+
+        public static void Prefix()
+        {
+            original = TooltipFactory.stringKeyRange15; // the game's, in the current language
+            string wheelKey = ItemWheel.Enabled && !WheelInput.Gamepad ? WheelInput.WheelButtonText() : null;
+            TooltipFactory.stringKeyRange15 = string.IsNullOrEmpty(wheelKey) ? original : wheelKey;
+        }
+
+        public static void Postfix()
+        {
+            if (original != null)
+            {
+                TooltipFactory.stringKeyRange15 = original;
+            }
+        }
+    }
+
     // The overlay and the PDA are never open together: opening the PDA closes the overlay first.
     [HarmonyPatch(typeof(PDA), nameof(PDA.Open))]
     public static class PDA_Open_Patch

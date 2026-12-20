@@ -33,7 +33,7 @@ namespace QuickSlotsPlus.Utility
         private const float HudMargin = 24f;
         private const float WheelIconSize = 72f;
         private const float MouseScale = 12f;
-        private const int PopupPerSide = 3;
+        private const int PopupPerSide = 2;
 
         private uGUI_QuickSlots bar;
         private CanvasGroup barGroup;
@@ -65,6 +65,11 @@ namespace QuickSlotsPlus.Utility
         private bool wheelFromPad;
         private float wheelOpenedAt;
         private bool wheelReleased;
+        // Set while the wheel is open in the PDA to bind this item to the slot picked.
+        private InventoryItem assignItem;
+        // A controller's Cycle next / previous that is down but not yet a tap or a hold: +1, -1 or 0.
+        private int holdDirection;
+        private float holdStartedAt;
 
         private QuickSlotOverlay overlay;
 
@@ -78,6 +83,8 @@ namespace QuickSlotsPlus.Utility
         public bool WheelOpen { get; private set; }
         /// <summary>Open and waiting for a Submit press (Confirm mode, after the wheel button was let go).</summary>
         public bool WheelAwaitingConfirm => WheelOpen && wheelReleased;
+        /// <summary>The wheel is open in the PDA, binding an item to a slot.</summary>
+        public bool Assigning => WheelOpen && assignItem != null;
         /// <summary>The stick (or the mouse) has aimed since the wheel opened.</summary>
         public bool WheelAimed { get; private set; }
         public int HoveredSlot { get; private set; } = -1;
@@ -111,7 +118,7 @@ namespace QuickSlotsPlus.Utility
 
         private void OnDestroy()
         {
-            DimUseText(0f);
+            MoveUseText(false);
             CloseWheel(false);
             if (root != null)
             {
@@ -140,7 +147,14 @@ namespace QuickSlotsPlus.Utility
             {
                 return -1;
             }
-            return slots.desiredSlot >= 0 ? slots.desiredSlot : slots.activeSlot;
+            // A hotkey on an empty slot asks for it for a frame or two before the game puts the tool away:
+            // treat that as nothing equipped, or its label flashed up and vanished again.
+            int desired = slots.desiredSlot;
+            if (desired >= 0)
+            {
+                return desired < slots.slotCount && slots.binding[desired] != null ? desired : -1;
+            }
+            return slots.activeSlot;
         }
 
         // ------------------------------------------------------------------------------------ building
@@ -223,8 +237,8 @@ namespace QuickSlotsPlus.Utility
             HudPosition position = options.Position;
             var (ax, ay) = HudLayout.Anchor(position);
             // Room for the hotkey label under the icon, which the bottom edge of the screen cut off.
-            float labelRoom = options.wheelShowLabels ? WheelIcon.LabelOverhang(options.hudIconSize) : 0f;
-            var (ox, oy) = HudLayout.IconOffset(position, options.hudIconSize, HudMargin, labelRoom, CornerInset);
+            // The HUD icon has no label (the popup's items have theirs), so it needs no room for one.
+            var (ox, oy) = HudLayout.IconOffset(position, options.hudIconSize, HudMargin, 0f, CornerInset);
 
             foreach (RectTransform rect in new[] { hud.root, popupRoot })
             {
@@ -247,7 +261,7 @@ namespace QuickSlotsPlus.Utility
             }
             if (hud.label != null)
             {
-                hud.label.gameObject.SetActive(options.wheelShowLabels);
+                hud.label.gameObject.SetActive(false);
             }
             // A popup that is showing is redrawn in the new layout rather than cut short.
             QuickSlots slots = PlayerSlots;
@@ -271,20 +285,34 @@ namespace QuickSlotsPlus.Utility
             }
 
             QuickSlots slots = PlayerSlots;
-            bool on = Enabled && slots != null && ReferenceEquals(bar.target, slots) && OnFoot();
-            if (WheelOpen && !on)
+            bool wheelMode = Enabled && slots != null && ReferenceEquals(bar.target, slots);
+            bool on = wheelMode && OnFoot();
+            bool inPda = wheelMode && !on && PdaOpen();
+            if (WheelOpen && !(Assigning ? inPda : on))
             {
                 CloseWheel(false);
             }
 
-            SetTakenOver(on);
+            SetTakenOver(on, inPda);
+            if (inPda)
+            {
+                MoveUseText(false);
+                UpdateSelectable(slots);
+                HandlePdaInput(slots);
+                if (WheelOpen)
+                {
+                    UpdateWheel(slots);
+                }
+                return;
+            }
             if (!on)
             {
-                DimUseText(0f);
+                MoveUseText(false);
                 return;
             }
 
             UpdateSelectable(slots);
+            UpdateHold(slots);
             HandleInput(slots);
             UpdateHud(slots);
             UpdatePopup(slots);
@@ -302,19 +330,58 @@ namespace QuickSlotsPlus.Utility
                 && (player.GetPDA() == null || !player.GetPDA().isInUse);
         }
 
-        private void SetTakenOver(bool on)
+        private static bool PdaOpen()
+        {
+            Player player = Player.main;
+            return player != null && !WaitScreen.IsWaiting && player.GetPDA() != null && player.GetPDA().isInUse;
+        }
+
+        /*
+         * on: on foot, the HUD replaces the bar. inPda: the PDA is open, where the bar is hidden too
+         * (items are bound through the wheel instead) and the HUD icon is not drawn.
+         */
+        private void SetTakenOver(bool on, bool inPda = false)
         {
             takenOver = on;
-            float barAlpha = on ? 0f : 1f;
+            bool hideBar = on || inPda;
+            float barAlpha = hideBar ? 0f : 1f;
             if (barGroup.alpha != barAlpha)
             {
                 barGroup.alpha = barAlpha;
+                // Hidden, it must not stay an invisible drop target for dragged items in the PDA either.
+                barGroup.blocksRaycasts = !hideBar;
+                barGroup.interactable = !hideBar;
             }
-            if (root.gameObject.activeSelf != on)
+            if (root.gameObject.activeSelf != hideBar)
             {
-                root.gameObject.SetActive(on);
+                root.gameObject.SetActive(hideBar);
             }
             hud.Active = on && !overlay.IsOpen;
+            if (inPda && popupGroup.alpha != 0f)
+            {
+                popupGroup.alpha = 0f;
+            }
+        }
+
+        /*
+         * In the PDA: the wheel button over an item opens the wheel to bind it (a controller gets there
+         * through the game's own Assign button, see QuickSlots_BeginAssign_Patch).
+         */
+        private void HandlePdaInput(QuickSlots slots)
+        {
+            if (WheelOpen)
+            {
+                HandleWheelInput();
+                return;
+            }
+            if (!WheelInput.Gamepad && WheelInput.WheelDown)
+            {
+                InventoryItem item = ItemDragManager.hoveredItem;
+                if (item != null && Inventory.main != null && Inventory.main.GetCanBindItem(item))
+                {
+                    OpenAssignWheel(item, false);
+                }
+            }
         }
 
         private void UpdateSelectable(QuickSlots slots)
@@ -362,18 +429,30 @@ namespace QuickSlotsPlus.Utility
          */
         private void HandleWheelInput()
         {
-            if (GameInput.GetButtonDown(GameInput.Button.UICancel) || Input.GetMouseButtonDown(1))
+            if (GameInput.GetButtonDown(GameInput.Button.UICancel))
             {
                 CloseWheel(false);
                 return;
             }
+            if (Assigning && WheelInput.ClearDown(wheelFromPad))
+            {
+                ClearHovered();
+                if (!WheelOpen)
+                {
+                    return;
+                }
+            }
             if (!wheelReleased)
             {
-                bool held = HoldForTest || (wheelFromPad ? GameInput.GetButtonHeld(GameInput.Button.CycleNext) : WheelInput.WheelHeld);
+                // Opened from the PDA with a controller there is no button to let go of: confirm with Submit.
+                bool held = HoldForTest || (wheelFromPad
+                    ? !Assigning && GameInput.GetButtonHeld(GameInput.Button.CycleNext)
+                    : WheelInput.WheelHeld);
                 if (!held)
                 {
                     float heldFor = Time.unscaledTime - wheelOpenedAt;
-                    switch (WheelRules.OnRelease(QuickSlotsPlus.Options.SelectMode, wheelFromPad, heldFor, WheelAimed, TapTime))
+                    WheelSelectMode mode = Assigning && wheelFromPad ? WheelSelectMode.Confirm : QuickSlotsPlus.Options.SelectMode;
+                    switch (WheelRules.OnRelease(mode, wheelFromPad && !Assigning, heldFor, WheelAimed, TapTime))
                     {
                         case WheelRelease.Step:
                             CloseWheel(false);
@@ -399,7 +478,7 @@ namespace QuickSlotsPlus.Utility
                     return;
                 }
                 // The wheel button again cancels.
-                if (wheelFromPad ? GameInput.GetButtonDown(GameInput.Button.CycleNext) : WheelInput.WheelDown)
+                if (wheelFromPad ? !Assigning && GameInput.GetButtonDown(GameInput.Button.CycleNext) : WheelInput.WheelDown)
                 {
                     CloseWheel(false);
                     return;
@@ -422,6 +501,11 @@ namespace QuickSlotsPlus.Utility
         internal static bool InterceptCycle(QuickSlots slots, int direction)
         {
             ItemWheel wheel = Instance;
+            if (Enabled && wheel != null && wheel.WheelOpen && ReferenceEquals(slots, PlayerSlots))
+            {
+                wheel.MoveHover(direction);
+                return true;
+            }
             if (!Enabled || wheel == null || !ReferenceEquals(slots, PlayerSlots) || !wheel.takenOver)
             {
                 return false;
@@ -430,23 +514,74 @@ namespace QuickSlotsPlus.Utility
             {
                 return true;
             }
-            if (wheel.WheelOpen)
+            if (wheel.WheelOpen && ReferenceEquals(slots, PlayerSlots))
             {
                 wheel.MoveHover(direction);
                 return true;
             }
             if (WheelInput.Gamepad)
             {
-                // Open at once; a quick tap without aiming turns back into a step when it is let go.
-                bool opened = direction > 0 ? wheel.OpenWheel(true) : wheel.OpenOverlay(true);
-                if (!opened)
-                {
-                    wheel.Step(direction);
-                }
+                // The popup shows at once; letting go soon steps, holding on opens the wheel or overlay.
+                wheel.BeginHold(slots, direction);
                 return true;
             }
             wheel.Step(direction);
             return true;
+        }
+
+        /*
+         * A controller's Cycle next (+1) or previous (-1) went down: show the popup around the equipped
+         * item now, and let UpdateHold decide between a step (let go within TapTime) and opening the
+         * wheel (next) or the overlay (previous) once it has been held that long.
+         */
+        internal void BeginHold(QuickSlots slots, int direction)
+        {
+            if (holdDirection != 0)
+            {
+                return;
+            }
+            holdDirection = direction;
+            holdStartedAt = Time.unscaledTime;
+            int current = CurrentSlot(slots);
+            if (current >= 0 && current < selectable.Length && selectable[current])
+            {
+                ShowPopup(current);
+            }
+        }
+
+        /// <summary>For the self-test: a controller hold that has not yet become a tap or a hold.</summary>
+        internal bool HoldPending => holdDirection != 0;
+
+        private void UpdateHold(QuickSlots slots)
+        {
+            if (holdDirection == 0)
+            {
+                return;
+            }
+            int direction = holdDirection;
+            GameInput.Button button = direction > 0 ? GameInput.Button.CycleNext : GameInput.Button.CyclePrev;
+            bool held = HoldForTest || GameInput.GetButtonHeld(button);
+            float heldFor = Time.unscaledTime - holdStartedAt;
+            if (!held && heldFor < TapTime)
+            {
+                holdDirection = 0;
+                Step(direction);
+            }
+            else if (heldFor >= TapTime || !held)
+            {
+                holdDirection = 0;
+                bool opened = direction > 0 ? OpenWheel(true) : OpenOverlay(true);
+                if (opened)
+                {
+                    // Timed from the press, so letting go now counts as a hold, not a tap.
+                    wheelOpenedAt = holdStartedAt;
+                    overlay.PressedAt(holdStartedAt);
+                }
+                else
+                {
+                    Step(direction);
+                }
+            }
         }
 
         /// <summary>Equips the previous (-1) or next (+1) filled slot and shows the popup.</summary>
@@ -484,12 +619,9 @@ namespace QuickSlotsPlus.Utility
         {
             int slot = CurrentSlot(slots);
             HudSlot = slot;
+            // Nothing equipped: no icon at all, not an empty ring. The equipped one carries no hotkey label.
+            hud.Active = takenOver && !overlay.IsOpen && slot >= 0;
             hud.SetItem(slot >= 0 ? slots.binding[slot] : null);
-            hud.SetAlpha(slot >= 0 ? 1f : 0.35f);
-            if (QuickSlotsPlus.Options.wheelShowLabels)
-            {
-                hud.SetLabel(slot >= 0 ? LabelUtil.GetSlotKeyText(slot) : "");
-            }
         }
 
         private void ShowPopup(int centre, int swipe = 0)
@@ -581,42 +713,72 @@ namespace QuickSlotsPlus.Utility
             text.rectTransform.anchoredPosition = new Vector2(x, y);
         }
 
-        private float useTextDim;
+        // How far the game's tool prompt is moved, in its parent's space; zero when it is where the game put it.
+        private Vector3 useTextShift;
+        private const float UseTextBelowTop = 190f;
 
         /*
-         * The game's tool prompt at the bottom of the screen ("Release (R2)" while holding a fish) sits
-         * right where the bottom-centre popup opens: it fades out while the popup shows and back with it.
-         * The game sets the text every frame but leaves its alpha alone.
+         * The game's tool and vehicle prompt at the bottom of the screen ("Release (R2)" with a fish in
+         * hand, "Toggle Lights ..., Power 100 %" in the Seamoth) sits where the bottom-centre HUD is.
+         * With that layout it moves up under the compass, keeping its subscript line below it. The game
+         * sets the text every frame but never moves it.
          */
-        private void DimUseText(float amount)
+        private void MoveUseText(bool up)
         {
-            if (Mathf.Approximately(amount, useTextDim))
-            {
-                return;
-            }
-            useTextDim = amount;
             HandReticle reticle = HandReticle.main;
-            if (reticle == null)
+            if (reticle == null || reticle.compTextUse == null)
             {
                 return;
             }
-            foreach (TextMeshProUGUI text in new[] { reticle.compTextUse, reticle.compTextUseSubscript })
+            RectTransform text = reticle.compTextUse.rectTransform;
+            Vector3 shift = Vector3.zero;
+            if (up)
             {
-                if (text != null)
+                var canvas = reticle.compTextUse.canvas != null ? reticle.compTextUse.canvas.rootCanvas : null;
+                if (canvas == null)
                 {
-                    text.alpha = 1f - amount;
+                    return;
                 }
+                RectTransform canvasRect = (RectTransform)canvas.transform;
+                Vector3 home = text.localPosition - useTextShift;
+                Vector3 homeInCanvas = canvasRect.InverseTransformPoint(text.parent.TransformPoint(home));
+                Vector3 target = new Vector3(homeInCanvas.x, canvasRect.rect.yMax - UseTextBelowTop, homeInCanvas.z);
+                shift = text.parent.InverseTransformVector(canvasRect.TransformVector(target - homeInCanvas));
+            }
+            if ((shift - useTextShift).sqrMagnitude < 0.01f)
+            {
+                return;
+            }
+            Vector3 change = shift - useTextShift;
+            useTextShift = shift;
+            text.localPosition += change;
+            if (reticle.compTextUseSubscript != null)
+            {
+                RectTransform sub = reticle.compTextUseSubscript.rectTransform;
+                sub.localPosition += sub.parent == text.parent ? change : sub.parent.InverseTransformVector(text.parent.TransformVector(change));
             }
         }
 
-        internal float UseTextAlpha => HandReticle.main != null && HandReticle.main.compTextUse != null ? HandReticle.main.compTextUse.alpha : 1f;
+        /// <summary>For the self-test: where the tool prompt is, in the root canvas, from its top edge.</summary>
+        internal float UseTextFromTop
+        {
+            get
+            {
+                HandReticle reticle = HandReticle.main;
+                if (reticle == null || reticle.compTextUse == null || reticle.compTextUse.canvas == null)
+                {
+                    return -1f;
+                }
+                RectTransform canvasRect = (RectTransform)reticle.compTextUse.canvas.rootCanvas.transform;
+                return canvasRect.rect.yMax - canvasRect.InverseTransformPoint(reticle.compTextUse.rectTransform.position).y;
+            }
+        }
 
         private void UpdatePopup(QuickSlots slots)
         {
             if (WheelOpen || overlay.IsOpen)
             {
                 popupGroup.alpha = 0f;
-                DimUseText(0f);
                 return;
             }
             float alpha = PopupSlots.Count > 1 ? PopupFade.Alpha(Time.unscaledTime - popupShownAt, QuickSlotsPlus.Options.hudPopupSeconds, PopupFadeSeconds) : 0f;
@@ -624,7 +786,7 @@ namespace QuickSlotsPlus.Utility
             {
                 popupGroup.alpha = alpha;
             }
-            DimUseText(QuickSlotsPlus.Options.Position == HudPosition.BottomCenter ? alpha : 0f);
+            MoveUseText(QuickSlotsPlus.Options.Position == HudPosition.BottomCenter);
             if (alpha > 0f && swipeStartedAt > 0f)
             {
                 float t = PopupSwipe.Progress(Time.unscaledTime - swipeStartedAt);
@@ -672,7 +834,42 @@ namespace QuickSlotsPlus.Utility
             {
                 return false;
             }
+            assignItem = null;
+            return ShowWheel(slots, fromPad, WheelSlots.IndexOf(CurrentSlot(slots)), true);
+        }
 
+        /*
+         * Opens the wheel in the PDA with every slot, empty ones too, to bind item to the one picked.
+         * It starts on the item's own slot, or the first empty one, as the game's Assign does.
+         */
+        public bool OpenAssignWheel(InventoryItem item, bool fromPad)
+        {
+            QuickSlots slots = PlayerSlots;
+            if (WheelOpen || slots == null || item == null || overlay.IsOpen)
+            {
+                return false;
+            }
+            UpdateSelectable(slots);
+            WheelSlots.Clear();
+            for (int i = 0; i < slots.slotCount; i++)
+            {
+                WheelSlots.Add(i);
+            }
+            if (WheelSlots.Count == 0)
+            {
+                return false;
+            }
+            assignItem = item;
+            int start = slots.GetSlotByItem(item);
+            if (start < 0)
+            {
+                start = System.Array.IndexOf(slots.binding, null);
+            }
+            return ShowWheel(slots, fromPad, Mathf.Max(0, start), false);
+        }
+
+        private bool ShowWheel(QuickSlots slots, bool fromPad, int startIndex, bool inWorld)
+        {
             int count = WheelSlots.Count;
             wheelRadius = WheelGeometry.Radius(count, WheelIconSize, 150f);
             bool labels = QuickSlotsPlus.Options.wheelShowLabels;
@@ -698,30 +895,34 @@ namespace QuickSlotsPlus.Utility
             wheelPrompt.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 900f);
 
             // Start on the equipped item, so opening and letting go without aiming changes nothing.
-            int current = WheelSlots.IndexOf(CurrentSlot(slots));
-            pointer = current >= 0 ? ToVector(WheelGeometry.Position(current, count, wheelRadius)) * 0.5f : Vector2.zero;
+            int current = startIndex;
+            pointer = current >= 0 ? ToVector(WheelGeometry.Position(current, count, wheelRadius)) * (inWorld ? 0.5f : 1f) : Vector2.zero;
             HoveredSlot = -1;
             WheelAimed = false;
             wheelFromPad = fromPad;
             wheelReleased = false;
             wheelOpenedAt = Time.unscaledTime;
 
+            // In the PDA its own input group keeps the input; taking it would close the PDA.
             MainCameraControl camera = MainCameraControl.main;
             cameraWasEnabled = camera == null || camera.mouseLookEnabled;
-            if (camera != null)
+            if (inWorld)
             {
-                camera.mouseLookEnabled = false;
-            }
-            if (InputHandlerStack.main != null && !inputBlocker.activeSelf)
-            {
+                if (camera != null)
+                {
+                    camera.mouseLookEnabled = false;
+                }
+                if (InputHandlerStack.main != null && !inputBlocker.activeSelf)
+                {
 #pragma warning disable CS0618 // the GameObject form, as uGUI_InputGroup itself uses
-                InputHandlerStack.main.Push(inputBlocker);
+                    InputHandlerStack.main.Push(inputBlocker);
 #pragma warning restore CS0618
-            }
-            if (HandReticle.main != null && !crosshairHidden)
-            {
-                HandReticle.main.RequestCrosshairHide();
-                crosshairHidden = true;
+                }
+                if (HandReticle.main != null && !crosshairHidden)
+                {
+                    HandReticle.main.RequestCrosshairHide();
+                    crosshairHidden = true;
+                }
             }
             WheelOpen = true;
             wheelRoot.gameObject.SetActive(true);
@@ -765,9 +966,51 @@ namespace QuickSlotsPlus.Utility
             }
             // Whatever was pressed to close it must not also reach the player this frame.
             GameInput.ClearInput();
+            InventoryItem item = assignItem;
+            assignItem = null;
             if (apply && HoveredSlot >= 0)
             {
-                Equip(PlayerSlots, HoveredSlot);
+                if (item != null)
+                {
+                    PlayerSlots?.Bind(HoveredSlot, item);
+                }
+                else
+                {
+                    Equip(PlayerSlots, HoveredSlot);
+                }
+            }
+        }
+
+        /*
+         * The clear button (right click, or the controller's Assign button) empties the hovered slot in
+         * the PDA's wheel, which then shows it empty. (Called on the world's wheel it drops the slot
+         * from the wheel, and closes it when none is left.)
+         */
+        public void ClearHovered()
+        {
+            QuickSlots slots = PlayerSlots;
+            if (!WheelOpen || slots == null || HoveredSlot < 0 || slots.binding[HoveredSlot] == null)
+            {
+                return;
+            }
+            slots.Unbind(HoveredSlot);
+            if (Assigning)
+            {
+                return;
+            }
+            Vector2 keep = pointer;
+            bool aimed = WheelAimed;
+            bool released = wheelReleased;
+            bool fromPad = wheelFromPad;
+            float openedAt = wheelOpenedAt;
+            CloseWheel(false);
+            if (OpenWheel(fromPad))
+            {
+                pointer = keep;
+                WheelAimed = aimed;
+                wheelReleased = released;
+                wheelOpenedAt = openedAt;
+                UpdateWheel(slots);
             }
         }
 
@@ -805,6 +1048,17 @@ namespace QuickSlotsPlus.Utility
                 pointer = aim.normalized * wheelRadius;
                 WheelAimed = true;
             }
+            else if (Assigning)
+            {
+                // The PDA's cursor is free: point where it is.
+                Camera camera = SNCameraRoot.main != null ? SNCameraRoot.main.guiCam : MainCamera.camera;
+                if (!WheelInput.Gamepad && RectTransformUtility.ScreenPointToLocalPointInRectangle(wheelRoot, Input.mousePosition, camera, out Vector2 local)
+                    && (local - pointer).sqrMagnitude > 0.25f)
+                {
+                    pointer = local;
+                    WheelAimed = true;
+                }
+            }
             else
             {
                 Vector2 delta = WheelInput.MouseDelta() * MouseScale;
@@ -829,6 +1083,11 @@ namespace QuickSlotsPlus.Utility
                 icon.SetSize(hovered ? WheelIconSize * 1.2f : WheelIconSize);
                 icon.SetAlpha(hovered || WheelSlots[i] == current ? 1f : 0.7f);
                 icon.SetItem(slots.binding[WheelSlots[i]]);
+                // Empty slots (only in the PDA's wheel) show dimmer, so the filled ones read first.
+                if (slots.binding[WheelSlots[i]] == null && !hovered)
+                {
+                    icon.SetAlpha(0.45f);
+                }
             }
 
             // The arrow runs from just outside the item name towards the ring.
@@ -844,6 +1103,10 @@ namespace QuickSlotsPlus.Utility
             if (wheelName != null)
             {
                 InventoryItem item = HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null;
+                if (Assigning && item == null)
+                {
+                    item = assignItem;
+                }
                 string name = item != null ? Language.main.Get(item.techType.AsString()) : "";
                 if (wheelName.text != name)
                 {
@@ -852,7 +1115,10 @@ namespace QuickSlotsPlus.Utility
             }
             // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
             bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
-            string prompt = WheelInput.Prompt(confirm ? WheelInput.SubmitText() : WheelInput.WheelButtonText());
+            bool padConfirm = Assigning && wheelFromPad;
+            string select = confirm || padConfirm ? WheelInput.SubmitText() : WheelInput.WheelButtonText();
+            // Only the PDA's wheel clears slots; on foot that is the overlay's job.
+            string prompt = WheelInput.Prompt(select, Assigning ? WheelInput.ClearText(wheelFromPad) : null);
             if (wheelPrompt.text != prompt)
             {
                 wheelPrompt.text = prompt;

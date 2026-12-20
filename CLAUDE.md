@@ -95,6 +95,12 @@ No publicized assemblies or game install are needed to compile: game/BepInEx/Nau
 - To test a change: `Game.ps1 Stop`, build (which installs the DLL), `Game.ps1 Start`. Unsaved
   progress is lost on `Stop`, which is fine for test saves. The script starts plain BepInEx, not
   Nitrox; Nitrox runs go through its own launcher, so ask the user for those.
+- **Load a save with the controller sequence: X, X, Down, X, 200 ms apart.** It loads the newest
+  save. Use the [load-save skill](.claude/skills/load-save/SKILL.md), which sends the sequence from
+  a virtual pad (`python tools/Press-Pad.py --settle 3 X X down X`) once the game window is in front: the game ignores controller input while it is in the background. Never click or keyboard-navigate the main
+  menu: background clicks don't reach it, full-screen clicks on a save often don't load it, and
+  Enter/Space don't press its buttons. Once in the world the keyboard works (Shift+Enter opens the
+  dev console).
 - Known noise, not ours: `Error loading [File Tree 2.0.2]` in Subnautica, and "Failed to load
   patcher [Tobey...]: An item with the same key" in Below Zero.
 

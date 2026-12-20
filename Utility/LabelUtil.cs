@@ -51,7 +51,6 @@ namespace QuickSlotsPlus.Utility
             }
 
             string binding = GameInput.GetBinding(GameInput.PrimaryDevice, button, GameInput.BindingSet.Primary);
-            QuickSlotsPlus.logger.LogDebug($"{button}: {binding}");
 
             if (binding == "None")
             {
@@ -200,7 +199,10 @@ namespace QuickSlotsPlus.Utility
 
         private static TextMeshProUGUI GetTextPrefab()
         {
-            return Object.FindObjectOfType<HandReticle>()?.compTextHand;
+            // HandReticle.main first: FindObjectOfType scans every object in the scene, which made a
+            // 20-slot redraw take about 10 ms. Keep it as the fallback for before main is set.
+            HandReticle reticle = HandReticle.main != null ? HandReticle.main : Object.FindObjectOfType<HandReticle>();
+            return reticle != null ? reticle.compTextHand : null;
         }
 
         private static bool ShouldShowLabels(uGUI_QuickSlots quickSlots)

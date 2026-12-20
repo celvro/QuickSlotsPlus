@@ -76,7 +76,7 @@ For example to reserve slot 5 for Knife and choose the first empty slot for Flar
     "Flare": -1
 }
 ```
-To find the TechType, look in the Nautilus debug log after picking up an item.
+To find an item's TechType, go to Options > Mods > Nautilus and set **Extra item info** to **Mod name and item ID**. Every item's tooltip then shows its TechType, modded items included.
 
 ### Add custom labels
 
@@ -120,6 +120,7 @@ menu. Tooltips switch the next time the options panel is opened.
 * Below Zero: less work per frame for the slot 6-20 hotkeys
 * Subnautica: fixed a typo in the Chinese (Simplified) slot names
 * A slot count above 20 in a hand-edited config is capped at 20
+* To find an item's TechType for `allowItems.json`, use Nautilus's **Extra item info** option (item tooltips) instead of the debug log
 
 ### 3.2.0 (Translations)
 

@@ -42,10 +42,7 @@ namespace QuickSlotsPlus.Patches
                 occupied[i] = binding[i] != null;
             }
 
-            int slot = SlotPicker.PickSlot(techType, disabled, ItemHelper.Allowed, occupied);
-            // Debug level: off by default. README tells players to read the TechType from here for allowItems.json.
-            QuickSlotsPlus.logger.LogDebug($"Picked up item, TechType: {techType}, slot: {(slot >= 0 ? (slot + 1).ToString() : "none")}");
-            return slot;
+            return SlotPicker.PickSlot(techType, disabled, ItemHelper.Allowed, occupied);
         }
     }
 

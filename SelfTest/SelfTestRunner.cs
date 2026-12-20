@@ -72,9 +72,10 @@ namespace QuickSlotsPlus.SelfTest
                 foreach (var (name, test) in Tests())
                 {
                     yield return Guard(name, test());
-                    // Each test starts from the user's own settings.
+                    // Each test starts from the user's own settings and quickbar (the 0-slot step empties it).
                     snapshot.RestoreOptions();
                     yield return Redraw();
+                    snapshot.RestoreBinding();
                 }
             }
             finally
@@ -772,6 +773,11 @@ namespace QuickSlotsPlus.SelfTest
                     allowItems = ReadOrNull(ItemHelper.FilePath),
                     customLabels = ReadOrNull(LabelUtil.CustomLabelsPath),
                 };
+            }
+
+            public void RestoreBinding()
+            {
+                Inventory.main.quickSlots.binding = Core.Bindings.Resize(binding, Inventory.main.quickSlots.slotCount);
             }
 
             public void RestoreOptions()

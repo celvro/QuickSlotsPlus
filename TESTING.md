@@ -164,8 +164,8 @@ Use the README examples.
 - [ ] LogOutput.log at the default level has no QuickSlots+ errors. It does have the `Transpiled
       QuickSlots.Update/SelectInternal/DeselectInternal` lines; a `Could not find ...` warning means a
       game update broke a patch.
-- [ ] With `[Logging.Disk] LogLevels = All` in `BepInEx\config\BepInEx.cfg`, picking something up logs
-      `Picked up item, TechType: X, slot: N`. The README tells players to look for this line.
+- [ ] Options > Mods > Nautilus > Extra item info = "Mod name and item ID" shows the TechType in item
+      tooltips, which is where the README sends players for allowItems.json names.
 
 ## 4. Install the release zip
 

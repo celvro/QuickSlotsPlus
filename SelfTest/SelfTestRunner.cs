@@ -189,6 +189,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: classic bar hidden, HUD shows the equipped item", WheelHud);
             yield return ("Item wheel: every HUD position and size", WheelHudLayouts);
             yield return ("Item wheel: previous/next skip empty slots, popup shows and fades", WheelPopup);
+            yield return ("Item wheel: with nothing equipped, previous/next bring back the last item, else the first slot", WheelResume);
             yield return ("Item wheel: wheel lists filled slots only and equips the pointed one", WheelPick);
             yield return ("Item wheel: overlay opens, pauses per setting, never with the PDA", WheelOverlay);
             yield return ("Item wheel: overlay empty slot picks an inventory item", WheelOverlayPicker);
@@ -1139,6 +1140,16 @@ namespace QuickSlotsPlus.SelfTest
             motor.SetPiloting(false);
             yield return new WaitForSecondsRealtime(1.5f);
             Check(Player.main.GetMode() == Player.Mode.Normal && Wheel.BarHidden, $"Seatruck: out of the seat, the wheel HUD is back (mode {Player.main.GetMode()})");
+            // Sitting down puts the tool away, and with nothing equipped the HUD draws no icon (by design).
+            int equipped = ItemWheel.CurrentSlot(QuickSlots);
+            Check(Wheel.HudIcon.Active == (equipped >= 0), $"Seatruck: the HUD icon is drawn exactly when something is equipped (equipped {equipped + 1}, icon {(Wheel.HudIcon.Active ? "drawn" : "hidden")})");
+            int toolSlot = QuickSlots.GetSlotByItem(tool);
+            if (equipped != toolSlot)
+            {
+                QuickSlots.SlotKeyDown(toolSlot);
+            }
+            yield return Frames(3);
+            Check(Wheel.HudIcon.Active && Wheel.HudSlot == toolSlot, $"Seatruck: equipping after standing up draws the HUD icon again (HUD slot {Wheel.HudSlot + 1}, icon {(Wheel.HudIcon.Active ? "drawn" : "hidden")})");
             Wheel.HoldForTest = true;
             Check(Wheel.OpenWheel(), "Seatruck: and the wheel opens again");
             Wheel.HoldForTest = false;
@@ -1147,6 +1158,42 @@ namespace QuickSlotsPlus.SelfTest
             Check(!Wheel.InputBlocked && AvatarInputHandler.main.IsEnabled(), "Seatruck: with the input the player's");
         }
 #endif
+
+        private IEnumerator WheelResume()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            foreach (int direction in new[] { 1, -1 })
+            {
+                QuickSlots.Select(filled[2]);
+                yield return Frames(3);
+                QuickSlots.DeselectImmediate();
+                yield return Frames(3);
+                Wheel.Step(direction);
+                yield return Frames(3);
+                Check(ItemWheel.CurrentSlot(QuickSlots) == filled[2],
+                    $"{(direction > 0 ? "next" : "previous")} after putting it away brings back slot {filled[2] + 1} (on {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+            }
+
+            // The last item moved to another slot: it is found there.
+            InventoryItem last = QuickSlots.binding[filled[2]];
+            QuickSlots.DeselectImmediate();
+            QuickSlots.Bind(1, last);
+            yield return Frames(2);
+            Wheel.Step(1);
+            yield return Frames(3);
+            Check(ItemWheel.CurrentSlot(QuickSlots) == 1, $"moved to slot 2, the last item is brought back from there (on {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+
+            // Taken off the bar: the first filled slot.
+            QuickSlots.DeselectImmediate();
+            QuickSlots.Unbind(1);
+            yield return Frames(2);
+            Wheel.Step(-1);
+            yield return Frames(3);
+            Check(ItemWheel.CurrentSlot(QuickSlots) == filled[0], $"taken off the bar, previous equips the first filled slot {filled[0] + 1} (on {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+        }
 
         private IEnumerator WheelEdgeCases()
         {
@@ -1380,8 +1427,10 @@ namespace QuickSlotsPlus.SelfTest
             {
                 yield break;
             }
-            QuickSlots.Select(filled[1]);
             yield return Redraw();
+            // After the redraw, which puts the tool away: with nothing out, a step brings it back in place.
+            QuickSlots.Select(filled[1]);
+            yield return Frames(3);
             Wheel.Step(1);
             Check(Wheel.Swiping, "a step slides the popup");
             float started = UnityEngine.Time.unscaledTime;

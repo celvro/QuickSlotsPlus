@@ -57,6 +57,27 @@ namespace QuickSlotsPlus.Core
         }
 
         /*
+         * The slot previous/next brings back when nothing is equipped, whichever the direction: the
+         * slot of the item last equipped (lastSlot, -1 if it is no longer on the bar), or else the
+         * first filled slot. -1 when no slot is filled.
+         */
+        public static int Resume(int lastSlot, IReadOnlyList<bool> selectable)
+        {
+            if (lastSlot >= 0 && lastSlot < selectable.Count && selectable[lastSlot])
+            {
+                return lastSlot;
+            }
+            for (int i = 0; i < selectable.Count; i++)
+            {
+                if (selectable[i])
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /*
          * The slots the HUD popup shows around the equipped one, in arc order: perSide previous items,
          * then the centre, then perSide next items. The centre is the equipped slot, or the slot
          * next would pick when nothing is equipped. A slot appears only once, so with few items the

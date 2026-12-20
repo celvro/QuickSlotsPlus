@@ -568,14 +568,22 @@ namespace QuickSlotsPlus.Utility
             }
             UpdateSelectable(slots);
             int current = CurrentSlot(slots);
-            int target = SlotCycle.Step(current, selectable, direction);
+            // Nothing out (put away, or after a vehicle seat): either direction brings back the last
+            // item, wherever it is on the bar now, or the first filled slot; in place, not as a step.
+            bool resuming = current < 0;
+            int target = resuming
+                ? SlotCycle.Resume(lastEquipped != null ? slots.GetSlotByItem(lastEquipped) : -1, selectable)
+                : SlotCycle.Step(current, selectable, direction);
             if (target >= 0 && target != current)
             {
                 slots.Select(target);
             }
-            // Only a step that moved slides; a hotkey or a redraw shows the popup in place.
-            ShowPopup(target >= 0 ? target : current, target >= 0 && target != current ? direction : 0);
+            // Only a step that moved slides; a hotkey, a redraw or bringing an item back shows the popup in place.
+            ShowPopup(target >= 0 ? target : current, !resuming && target >= 0 && target != current ? direction : 0);
         }
+
+        // The item equipped last, for Step to bring back once nothing is equipped.
+        private InventoryItem lastEquipped;
 
         internal static void Equip(QuickSlots slots, int slot)
         {
@@ -593,6 +601,10 @@ namespace QuickSlotsPlus.Utility
         {
             int slot = CurrentSlot(slots);
             HudSlot = slot;
+            if (slot >= 0)
+            {
+                lastEquipped = slots.binding[slot];
+            }
             // Nothing equipped: no icon at all, not an empty ring. The equipped one carries no hotkey label.
             hud.Active = takenOver && !overlay.IsOpen && slot >= 0;
             hud.SetItem(slot >= 0 ? slots.binding[slot] : null);

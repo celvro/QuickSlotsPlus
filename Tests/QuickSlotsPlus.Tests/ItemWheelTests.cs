@@ -11,6 +11,24 @@ namespace QuickSlotsPlus.Tests
         // Slots 1, 3 and 6 (0-based 0, 2, 5) hold items; the rest are empty.
         private static readonly bool[] Bar = { true, false, true, false, false, true, false };
 
+        [Theory]
+        [InlineData(5, 5)]   // the last item is still on the bar: that one
+        [InlineData(2, 2)]
+        [InlineData(-1, 0)]  // no longer on the bar: the first filled slot
+        [InlineData(1, 0)]   // its slot is empty now
+        [InlineData(9, 0)]   // past the bar (the slot count went down)
+        public void ResumeBringsBackTheLastItemOrTheFirstFilledSlot(int lastSlot, int expected)
+        {
+            Assert.Equal(expected, SlotCycle.Resume(lastSlot, Bar));
+        }
+
+        [Fact]
+        public void ResumeOnAnEmptyBarIsNothing()
+        {
+            Assert.Equal(-1, SlotCycle.Resume(0, new bool[5]));
+            Assert.Equal(-1, SlotCycle.Resume(-1, new bool[0]));
+        }
+
         [Fact]
         public void FilledListsOnlyBoundSlotsInOrder()
         {

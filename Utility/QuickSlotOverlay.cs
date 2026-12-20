@@ -252,7 +252,10 @@ namespace QuickSlotsPlus.Utility
                 ClearSlot(Hovered);
                 return;
             }
-            if (WheelInput.OverlayDown || GameInput.GetButtonDown(GameInput.Button.UICancel) || (PickingFor >= 0 && Input.GetMouseButtonDown(1)))
+            // Closed by its own key, the game's cancel, or (keyboard and mouse) the wheel button, as the
+            // prompt shows: right click is Clear here. Right click backs out of the picker.
+            if (WheelInput.OverlayDown || GameInput.GetButtonDown(GameInput.Button.UICancel) || (!fromPad && WheelInput.WheelDown)
+                || (PickingFor >= 0 && Input.GetMouseButtonDown(1)))
             {
                 if (PickingFor >= 0)
                 {

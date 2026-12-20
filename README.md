@@ -20,6 +20,7 @@ To turn it on: **Options > Mods > QuickSlots+ > Quickbar Style > Item Wheel**.
 | Pick an item | Hold **middle mouse button**, point at an item, let go | Hold **Cycle next**, point with a stick, let go |
 | Previous / next item | Mouse wheel | Tap **Cycle previous** / **Cycle next** |
 | See and edit every slot | **G** | Hold **Cycle previous** |
+| Close the wheel or the overlay | Middle mouse button (in the overlay right click clears a slot) | **Cancel** |
 | Bind an item from the PDA | Hover it, press the middle mouse button, pick the slot | Hover it, hold **Cycle next**, pick the slot |
 
 The number keys and the hotkeys for slots 6-20 still equip their slots. In vehicles the game's own

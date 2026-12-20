@@ -103,11 +103,15 @@ namespace QuickSlotsPlus.Utility
         /*
          * "<select> Select   <close> Close" under the wheel and the overlay, in the game's own words
          * (ItemSelectorSelect / Close, which every game language has) and button glyphs. select is the
-         * button that picks: the wheel button itself while quick select waits for its release.
+         * button that picks: the wheel button itself while quick select waits for its release. With keyboard
+         * and mouse the close shown is the wheel button (middle click by default), which closes the wheel
+         * and the overlay alike; right click is Clear in the overlay and the assign wheel.
          */
         public static string Prompt(string select, string clear = null)
         {
-            string close = Format(GameInput.Button.UICancel);
+            string close = !Gamepad && WheelButtonText() != ""
+                ? WheelButtonText()
+                : Format(GameInput.Button.UICancel);
             string clearPart = string.IsNullOrEmpty(clear) ? "" : $"      {clear} {Word("QuickslotClear", "Clear")}";
             return $"{select} {Word("ItemSelectorSelect", "Select")}{clearPart}      {close} {Word("Close", "Close")}";
         }

@@ -47,6 +47,10 @@ $tourFolder = Join-Path (Split-Path $tools) 'docs\item-wheel\tour'
 if ($Tour) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-tour') -Value $tourFolder }
 if ($Only) { Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-only') -Value $Only }
 
+# HeroShot's lined-up views live in the repo; the game reads and writes its own copy.
+$heroViews = Join-Path $tools 'hero-views.txt'
+$gameViews = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-hero-views.txt'
+if (Test-Path $heroViews) { Copy-Item $heroViews $gameViews -Force }
 & "$tools\Game.ps1" Start -Game $Game | Select-Object -Last 1
 Start-Sleep -Seconds 5
 
@@ -127,6 +131,7 @@ if ($Tour) {
     ([regex]::Matches($text, 'TOUR shot (.+?)\r?\n') | ForEach-Object { "shot " + $_.Groups[1].Value })
 }
 # The Languages and Resolutions tests' screenshots, kept in the repo to share.
+if (Test-Path $gameViews) { Copy-Item $gameViews $heroViews -Force }
 $shots = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-shots'
 # Saved as 1920-wide JPEGs: the game's 4K PNGs are several MB each.
 # ReadmeShots' candidates go to docs\screenshots\candidates (not committed): copy the ones to use up a folder.

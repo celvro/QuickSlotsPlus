@@ -114,6 +114,13 @@ namespace QuickSlotsPlus.Core
     /// <summary>Where the wheel's items sit and which one the pointer is on.</summary>
     public static class WheelGeometry
     {
+        /*
+         * How many sectors to turn every item clockwise: 0 in play. The self-test's HeroShot sets it to
+         * one half, so an even number of items sits evenly either side of the middle, with none on the
+         * line where its two pictures are joined.
+         */
+        public static float TurnSectors;
+
         /// <summary>The angle of item index of count: the first at the top, the rest clockwise.</summary>
         public static float AngleOf(int index, int count)
         {
@@ -121,7 +128,7 @@ namespace QuickSlotsPlus.Core
             {
                 return 90f;
             }
-            return Normalize(90f - index * 360f / count);
+            return Normalize(90f - (index + TurnSectors) * 360f / count);
         }
 
         /// <summary>The angles of the two edges of item index's sector, as AngleOf gives angles.</summary>
@@ -151,7 +158,7 @@ namespace QuickSlotsPlus.Core
             float angle = (float)(Math.Atan2(y, x) * 180.0 / Math.PI);
             // Clockwise distance from the top, shifted by half a sector so each item sits mid-sector.
             float sector = 360f / count;
-            float fromTop = Normalize(90f - angle + sector / 2f);
+            float fromTop = Normalize(90f - angle + sector / 2f - TurnSectors * sector);
             int index = (int)(fromTop / sector);
             return Math.Min(index, count - 1);
         }

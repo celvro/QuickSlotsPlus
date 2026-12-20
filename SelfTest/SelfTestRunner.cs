@@ -214,6 +214,7 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: classic style gives the bar back", WheelOff);
             yield return ("Classic bar: each hotkey label is centred on its icon, at a readable size, with custom labels in kanji", LabelsCentred);
             yield return ("Screenshots for the README and Nexus (run with -Only ReadmeShots)", ReadmeShots);
+            yield return ("Screenshots: the README's main picture, in two halves (run with -Only HeroShot)", HeroShot);
             yield return ("Item wheel: performance", WheelPerformance);
         }
 
@@ -1617,6 +1618,32 @@ namespace QuickSlotsPlus.SelfTest
             yield return null;
             Check(overlay.Ring.PromptText.Contains(WheelInput.ClearText(false)) || overlay.Ring.PromptText.Contains(WheelInput.ClearText(true)),
                 $"the overlay's prompt names the clear button (\"{overlay.Ring.PromptText}\")");
+            // With keyboard and mouse right click clears here, so the close it shows is the wheel button
+            // (middle click), not the game's cancel (right click).
+            {
+#if SUBNAUTICA
+                var system = GameInput.input as GameInputSystem;
+                GameInput.Device device = system != null ? system.lastDevice : GameInput.Device.Keyboard;
+                if (system != null) system.lastDevice = GameInput.Device.Keyboard;
+#else
+                GameInput.Device device = GameInput.lastDevice;
+                GameInput.lastDevice = GameInput.Device.Keyboard;
+#endif
+                overlay.Close();
+                yield return null;
+                Wheel.OpenOverlay();
+                yield return null;
+                string prompt = overlay.Ring.PromptText, clear = WheelInput.ClearText(false);
+                int at = prompt.LastIndexOf(clear, StringComparison.Ordinal);
+                string close = at < 0 ? prompt : prompt.Substring(at + clear.Length);
+                Check(!WheelInput.Gamepad && close.Contains(WheelInput.WheelButtonText()) && !close.Contains(WheelInput.Format(GameInput.Button.UICancel)),
+                    $"the overlay's close is the wheel button with keyboard and mouse (\"{prompt}\")");
+#if SUBNAUTICA
+                if (system != null) system.lastDevice = device;
+#else
+                GameInput.lastDevice = device;
+#endif
+            }
             overlay.ClearSlot(filled[2]);
             yield return null;
             Check(QuickSlots.binding[filled[2]] == null, $"clear empties slot {filled[2] + 1}");
@@ -2358,6 +2385,290 @@ namespace QuickSlotsPlus.SelfTest
         }
 
         /*
+         * The two halves of the README's main picture, framed like the old one (red grass across the
+         * bottom, blue water above), with the wheel open in the middle:
+         *   hero-dark-skeleton  the Lost River facing the big skull, dark backdrop, 1-5 (the right half)
+         *   hero-blur-grassy  the Grassy Plateaus' red grass, blur backdrop, 壱-伍 (the left half)
+         * Each view is lined up by hand the first time (the test waits for HeroGoFile) and saved in
+         * HeroViewsFile, so later runs go straight to it.
+ * Ten items, turned half a sector (WheelGeometry.TurnSectors), so five sit either side.
+         * The grass half uses the lined-up view's pitch, so their horizons line up; tools\Compose-Hero.ps1 joins a pair down
+         * the wheel's middle. Position, view and health are put back after.
+         */
+        private const float HeroPitch = 15f; // a little up: red grass in the lower part, blue water above
+
+        // The tools added when the save has fewer than ten different ones (and taken away after).
+        private static readonly string[] HeroTools =
+        {
+            "Builder", "StasisRifle", "RepulsionCannon", "Knife", "Flashlight", "LaserCutter", "Seaglide",
+            "Scanner", "AirBladder", "Welder", "PropulsionCannon", "DiveReel",
+        };
+
+        // tools\Run-SelfTest.ps1 creates this file once the view is lined up by hand.
+        private static string HeroGoFile => Path.Combine(PluginFolder, "..", "..", "QuickSlotsPlus-hero-go");
+
+        // The lined-up views, one "half x y z fx fy fz" (position, then the camera's world forward) a line:
+        // the camera's own yaw is relative to the body or vehicle, so it can't be put back by itself. Run-SelfTest copies it to and from tools\hero-views.txt;
+        // delete a line there to line that half up again.
+        private static string HeroViewsFile => Path.Combine(PluginFolder, "..", "..", "QuickSlotsPlus-hero-views.txt");
+
+        private static Dictionary<string, (Vector3 position, Vector3 forward)> ReadHeroViews()
+        {
+            var views = new Dictionary<string, (Vector3, Vector3)>();
+            if (!File.Exists(HeroViewsFile))
+            {
+                return views;
+            }
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (string line in File.ReadAllLines(HeroViewsFile))
+            {
+                string[] f = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (f.Length == 7)
+                {
+                    views[f[0]] = (new Vector3(float.Parse(f[1], c), float.Parse(f[2], c), float.Parse(f[3], c)),
+                        new Vector3(float.Parse(f[4], c), float.Parse(f[5], c), float.Parse(f[6], c)));
+                }
+            }
+            return views;
+        }
+
+        private static void WriteHeroViews(Dictionary<string, (Vector3 position, Vector3 forward)> views)
+        {
+            var c = System.Globalization.CultureInfo.InvariantCulture;
+            File.WriteAllLines(HeroViewsFile, views.Select(v => string.Format(c, "{0} {1:0.00} {2:0.00} {3:0.00} {4:0.0000} {5:0.0000} {6:0.0000}",
+                v.Key, v.Value.position.x, v.Value.position.y, v.Value.position.z, v.Value.forward.x, v.Value.forward.y, v.Value.forward.z)));
+        }
+
+        private IEnumerator HeroShot()
+        {
+#if SUBNAUTICA
+            AllowMore(1200); // waits for the view to be lined up by hand
+            MainCameraControl cam = MainCameraControl.main;
+            if (cam == null || BiomeConsoleCommand.main == null)
+            {
+                Skip("No camera or biome spots.");
+                yield break;
+            }
+            float startX = cam.rotationX, startY = cam.rotationY;
+            Vector3 startPosition = Player.main.transform.position;
+            LiveMixin life = Player.main.liveMixin;
+            bool wasInvincible = life != null && life.invincible;
+            if (life != null)
+            {
+                life.invincible = true;
+            }
+            string labels = Path.Combine(PluginFolder, LabelUtil.CustomLabelsFileName);
+            string saved = File.Exists(labels) ? File.ReadAllText(labels) : null;
+            // The PDA's voice-log subtitles pop up after each teleport, right across the wheel.
+            GameObject subtitles = Subtitles.main != null && Subtitles.main.queue != null ? Subtitles.main.queue.gameObject : null;
+            bool subtitlesWere = subtitles != null && subtitles.activeSelf;
+            // And the "Databank entry unlocked" popups the teleports set off.
+            GameObject popups = uGUI_PopupNotification.main != null ? uGUI_PopupNotification.main.gameObject : null;
+            bool popupsWere = popups != null && popups.activeSelf;
+            var added = new List<TechType>();
+            int selectWas = Options.wheelSelect;
+            try
+            {
+                if (GameInput.input is GameInputSystem system)
+                {
+                    system.lastDevice = GameInput.Device.Keyboard;
+                }
+                Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
+                Options.slotCount = 10;
+                Options.wheelShowLabels = true;
+                // Confirm: the prompt shows left click to select and the wheel button to close, as once the
+                // wheel button is let go (the test holds it).
+                Options.wheelSelect = (int)Core.WheelSelectMode.Confirm;
+                QuickSlotsPlus.RedrawQuickSlots();
+                QuickSlots.DeselectImmediate();
+                List<InventoryItem> Distinct() => Inventory.main.container.Where(item => item.item != null && IsEquippable(item))
+                    .GroupBy(item => item.techType).Select(g => g.First()).Take(10).ToList();
+                var items = Distinct();
+                foreach (string tool in HeroTools)
+                {
+                    if (items.Count >= 10)
+                    {
+                        break;
+                    }
+                    if (!TechTypeExtensions.FromString(tool, out TechType type, true) || items.Any(i => i.techType == type))
+                    {
+                        continue;
+                    }
+                    DevConsole.SendConsoleCommand("item " + tool);
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    added.Add(type);
+                    items = Distinct();
+                }
+                // The knife equipped and pointed at in both halves, so the HUD icon and highlight match.
+                if (!items.Any(i => i.techType == TechType.Knife))
+                {
+                    DevConsole.SendConsoleCommand("item Knife");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    added.Add(TechType.Knife);
+                    InventoryItem knifeItem = Inventory.main.container.FirstOrDefault(i => i.techType == TechType.Knife);
+                    if (knifeItem != null)
+                    {
+                        items[Mathf.Min(items.Count, 10) - 1] = knifeItem;
+                    }
+                }
+                int knife = Mathf.Max(0, items.FindIndex(i => i.techType == TechType.Knife));
+                Check(items.Count == 10, $"ten different tools for the wheel ({items.Count}, {added.Count} added)");
+                for (int i = 0; i < 10; i++)
+                {
+                    QuickSlots.Unbind(i);
+                }
+                for (int i = 0; i < items.Count; i++)
+                {
+                    QuickSlots.Bind(i, items[i]);
+                }
+                QuickSlots.Select(knife);
+                Core.WheelGeometry.TurnSectors = 0.5f; // five a side, none on the join
+                if (subtitles != null)
+                {
+                    subtitles.SetActive(false);
+                }
+                if (popups != null)
+                {
+                    popups.SetActive(false);
+                }
+                yield return Frames(3);
+                var spots = BiomeConsoleCommand.main.data.locations;
+                var views = ReadHeroViews();
+                float? pitch = null;
+                // Right half first: the Lost River facing the big skull, dark backdrop, 1-5. Then the left half:
+                // the red grass, blur backdrop, 壱-伍. Each is lined up by hand once and saved in HeroViewsFile.
+                foreach (var (half, spotName, look) in new[] { ("dark-skeleton", "lostriver", Core.WheelBackdrop.Dark), ("blur-grassy", "grassy", Core.WheelBackdrop.Blur) })
+                {
+                    if (views.TryGetValue(half, out var view))
+                    {
+                        Player.main.SetPosition(view.position);
+                        yield return new WaitForSecondsRealtime(8f);
+                        cam.LookAt(cam.transform.position + view.forward * 20f);
+                        Log($"    {half}: the saved view");
+                    }
+                    else
+                    {
+                        if (half == "dark-skeleton")
+                        {
+                            // The view picked on 2026-12-20 (F1 panel: camera at (-762.3, -740.2, -217.1), forward
+                            // (1.0, -0.2, -0.1), in LostRiver_BonesField), to fine-tune.
+                            Player.main.SetPosition(new Vector3(-762.3f, -740.2f, -217.1f));
+                            yield return new WaitForSecondsRealtime(8f);
+                            cam.LookAt(cam.transform.position + new Vector3(1.0f, -0.2f, -0.1f) * 20f);
+                        }
+                        else
+                        {
+                            var spot = spots.FirstOrDefault(l => l.name == spotName) ?? spots.FirstOrDefault(l => l.name.Contains(spotName));
+                            if (spot == null)
+                            {
+                                Skip($"No \"{spotName}\" biome spot in " + string.Join(", ", spots.Select(l => l.name)));
+                                continue;
+                            }
+                            Player.main.SetPosition(spot.position);
+                            yield return new WaitForSecondsRealtime(8f);
+                        }
+                        if (half == "blur-grassy")
+                        {
+                            cam.rotationY = pitch ?? HeroPitch; // start level with the other half's horizon
+                        }
+                        // Wait while the view is lined up by hand (the player can swim and look about).
+                        if (File.Exists(HeroGoFile))
+                        {
+                            File.Delete(HeroGoFile);
+                        }
+                        Log($"HERO: line up the {half} view, then say so (waiting for {HeroGoFile})");
+                        float until = UnityEngine.Time.realtimeSinceStartup + 900f;
+                        while (!File.Exists(HeroGoFile) && UnityEngine.Time.realtimeSinceStartup < until)
+                        {
+                            yield return new WaitForSecondsRealtime(0.5f);
+                        }
+                        if (!Check(File.Exists(HeroGoFile), $"the {half} view was lined up within 15 minutes"))
+                        {
+                            yield break;
+                        }
+                        File.Delete(HeroGoFile);
+                        views[half] = (Player.main.transform.position, cam.transform.forward);
+                        WriteHeroViews(views);
+                        Log($"    {half}: saved the view in {HeroViewsFile}");
+                    }
+                    pitch = cam.rotationY;
+                    File.WriteAllText(labels, half == "dark-skeleton"
+                        // The game's own key glyphs (1-5) down the right half: no custom labels.
+                        ? "{}"
+                        // 壱-伍 down the left half: slots 10 to 6 (keys 0 to 6).
+                        : "{ \"<Keyboard>/0\": \"壱\", \"<Keyboard>/9\": \"弐\", \"<Keyboard>/8\": \"参\", \"<Keyboard>/7\": \"肆\", \"<Keyboard>/6\": \"伍\" }");
+                    Options.wheelBackdrop = (int)look;
+                    QuickSlotsPlus.RedrawQuickSlots();
+                    QuickSlots.Select(knife);
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    if (Wheel.Overlay != null && Wheel.Overlay.IsOpen)
+                    {
+                        Wheel.Overlay.Close(); // opened while lining up: the wheel won't open over it
+                        yield return Frames(2);
+                    }
+                    Wheel.HoldForTest = true;
+                    try
+                    {
+                        if (Check(Wheel.OpenWheel(), $"the wheel opened for {half}"))
+                        {
+                            var (x, y) = Wheel.WheelPosition(Mathf.Min(knife, Wheel.WheelSlots.Count - 1));
+                            Wheel.SetPointer(x, y);
+                            yield return new WaitForSecondsRealtime(0.5f);
+                            yield return Shot("readme-", $"hero-{half}");
+                        }
+                    }
+                    finally
+                    {
+                        Wheel.HoldForTest = false;
+                        Wheel.CloseWheel(false);
+                    }
+                    yield return Frames(2);
+                }
+            }
+            finally
+            {
+                Options.wheelSelect = selectWas;
+                Core.WheelGeometry.TurnSectors = 0f;
+                if (subtitles != null)
+                {
+                    subtitles.SetActive(subtitlesWere);
+                }
+                if (popups != null)
+                {
+                    popups.SetActive(popupsWere);
+                }
+                foreach (TechType type in added)
+                {
+                    Pickupable extra = Inventory.main.container.RemoveItem(type);
+                    if (extra != null)
+                    {
+                        Object.Destroy(extra.gameObject);
+                    }
+                }
+                if (saved != null)
+                {
+                    File.WriteAllText(labels, saved);
+                }
+                else
+                {
+                    File.Delete(labels);
+                }
+                cam.rotationX = startX;
+                cam.rotationY = startY;
+                Player.main.SetPosition(startPosition);
+                if (life != null)
+                {
+                    life.invincible = wasInvincible;
+                }
+            }
+            Check(true, "main picture halves saved");
+#else
+            Skip("The main picture is taken in Subnautica.");
+            yield break;
+#endif
+        }
+
+        /*
          * The README's pictures: the classic bar with custom labels in formal kanji numerals (壱弐参...), the
          * item wheel, and the overlay, each looking three ways around from where the save stands (pick
          * the best background), slightly up towards the light. customLabels.json is put back after.
@@ -2379,10 +2690,12 @@ namespace QuickSlotsPlus.SelfTest
             }
             try
             {
+                // Kanji numerals on the classic bar only; the wheel, overlay and popup show the game's own labels.
+                string kanji;
 #if SUBNAUTICA
-                File.WriteAllText(labels, "{\n  \"<Keyboard>/1\": \"壱\", \"<Keyboard>/2\": \"弐\", \"<Keyboard>/3\": \"参\", \"<Keyboard>/4\": \"肆\", \"<Keyboard>/5\": \"伍\",\n  \"<Keyboard>/6\": \"陸\", \"<Keyboard>/7\": \"漆\", \"<Keyboard>/8\": \"捌\", \"<Keyboard>/9\": \"玖\", \"<Keyboard>/0\": \"拾\"\n}\n");
+                kanji = "{\n  \"<Keyboard>/1\": \"壱\", \"<Keyboard>/2\": \"弐\", \"<Keyboard>/3\": \"参\", \"<Keyboard>/4\": \"肆\", \"<Keyboard>/5\": \"伍\",\n  \"<Keyboard>/6\": \"陸\", \"<Keyboard>/7\": \"漆\", \"<Keyboard>/8\": \"捌\", \"<Keyboard>/9\": \"玖\", \"<Keyboard>/0\": \"拾\"\n}\n";
 #else
-                File.WriteAllText(labels, "{\n  \"1\": \"壱\", \"2\": \"弐\", \"3\": \"参\", \"4\": \"肆\", \"5\": \"伍\",\n  \"6\": \"陸\", \"7\": \"漆\", \"8\": \"捌\", \"9\": \"玖\", \"0\": \"拾\"\n}\n");
+                kanji = "{\n  \"1\": \"壱\", \"2\": \"弐\", \"3\": \"参\", \"4\": \"肆\", \"5\": \"伍\",\n  \"6\": \"陸\", \"7\": \"漆\", \"8\": \"捌\", \"9\": \"玖\", \"0\": \"拾\"\n}\n";
 #endif
                 // Keyboard prompts and labels: the virtual pad that loaded the save leaves the game on the
                 // controller, which has no bindings for slots 1-10, so the labels would be empty.
@@ -2466,9 +2779,12 @@ namespace QuickSlotsPlus.SelfTest
                         cam.rotationX = startX + view * (aimedY.HasValue ? 35f : 120f);
                         cam.rotationY = aimedY ?? 12f;
                     }
+                    File.WriteAllText(labels, kanji);
+                    QuickSlotsPlus.RedrawQuickSlots();
                     yield return new WaitForSecondsRealtime(0.6f);
                     yield return Shot("readme-", $"classic-custom-labels-{place}-{view + 1}");
 
+                    File.WriteAllText(labels, "{}");
                     Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
                     QuickSlotsPlus.RedrawQuickSlots();
                     yield return Frames(3);

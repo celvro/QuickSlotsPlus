@@ -304,11 +304,9 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ### Unreleased
 
-* Assigning from the PDA always selects then confirms (even with Quick Select), the confirming click no longer picks up the inventory item under the wheel, and a slot's hotkey with any wheel open uses that slot
-* **Pin items to slots** in the PDA inventory or the overlay (Reload: R, or X / square), instead of editing `allowItems.json`. Pinned slots show a green pin there, and in play an empty one shows its item faint and grey while you carry none
-* Fixed every quickbar redraw on foot drawing the bar a second time for the old slots (12 ms each)
-* The open item wheel no longer makes garbage every frame when a controller stick and the mouse are used at once
 * **The Wheel Update:** a new, optional **Item Wheel** quickbar style, with keyboard, mouse and controller support. Off by default (see [The Wheel Update](#the-wheel-update))
+* With the wheel on, bind an item from the PDA through the wheel: point at a slot and click to confirm, or press the slot's hotkey. A slot's hotkey with the wheel open on foot equips that slot
+* **Pin items to slots** in the PDA inventory or the overlay (Reload: R, or X / square), instead of editing `allowItems.json`. Pinned slots show a green pin there, and in play an empty one shows its item faint and grey while you carry none
 * The options are grouped: Quickbar Style first, then the item wheel's options, then the hotkey labels
 * One size option for the item wheel's HUD: the previous / next popup's items scale with Equipped Item Size, so Popup Item Size is gone
 * README: install steps, settings and their defaults, a FAQ and a list of mods known to conflict

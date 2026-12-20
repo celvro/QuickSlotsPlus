@@ -347,6 +347,21 @@ namespace QuickSlotsPlus.Utility
             cursorHeld = hold;
         }
 
+        /*
+         * The PDA unlocks the cursor when its opening animation ends (PDA.Activated), so a ring opened
+         * just after it was opened showed the cursor over the ring a moment later, and closing put back
+         * the world's lock, holding the cursor in the PDA. Held, the ring locks it again, and remembers
+         * that the cursor is to be free once it closes.
+         */
+        private void KeepCursor()
+        {
+            if (cursorHeld && !UWE.Utils.alwaysLockCursor && Cursor.visible)
+            {
+                cursorLockWas = false;
+                UWE.Utils.lockCursor = true;
+            }
+        }
+
         /// <summary>Shows item in the middle of the ring (the PDA's assign wheel), or nothing.</summary>
         public void SetCentreItem(InventoryItem item)
         {
@@ -558,6 +573,7 @@ namespace QuickSlotsPlus.Utility
          */
         public void Draw(System.Func<int, InventoryItem> itemAt, int current)
         {
+            KeepCursor();
             if (!iconsShown)
             {
                 return;

@@ -1699,6 +1699,28 @@ namespace QuickSlotsPlus.SelfTest
             yield return null;
             Check(!Wheel.WheelOpen, "Assign outside the PDA opens no wheel");
             QuickSlots.EndAssign();
+
+            // Assign straight after opening the PDA, before its opening animation ends and it unlocks the
+            // cursor (PDA.Activated): the cursor stays hidden over the wheel, and is free once it closes.
+            pda.Open(PDATab.Inventory);
+            yield return null;
+            QuickSlots.BeginAssign(item);
+            if (Check(Wheel.Assigning, "Assign straight after opening the PDA opens the wheel"))
+            {
+                float until = UnityEngine.Time.unscaledTime + 1.5f; // past the opening animation
+                while (UnityEngine.Time.unscaledTime < until)
+                {
+                    yield return null;
+                }
+                yield return CheckCursorHidden(Wheel.Ring, "the assign wheel opened before the PDA finished opening");
+                Wheel.CloseWheel(false);
+                yield return Frames(3);
+                // With a controller the game keeps the cursor locked anyway (UWE.Utils.alwaysLockCursor).
+                bool free = UWE.Utils.alwaysLockCursor || !Application.isFocused || (Cursor.visible && Cursor.lockState != CursorLockMode.Locked);
+                Check(free, $"and once it closes, the PDA's cursor is free (visible {Cursor.visible}, {Cursor.lockState}, device {CurrentDevice()}, always locked {UWE.Utils.alwaysLockCursor})");
+            }
+            pda.Close();
+            yield return Frames(40);
         }
 
         private IEnumerator WheelSelectOption()

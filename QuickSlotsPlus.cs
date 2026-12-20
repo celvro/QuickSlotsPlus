@@ -149,49 +149,49 @@ namespace QuickSlotsPlus
         public static GameInput.Button Slot13 = EnumHandler.AddEntry<GameInput.Button>("Slot13")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot14 = EnumHandler.AddEntry<GameInput.Button>("Slot14")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot15 = EnumHandler.AddEntry<GameInput.Button>("Slot15")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot16 = EnumHandler.AddEntry<GameInput.Button>("Slot16")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot17 = EnumHandler.AddEntry<GameInput.Button>("Slot17")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot18 = EnumHandler.AddEntry<GameInput.Button>("Slot18")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot19 = EnumHandler.AddEntry<GameInput.Button>("Slot19")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button Slot20 = EnumHandler.AddEntry<GameInput.Button>("Slot20")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding("None")
+            .WithBinding(GameInput.Device.Keyboard, GameInput.BindingSet.Primary, "") // unbound; the two-path form refuses ""
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         // Item wheel mode (Utility/ItemWheel.cs). Below Zero has these as StandardConfig keybind options.
@@ -199,7 +199,10 @@ namespace QuickSlotsPlus
         public static GameInput.Button ItemWheel = EnumHandler.AddEntry<GameInput.Button>("QSPItemWheel")
             .CreateInput()
             .SetBindable()
-            .WithKeyboardBinding(GameInputHandler.Paths.Mouse.MiddleButton)
+            // Not GameInputHandler.Paths.Mouse.MiddleButton: in Nautilus pre.46, which this builds against, it is a const
+            // "/Mouse/middleButton", copied into this DLL. That form names no device layout, so the game can't find the
+            // button's display name and shows the word "middleButton" in Mod Input. Nautilus pre.47 (#639) fixed it.
+            .WithKeyboardBinding("<Mouse>/middleButton")
             .AvoidConflicts(GameInput.Device.Keyboard);
 
         public static GameInput.Button ItemOverlay = EnumHandler.AddEntry<GameInput.Button>("QSPItemOverlay")

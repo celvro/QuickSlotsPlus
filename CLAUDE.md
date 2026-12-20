@@ -31,6 +31,12 @@ accepts either.) Don't use `dotnet restore`/`dotnet build`: it can't build this 
 restore assets it leaves make the VS MSBuild fail with "doesn't list 'win' as a RuntimeIdentifier".
 If that error appears, delete `obj\` and restore again with the VS MSBuild.
 
+**Nautilus** (a local checkout at `..\Nautilus`, for testing fixes to it with QuickSlotsPlus) is built
+with [tools/Build-Nautilus.ps1](tools/Build-Nautilus.ps1) `[-Game BelowZero] [-Install] [-Restore]`.
+Nautilus uses C# 14, so it needs `dotnet build` (the .NET 10 SDK); VS MSBuild fails on it with `CS1617`.
+`-Install` puts it into the game (stop the game first) and backs up the stock DLL as
+`Nautilus.dll.stock`, which `-Restore` puts back. Restore it when done: players run stock Nautilus.
+
 The user's own `!build` / `!build-bz` shortcuts are PowerShell functions in
 `Documents\WindowsPowerShell\profile.ps1` (the app's `!` prompt runs PowerShell, not bash).
 
@@ -92,7 +98,7 @@ if a self-test, unit test class or source file isn't on it), and use it for the 
   the Unity dependencies. Nautilus's XML docs sit next to its DLL in the NuGet package
   (`lib\net472\Nautilus.xml`) and are quicker to grep for an API's signature.
 - Start and close the games yourself with [tools/Game.ps1](tools/Game.ps1) (PowerShell tool); don't
-  ask the user to. `Start` returns once BepInEx has loaded its plugins (about 6 s) and prints the
+  ask the user to. `Start` deletes `BepInEx\cache` first, so every run starts fresh, and returns once BepInEx has loaded its plugins (about 6 s) and prints the
   QuickSlotsPlus and error lines of that run; `-WaitFor <regex>` waits for a later log line too.
   `Stop` closes the game (killing it after 20 s) and returns once it has exited. Add
   `-Game BelowZero` for Below Zero.

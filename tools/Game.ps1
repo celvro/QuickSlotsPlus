@@ -3,8 +3,9 @@
     Start, stop or check Subnautica / Below Zero for testing QuickSlotsPlus.
 
 .DESCRIPTION
-    Start   launches the game (directly from its exe, or through Steam when Steam is not running),
-            then waits until BepInEx has finished loading plugins and prints the QuickSlotsPlus
+    Start   deletes BepInEx\cache (so each run starts fresh, with no stale cached plugin or
+            patcher data), launches the game (directly from its exe, or through Steam when Steam is
+            not running), then waits until BepInEx has finished loading plugins and prints the QuickSlotsPlus
             load lines and any errors. With -WaitFor it also waits for a regex in the logs.
     Stop    asks the game to close, and kills it if it has not exited after -GraceSec seconds,
             then waits until the process is gone, so a build can install the DLL.
@@ -71,6 +72,12 @@ function Wait-LogMatch([string]$Pattern, [datetime]$Deadline, [string]$What) {
 function Start-Game {
     $running = Get-GameProcess
     if ($running) { Write-Host "$Game is already running (PID $($running.Id))."; return }
+    # A fresh start: BepInEx rebuilds its cache, so no stale data from an older DLL is used.
+    $cache = Join-Path $gameDir 'BepInEx\cache'
+    if (Test-Path $cache) {
+        Remove-Item -Recurse -Force $cache
+        Write-Host "Deleted $cache."
+    }
     $script:startedAt = (Get-Date).AddSeconds(-2)
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     if (Get-Process -Name steam -ErrorAction SilentlyContinue) {

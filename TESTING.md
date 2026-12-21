@@ -82,6 +82,15 @@ self-test first (`-p:SelfTest=true`, below).
 
 `WheelReload` runs only by name, because it quits to the main menu: it counts the HUD's objects, the
 wheel's and the textures, quits, and once the save is loaded again (the self-test build does that too) runs by itself and checks that nothing was left over from the first world.
+`SaveReload` also runs only by name, because it closes the game: it puts the carried items in random
+slots 1-20 and shuffles the slots' keys (a new seed each run, logged), saves, and quits; Run-SelfTest starts
+the game again, the save loads, and it checks every item, key and label came back, then puts the player's
+own layout, keys and slot count back and saves again. `Deaths` runs only by name, and switches the game
+to Survival for its length (it skips Hardcore). It puts the carried items in random slots (seed logged),
+and the player suffocates; in Subnautica it then finds the Sea Dragon Leviathan in the active lava zone and
+dives from 4 m above the lava pool under it at 5 health. After each respawn the bar must hold only what is
+still carried, in the same slots, with working keys. Nothing is saved after it, so the next run loads the
+save from before.
 `WheelMemory` (in every run) does the same over 20 rounds of redraws and checks that the open wheel,
 overlay and picker make no garbage a frame. `SlotNamesPatched` fails if a game update moves the
 `QuickSlots.slotNames` reads that [QuickSlots_SlotNames_Patch.cs](Patches/QuickSlots_SlotNames_Patch.cs)

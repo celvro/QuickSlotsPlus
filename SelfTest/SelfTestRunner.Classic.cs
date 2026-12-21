@@ -167,6 +167,86 @@ namespace QuickSlotsPlus.SelfTest
             }
         }
 
+        /*
+         * Rebinding a slot's key the way the options menu does (Subnautica's GameInput.TryBind, Below Zero's
+         * SafeSetBinding; GameInput_Patch redraws after it) changes its label at once. Below Zero's slots 6-20
+         * are the mod's own options and are checked in OptionRows. Keys that would clash with another
+         * binding are skipped, so nothing else is unbound, and the old key is put back after.
+         */
+        private IEnumerator RebindLabels()
+        {
+            Options.slotCount = 10;
+            Options.showLabels = true;
+            yield return Redraw();
+            var device = GameInput.Device.Keyboard;
+            var set = GameInput.BindingSet.Primary;
+#if SUBNAUTICA
+            var slots = new[] { (1, GameInput.Button.Slot1), (6, QuickSlotsPlus.Slot6) };
+            string[] candidates = { "<Keyboard>/f10", "<Keyboard>/f11", "<Keyboard>/f12", "<Keyboard>/numpad7", "<Keyboard>/numpad8", "<Keyboard>/insert", "<Keyboard>/home" };
+#else
+            var slots = new[] { (1, GameInput.Button.Slot1), (2, GameInput.Button.Slot2) };
+            // Below Zero labels slots 1-5 with the last used device's binding: keyboard, as after a key press.
+            var deviceWas = GameInput.lastDevice;
+            GameInput.lastDevice = GameInput.Device.Keyboard;
+            string[] candidates = new[] { KeyCode.F10, KeyCode.F11, KeyCode.F12, KeyCode.Keypad7, KeyCode.Keypad8, KeyCode.Insert, KeyCode.Home }
+                .Select(GameInput.GetKeyCodeAsInputName).ToArray();
+#endif
+            yield return Redraw();
+            var used = new HashSet<string>();
+            foreach (var (slot, button) in slots)
+            {
+                string before = GameInput.GetBinding(device, button, set);
+                string key = candidates.FirstOrDefault(k => !used.Contains(k) && k != before && NoConflicts(device, k, button));
+                if (key == null)
+                {
+                    Skip($"slot {slot}: every spare key is bound to something else");
+                    continue;
+                }
+                used.Add(key);
+                string labelBefore = Labels()[slot - 1].text;
+                try
+                {
+#if SUBNAUTICA
+                    // TryBind needs the options menu's dialog, as when the player binds a key there.
+                    IngameMenu.main.Open();
+                    yield return Frames(2);
+                    IngameMenu.main.ChangeSubscreen("Options");
+                    yield return Frames(3);
+                    GameInput.TryBind(device, button, set, key);
+                    yield return null;
+                    IngameMenu.main.Close();
+#else
+                    GameInput.SafeSetBinding(device, button, set, key);
+#endif
+                    yield return Frames(3);
+                    string label = Labels().Count >= slot ? Labels()[slot - 1].text : null;
+                    Check(GameInput.GetBinding(device, button, set) == key && label == LabelUtil.GetSlotKeyText(slot - 1) && label != labelBefore,
+                        $"rebinding slot {slot} to {key} redraws its label (\"{labelBefore}\" -> \"{label}\", expected \"{LabelUtil.GetSlotKeyText(slot - 1)}\")");
+                }
+                finally
+                {
+                    GameInput.SetBinding(device, button, set, before);
+                }
+                yield return Redraw();
+                Check(Labels()[slot - 1].text == labelBefore, $"slot {slot}'s old key and label are back (\"{Labels()[slot - 1].text}\")");
+            }
+#if BELOWZERO
+            GameInput.lastDevice = deviceWas;
+            yield return Redraw();
+#endif
+        }
+
+        private static bool NoConflicts(GameInput.Device device, string key, GameInput.Button button)
+        {
+#if SUBNAUTICA
+            var conflicts = new List<BindConflict>();
+#else
+            var conflicts = new List<KeyValuePair<GameInput.Button, GameInput.BindingSet>>();
+#endif
+            BindConflicts.GetConflicts(device, key, button, conflicts);
+            return conflicts.Count == 0;
+        }
+
         private IEnumerator ExtraSlotHotkeys()
         {
             Options.slotCount = 20;
@@ -198,6 +278,53 @@ namespace QuickSlotsPlus.SelfTest
 
                 QuickSlots.DeselectImmediate();
                 yield return null;
+            }
+            // Bindings are put back by Finish().
+        }
+
+        // Keys 6-20 stay off where the game turns its own 1-5 off: in a cutscene (a door, a terminal, the incubator,
+        // a creature's grab), the player's cinematic mode. They used to draw a tool there.
+        private IEnumerator CutsceneKeys()
+        {
+            Options.slotCount = 20;
+            Options.quickbarStyle = (int)Core.QuickbarStyle.Classic;
+            yield return Redraw();
+            QuickSlots.DeselectImmediate();
+            int slot = Array.FindIndex(QuickSlots.binding, 5, b => b != null && b.item != null && IsEquippable(b));
+            if (slot < 0)
+            {
+                InventoryItem spare = Inventory.main.container.FirstOrDefault(i => QuickSlots.GetSlotByItem(i) < 0 && i.item != null && IsEquippable(i));
+                slot = Array.FindIndex(QuickSlots.binding, 5, b => b == null);
+                if (spare == null || slot < 0)
+                {
+                    Skip("No tool to put in slots 6-20.");
+                    yield break;
+                }
+                QuickSlots.Bind(slot, spare);
+            }
+            Player player = Player.main;
+            bool was = player.cinematicModeActive;
+            try
+            {
+                player.cinematicModeActive = true;
+                Check(!Utility.InputHandler.CanUseSlotKeys(), "in a cutscene, the keys of slots 6-20 are off, as the game's 1-5 are");
+#if SUBNAUTICA
+                yield return Tap(QuickSlotsPlus.ExtraSlotButtons[slot - 5]);
+                yield return Frames(10);
+                Check(QuickSlots.activeSlot == -1 && QuickSlots.desiredSlot == -1, $"in a cutscene, slot {slot + 1}'s key draws nothing (active {QuickSlots.activeSlot + 1})");
+#endif
+                player.cinematicModeActive = false;
+                Check(Utility.InputHandler.CanUseSlotKeys(), "after the cutscene, they are on again");
+#if SUBNAUTICA
+                yield return Tap(QuickSlotsPlus.ExtraSlotButtons[slot - 5]);
+                yield return Frames(30);
+                Check(QuickSlots.activeSlot == slot || QuickSlots.desiredSlot == slot, $"after the cutscene, slot {slot + 1}'s key draws its tool (active {QuickSlots.activeSlot + 1})");
+#endif
+            }
+            finally
+            {
+                player.cinematicModeActive = was;
+                QuickSlots.DeselectImmediate();
             }
             // Bindings are put back by Finish().
         }

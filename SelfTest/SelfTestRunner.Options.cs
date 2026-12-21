@@ -147,12 +147,20 @@ namespace QuickSlotsPlus.SelfTest
             KeyCode before = QuickSlotsPlus.Options.HotKey20;
             var warnings = new ParseWarnings();
             BepInEx.Logging.Logger.Listeners.Add(warnings);
+            Options.slotCount = 20;
+            Options.showLabels = true;
+            QuickSlotsPlus.RedrawQuickSlots();
+            yield return Frames(2);
+            string labelBefore = Labels().Count == 20 ? Labels()[19].text : null;
             try
             {
                 slot20.bindCallback(slot20.device, slot20.action, slot20.bindingSet, "F9");
-                yield return null;
+                yield return Frames(3);
                 Check(QuickSlotsPlus.Options.HotKey20 == KeyCode.F9 && slot20.currentText.text == uGUI.GetDisplayTextForBinding("F9"),
                     $"binding Slot 20 to F9 saves it and shows it ({QuickSlotsPlus.Options.HotKey20}, \"{slot20.currentText.text}\")");
+                string label = Labels().Count == 20 ? Labels()[19].text : null;
+                Check(label != null && label == Utility.LabelUtil.GetSlotKeyText(19) && (before == KeyCode.F9 || label != labelBefore),
+                    $"and slot 20's label follows it (\"{labelBefore}\" -> \"{label}\")");
                 slot20.bindCallback(slot20.device, slot20.action, slot20.bindingSet, null);
                 yield return null;
                 Check(QuickSlotsPlus.Options.HotKey20 == KeyCode.None && slot20.currentText.text == "",

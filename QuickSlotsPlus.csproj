@@ -138,6 +138,8 @@
     <Compile Include="SelfTest\SelfTestRunner.Options.cs" />
     <Compile Include="SelfTest\SelfTestRunner.Vehicles.cs" />
     <Compile Include="SelfTest\SelfTestRunner.Intro.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Saves.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Items.cs" />
     <Compile Include="SelfTest\SelfTestRunner.Shots.cs" />
   </ItemGroup>
   <ItemGroup>

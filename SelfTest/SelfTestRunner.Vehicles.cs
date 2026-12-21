@@ -337,9 +337,9 @@ namespace QuickSlotsPlus.SelfTest
                 }
             }
             yield return Refit(vehicle, moduleSlots.Select(i => (slots[i], (InventoryItem)null)).ToArray(), new bool[1]);
+            yield return VehicleLabels(name, vehicle is Exosuit);
             if (vehicle is Exosuit exosuit)
             {
-                yield return PrawnLabels(name);
                 yield return PrawnArms(name, exosuit);
             }
             yield return LeaveVehicle(vehicle);
@@ -356,8 +356,11 @@ namespace QuickSlotsPlus.SelfTest
             }
         }
 
-        // Show labels while piloting: off, none in the Prawn; on, one per slot, the arms' as the mouse buttons.
-        private IEnumerator PrawnLabels(string name)
+        /*
+         * Show labels while piloting: off, no labels on the vehicle's bar; on, one per slot showing its key (the Prawn
+         * Suit's arms as the mouse buttons). The Cyclops has no bar of its own: none of the player's labels show at its helm.
+         */
+        private IEnumerator VehicleLabels(string name, bool exosuit = false, bool noBar = false)
         {
             bool showWas = Options.showLabels, pilotingWas = Options.showLabelsWhilePiloting;
             try
@@ -366,18 +369,25 @@ namespace QuickSlotsPlus.SelfTest
                 Options.showLabelsWhilePiloting = false;
                 QuickSlotsPlus.RedrawQuickSlots();
                 yield return Frames(3);
-                Check(Labels().Count == 0, $"{name}: Show labels while piloting off: no labels on the Prawn's bar (got {Labels().Count})");
+                Check(ShownLabels() == 0, $"{name}: Show labels while piloting off: no labels on its bar (got {ShownLabels()})");
                 Options.showLabelsWhilePiloting = true;
                 QuickSlotsPlus.RedrawQuickSlots();
                 yield return Frames(3);
+                if (noBar)
+                {
+                    Check(ShownLabels() == 0, $"{name}: on: no quickbar labels show at the helm (got {ShownLabels()})");
+                    yield break;
+                }
                 var labels = Labels();
                 int slots = Hud?.icons?.Length ?? 0;
                 Check(slots > 0 && labels.Count == slots, $"{name}: on: a label on each of its {slots} slots (got {labels.Count})");
-                if (labels.Count >= 2)
+                var expected = Enumerable.Range(0, labels.Count)
+                    .Select(i => LabelUtil.GetSlotKeyText(exosuit ? Core.LabelText.ExosuitLabelIndex(i) : i)).ToList();
+                var wrong = Enumerable.Range(0, labels.Count).Where(i => labels[i].text != expected[i]).Select(i => $"{i + 1}: \"{labels[i].text}\" not \"{expected[i]}\"").ToList();
+                Check(labels.Count > 0 && wrong.Count == 0, $"{name}: each label shows its slot's key" + (wrong.Count > 0 ? ": " + string.Join(", ", wrong) : ""));
+                if (exosuit && labels.Count >= 2)
                 {
-                    string left = LabelUtil.GetSlotKeyText(Core.LabelText.ExosuitLabelIndex(0)), right = LabelUtil.GetSlotKeyText(Core.LabelText.ExosuitLabelIndex(1));
-                    Check(labels[0].text == left && labels[1].text == right && left != LabelUtil.GetSlotKeyText(0),
-                        $"{name}: the arms' labels are the mouse buttons (\"{labels[0].text}\", \"{labels[1].text}\"; expected \"{left}\", \"{right}\")");
+                    Check(expected[0] != LabelUtil.GetSlotKeyText(0), $"{name}: the arms' labels are the mouse buttons (\"{labels[0].text}\", \"{labels[1].text}\")");
                 }
             }
             finally
@@ -386,6 +396,18 @@ namespace QuickSlotsPlus.SelfTest
                 Options.showLabelsWhilePiloting = pilotingWas;
                 QuickSlotsPlus.RedrawQuickSlots();
             }
+        }
+
+        // Labels drawn and on screen: the bar's own canvas group hides them in the PDA or when the bar is hidden.
+        private static int ShownLabels()
+        {
+            var hud = Hud;
+            if (hud == null || !hud.isActiveAndEnabled)
+            {
+                return 0;
+            }
+            var group = hud.GetComponent<CanvasGroup>();
+            return group != null && group.alpha == 0f ? 0 : Labels().Count(l => l.isActiveAndEnabled);
         }
 
         /*
@@ -734,6 +756,7 @@ namespace QuickSlotsPlus.SelfTest
                 int activeBefore = QuickSlots.activeSlot;
                 yield return Tap(GameInput.Button.Slot1);
                 Check(QuickSlots.activeSlot == activeBefore, $"{name}: and Slot 1 equips nothing (active slot {QuickSlots.activeSlot + 1})");
+                yield return VehicleLabels(name, noBar: true);
 
                 CyclopsSonarButton sonar = sub.GetComponentInChildren<CyclopsSonarButton>(true);
                 CyclopsShieldButton shield = sub.GetComponentInChildren<CyclopsShieldButton>(true);
@@ -894,6 +917,7 @@ namespace QuickSlotsPlus.SelfTest
                             ResetSlot(upgrades.quickSlotTimeUsed, upgrades.quickSlotCooldown, upgrades.quickSlotCharge, slot);
                             yield return UseModule(name, module, slot, () => upgrades.activeSlot, null);
                         }
+                        yield return VehicleLabels(name);
                         yield return Tap(GameInput.Button.Exit);
                         for (float waited = 0f; waited < 5f && (motor.IsPiloted() || Player.main.cinematicModeActive); waited += 0.25f)
                         {

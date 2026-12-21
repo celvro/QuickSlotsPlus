@@ -2082,6 +2082,11 @@ namespace QuickSlotsPlus.SelfTest
             Options.overlayPause = (int)Core.OverlayPause.Always;
             bool pdaFrozen = UWE.FreezeTime.Contains(UWE.FreezeTime.Id.PDA);
             bool clickPassed = true;
+            // Whether the PDA takes mouse clicks at all before the wheel opens: Below Zero turns its raycaster off
+            // while the controller is the last device used.
+            InventoryItem anyIcon = Inventory.main.container.FirstOrDefault(i => i != item && PinnedItems.IconOf(i) != null);
+            UnityEngine.EventSystems.BaseRaycaster pdaRaycaster = anyIcon == null ? null : PinnedItems.IconOf(anyIcon).canvas.rootCanvas.GetComponent<UnityEngine.EventSystems.BaseRaycaster>();
+            bool mouseBefore = pdaRaycaster != null && pdaRaycaster.isActiveAndEnabled;
             if (Check(Wheel.OpenAssignWheel(item, false), "the wheel button opens the assign wheel"))
             {
                 yield return Frames(3); // the wheel button is not held: released at once
@@ -2092,6 +2097,19 @@ namespace QuickSlotsPlus.SelfTest
                 clickPassed = Patches.uGUI_ItemsContainer_Click_Patch.Click(ref clickPassed);
                 Check(!clickPassed && !Patches.uGUI_ItemsContainer_Click_Patch.BeginDrag(ref clickPassed),
                     "the inventory under the open assign wheel takes no click or drag (no item picked up onto the cursor)");
+                // And a real click on an inventory item under it, sent where the item is on screen.
+                InventoryItem under = Inventory.main.container.FirstOrDefault(i => i != item && PinnedItems.IconOf(i) != null);
+                if (under != null)
+                {
+                    GameObject took = RealClick(PinnedItems.IconOf(under).rectTransform);
+                    yield return Frames(2);
+                    Check(took != null && !ItemDragManager.isDragging && Inventory.main.container.Contains(under) && Wheel.Assigning,
+                        $"a real click on the {under.techType} under the assign wheel picks nothing up and leaves the wheel open (hit {took?.name}, dragging {ItemDragManager.isDragging})");
+                    if (ItemDragManager.isDragging)
+                    {
+                        ItemDragManager.DragStop();
+                    }
+                }
                 int confirmSlot = Array.FindIndex(QuickSlots.binding, b => b == null);
                 var (cx, cy) = Wheel.WheelPosition(Wheel.WheelSlots.IndexOf(confirmSlot));
                 Wheel.SetPointer(cx, cy);
@@ -2103,6 +2121,15 @@ namespace QuickSlotsPlus.SelfTest
                 yield return Frames(2);
                 bool passes = false;
                 Check(Patches.uGUI_ItemsContainer_Click_Patch.Click(ref passes), "with the buttons up again, the inventory takes clicks");
+                Check(pdaRaycaster == null || pdaRaycaster.isActiveAndEnabled == mouseBefore,
+                    $"closing it leaves the PDA's mouse clicks as they were (on {mouseBefore})");
+                if (under != null && mouseBefore)
+                {
+                    yield return Frames(10);
+                    GameObject hit = RealClick(PinnedItems.IconOf(under).rectTransform, press: false);
+                    Check(hit != null && hit.transform.IsChildOf(PinnedItems.IconOf(under).transform.parent),
+                        $"and a click there reaches the {under.techType} again (hits {hit?.name}; PDA open {Player.main.GetPDA().isInUse}, icon active {PinnedItems.IconOf(under).isActiveAndEnabled})");
+                }
                 Check(UWE.FreezeTime.Contains(UWE.FreezeTime.Id.PDA) == pdaFrozen, "closing the assign wheel leaves the PDA's pause as it was");
             }
             Options.overlayPause = pauseWas;

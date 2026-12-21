@@ -29,6 +29,10 @@
     play (a few minutes; nobody needs to watch), and runs the intro test in the lifepod (IntroExtinguisher)
     unless -Only names others. Nothing is saved: the game can't save during the intro.
 
+    A test with a second half ends its run with a "RELOAD:" line (WheelReload: it quits to the menu and
+    the newest save loads again) or "RESTART:" (SaveReload: it closes the game, and this script starts it
+    again); the script then waits for the next summary too, and the run passes only if both did.
+
     The game is closed when the run ends, passed or failed, so nothing is left running. -KeepOpen
     leaves it open, in the world, to look at what a test left behind.
 
@@ -163,15 +167,39 @@ if ($LASTEXITCODE -ne 0) {
 
 function Read-NewLog { Read-LogText $log $start }
 
-$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-$text = ''
-while ((Get-Date) -lt $deadline) {
-    $text = Read-NewLog
-    if ($text -match 'QuickSlots\+ self-test: \d+ passed') { break }
-    Start-Sleep -Milliseconds 500
+# Waits for the next "self-test:" summary after $from in the log; returns the log text from $from.
+function Wait-Summary([long]$from) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $part = ''
+    while ((Get-Date) -lt $deadline) {
+        $part = Read-LogText $log $from
+        if ($part -match 'QuickSlots\+ self-test: \d+ passed') { break }
+        Start-Sleep -Milliseconds 500
+    }
+    return $part
 }
-$lines = $text -split "`r?`n"
-$summary = $lines | Where-Object { $_ -match 'QuickSlots\+ self-test: \d+ passed' } | Select-Object -Last 1
+$text = Wait-Summary $start
+$allText = $text
+# A test that needs a second half after quitting (WheelReload: to the menu, the newest save loads again;
+# SaveReload: the game closes, "RESTART:", and is started here again) ends its run with that line.
+while ($text -match '\[SelfTest\] (RESTART|RELOAD):') {
+    if ($text -match '\[SelfTest\] RESTART:') {
+        Write-Host 'The test closed the game for its second half: starting it again.'
+        & "$tools\Game.ps1" Stop -Game $Game | Out-Null
+        & "$tools\Game.ps1" Start -Game $Game | Select-Object -Last 1
+        $next = 0 # the new game process writes a new Player.log
+        & "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 180
+        if ($LASTEXITCODE -ne 0) { Exit-Run 1 }
+    }
+    else {
+        $next = (Get-Item $log).Length
+    }
+    $text = Wait-Summary $next
+    $allText += "`n" + $text
+}
+$lines = $allText -split "`r?`n"
+$summaries = @($lines | Where-Object { $_ -match 'QuickSlots\+ self-test: \d+ passed' })
+$summary = $summaries | Select-Object -Last 1
 if (-not $summary) {
     Write-Error "No self-test summary within $TimeoutSeconds s of the load. Is the self-test build installed?"
     Exit-Run 1
@@ -188,7 +216,8 @@ foreach ($line in $lines) {
 }
 $tests | Sort-Object Seconds -Descending | Select-Object -First 6 | Format-Table -AutoSize | Out-String | Write-Host
 $summary
-$ok = $summary -match ' 0 failed'
+$summaries | Select-Object -SkipLast 1
+$ok = -not ($summaries | Where-Object { $_ -notmatch ' 0 failed' })
 
 if ($Tour) {
     # The game saves the screenshots itself (ScreenCapture), so the window need not stay in front.

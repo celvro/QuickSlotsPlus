@@ -201,6 +201,8 @@ namespace QuickSlotsPlus.SelfTest
 #endif
             yield return ("Labels for slots 6-20", ExtraSlotLabels);
             yield return ("Hotkeys 6-20 select their slot", ExtraSlotHotkeys);
+            yield return ("Rebinding a slot's key redraws its label", RebindLabels);
+            yield return ("Keys 6-20 are off in a cutscene, as 1-5 are", CutsceneKeys);
             yield return ("Do Not Add New Items to Empty Slots on/off", BindToEmptyToggle);
             yield return ("allowItems.json: reserved, first-empty, comments, empty, malformed, deleted", AllowItemsFile);
 #if SUBNAUTICA
@@ -247,7 +249,10 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Slot names: every read of QuickSlots.slotNames goes to the 20-long array", SlotNamesPatched);
             yield return ("Item wheel: no objects, textures or allocations pile up over redraws", WheelMemory);
             yield return ("Mixed input: a controller stick and the mouse at once redraw nothing, in both styles and with the wheel open", MixedInput);
+            yield return ("Items: a held fish let go with the right mouse button empties its slot; the real Pin button pins it (classic bar in the PDA, overlay); caught again it goes back to its pinned slot", ItemDrop);
             yield return ("Reserved slots: the overlay's Pin writes allowItems.json, pins show, and an empty slot with none carried shows its item faint", PinnedSlots);
+            yield return ("Run by name (-Only SaveReload; it restarts the game): items in random slots 1-20 and shuffled keys come back after saving and restarting", SaveReload);
+            yield return ("Run by name (-Only Deaths; Survival, not saved after): suffocating and burning to death, then the bar holds only what is still carried and its keys work", Deaths);
             yield return ("Run by name: no objects pile up after quitting to the menu and loading again (-Only WheelReload)", WheelReload);
         }
 

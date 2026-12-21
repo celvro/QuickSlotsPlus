@@ -284,7 +284,8 @@ namespace QuickSlotsPlus.Utility
             {
                 padReleased = true;
                 float heldFor = Time.unscaledTime - openedAt;
-                switch (WheelRules.OnRelease(QuickSlotsPlus.Options.SelectMode, true, heldFor, Aimed, ItemWheel.TapTime))
+                // Always confirmed with a button; only the quick wheel equips on letting go.
+                switch (WheelRules.OnRelease(WheelSelectMode.Confirm, true, heldFor, Aimed, ItemWheel.TapTime))
                 {
                     case WheelRelease.Step:
                         Close();
@@ -363,9 +364,11 @@ namespace QuickSlotsPlus.Utility
 
         private int Navigate(int count)
         {
+            // Cycle previous / next (the d-pad's left and right by default) step round in slot order; up and
+            // down go by direction. Not UILeft / UIRight, which are the same d-pad buttons and would move twice.
             int dx = 0, dy = 0;
-            if (GameInput.GetButtonDown(GameInput.Button.UILeft)) dx = -1;
-            else if (GameInput.GetButtonDown(GameInput.Button.UIRight)) dx = 1;
+            if (GameInput.GetButtonDown(GameInput.Button.CyclePrev)) dx = -1;
+            else if (GameInput.GetButtonDown(GameInput.Button.CycleNext)) dx = 1;
             else if (GameInput.GetButtonDown(GameInput.Button.UIUp)) dy = -1;
             else if (GameInput.GetButtonDown(GameInput.Button.UIDown)) dy = 1;
             if (dx == 0 && dy == 0)
@@ -374,10 +377,11 @@ namespace QuickSlotsPlus.Utility
             }
             if (PickingFor >= 0)
             {
+                // The item grid: Cycle steps along it, as left and right did.
                 Hovered = PickerGrid.Move(Hovered, dx, dy, count);
                 return Hovered;
             }
-            ring.PointAt(OverlayRing.Move(Hovered, dx, dy, count));
+            ring.PointAt(dx != 0 ? OverlayRing.Step(Hovered, dx, count) : OverlayRing.Move(Hovered, dx, dy, count));
             Hovered = ring.Hovered;
             return Hovered;
         }

@@ -17,7 +17,7 @@ namespace QuickSlotsPlus.Utility
      *
      * Controllers: Cycle next opens the wheel and Cycle previous the overlay as soon as they are
      * pressed; aim with either stick. A quick tap without aiming steps to the next / previous item.
-     * Wheel selection (WheelSelectMode) decides whether letting go equips or a Submit press does.
+     * On foot, letting go of the wheel button equips; the PDA's assign wheel and the overlay wait for a press.
      */
     public class ItemWheel : MonoBehaviour
     {
@@ -499,9 +499,9 @@ namespace QuickSlotsPlus.Utility
                 if (!held)
                 {
                     float heldFor = Time.unscaledTime - wheelOpenedAt;
-                    // Assigning in the PDA always selects then confirms, whatever Quick Select says: the
+                    // Assigning in the PDA always selects then confirms (on foot letting go equips): the
                     // item and the slot are both chosen, and letting go of the button is no choice.
-                    WheelSelectMode mode = Assigning ? WheelSelectMode.Confirm : QuickSlotsPlus.Options.SelectMode;
+                    WheelSelectMode mode = Assigning ? WheelSelectMode.Confirm : WheelSelectMode.QuickRelease;
                     switch (WheelRules.OnRelease(mode, wheelFromPad && !Assigning, heldFor, WheelAimed, TapTime))
                     {
                         case WheelRelease.Step:
@@ -531,6 +531,8 @@ namespace QuickSlotsPlus.Utility
                     return;
                 }
             }
+            // Cycle previous / next (the d-pad's left and right by default) step round the wheel in order;
+            // the stick still points by direction.
             if (GameInput.GetButtonDown(GameInput.Button.CyclePrev))
             {
                 MoveHover(-1);
@@ -904,7 +906,7 @@ namespace QuickSlotsPlus.Utility
                 ring.Open(this, WheelSlots.Count, true, true, startIndex, uGUI_PDA.main);
             }
             ring.SetCentreItem(inWorld ? null : assignItem);
-            ring.StickReturnsToCentre = inWorld && QuickSlotsPlus.Options.SelectMode == WheelSelectMode.QuickRelease;
+            ring.StickReturnsToCentre = inWorld;
             bool labels = QuickSlotsPlus.Options.wheelShowLabels;
             for (int i = 0; i < WheelSlots.Count; i++)
             {
@@ -1019,10 +1021,7 @@ namespace QuickSlotsPlus.Utility
 
         private void MoveHover(int direction)
         {
-            int count = WheelSlots.Count;
-            int index = WheelSlots.IndexOf(HoveredSlot);
-            index = index < 0 ? (direction > 0 ? 0 : count - 1) : ((index + direction) % count + count) % count;
-            ring.PointAt(index);
+            ring.PointAt(OverlayRing.Step(WheelSlots.IndexOf(HoveredSlot), direction, WheelSlots.Count));
         }
 
         private void UpdateWheel(QuickSlots slots)
@@ -1039,8 +1038,8 @@ namespace QuickSlotsPlus.Utility
             ring.Draw(drawItem ??= i => PlayerSlots.binding[WheelSlots[i]], WheelSlots.IndexOf(CurrentSlot(slots)));
             // The assign wheel names the item being bound, shown in its middle; the others the hovered one.
             ring.SetNameFor(Assigning ? assignItem : HoveredSlot >= 0 ? slots.binding[HoveredSlot] : null);
-            // Quick select picks on letting go of the wheel button; Confirm on a Submit press.
-            bool confirm = wheelReleased || QuickSlotsPlus.Options.SelectMode == WheelSelectMode.Confirm;
+            // On foot letting go of the wheel button picks; once it is let go (the PDA's wheel), a Submit press does.
+            bool confirm = wheelReleased;
             bool padConfirm = Assigning; // assigning always confirms (HandleWheelInput)
             // Built once per open for each thing it can say (it formats several buttons), and kept for each
             // device: with mixed input (a stick and the mouse at once) the device flips every frame, and

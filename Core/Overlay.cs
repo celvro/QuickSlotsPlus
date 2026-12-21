@@ -61,6 +61,23 @@ namespace QuickSlotsPlus.Core
             }
             return best;
         }
+
+        /*
+         * The slot a d-pad left or right press steps to: the next one clockwise (direction > 0) or the
+         * previous, wrapping round. With no selection, right starts at the first and left at the last.
+         */
+        public static int Step(int index, int direction, int count)
+        {
+            if (count <= 0)
+            {
+                return -1;
+            }
+            if (index < 0 || index >= count)
+            {
+                return direction > 0 ? 0 : count - 1;
+            }
+            return ((index + Math.Sign(direction)) % count + count) % count;
+        }
     }
 
     public static class OverlayRules

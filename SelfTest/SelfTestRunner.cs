@@ -208,7 +208,6 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: Esc closes the wheel and overlay, not into the pause menu", WheelEscape);
             yield return ("Item wheel: backdrops, sorting, crowding and the glow on the overlay", WheelRingLooks);
             yield return ("Item wheel: popup next side, button prompts and hotkey labels per position", WheelPopupPrompts);
-            yield return ("Item wheel: selection mode option", WheelSelectOption);
             yield return ("Item wheel: previous/next slide briefly, hotkeys do not", WheelSwipe);
             yield return ("Item wheel: bottom-centre HUD moves the game's tool prompt under the compass", WheelUseText);
             yield return ("Item wheel: a hotkey on an empty slot does not flash its label", WheelEmptyHotkey);
@@ -630,7 +629,7 @@ namespace QuickSlotsPlus.SelfTest
 #if BELOWZERO
             private Color color;
 #endif
-            private int quickbarStyle, hudPosition, overlayPause, wheelSelect;
+            private int quickbarStyle, hudPosition, overlayPause;
             private bool wheelShowLabels;
             private float hudIconSize, hudPopupSeconds, wheelDeadZone;
             private int wheelBackdrop;
@@ -655,7 +654,6 @@ namespace QuickSlotsPlus.SelfTest
                     quickbarStyle = options.quickbarStyle,
                     hudPosition = options.hudPosition,
                     overlayPause = options.overlayPause,
-                    wheelSelect = options.wheelSelect,
                     wheelShowLabels = options.wheelShowLabels,
                     hudIconSize = options.hudIconSize,
                     hudPopupSeconds = options.hudPopupSeconds,
@@ -688,7 +686,6 @@ namespace QuickSlotsPlus.SelfTest
                 options.quickbarStyle = quickbarStyle;
                 options.hudPosition = hudPosition;
                 options.overlayPause = overlayPause;
-                options.wheelSelect = wheelSelect;
                 options.wheelShowLabels = wheelShowLabels;
                 options.hudIconSize = hudIconSize;
                 options.hudPopupSeconds = hudPopupSeconds;

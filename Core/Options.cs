@@ -7,7 +7,7 @@
         Blur,
     }
 
-    /// <summary>How the item wheel picks the hovered item.</summary>
+    /// <summary>How a wheel picks the hovered item: the quick wheel on release, the overlay and the PDA's assign wheel on a press.</summary>
     public enum WheelSelectMode
     {
         /// <summary>Letting go of the wheel button equips the hovered item.</summary>

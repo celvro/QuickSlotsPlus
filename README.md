@@ -18,7 +18,7 @@ To turn it on: **Options > Mods > QuickSlots+ > Quickbar Style > Item Wheel**.
 | | Keyboard and mouse | Controller |
 |---|---|---|
 | Pick an item | Hold **middle mouse button**, point at an item, let go | Hold **Cycle next**, point with a stick, let go |
-| Previous / next item | Mouse wheel | Tap **Cycle previous** / **Cycle next** |
+| Previous / next item (also steps round an open wheel) | Mouse wheel | Tap **Cycle previous** / **Cycle next** (D-pad left / right) |
 | See and edit every slot | **G** | Hold **Cycle previous** |
 | Close the wheel or the overlay | Middle mouse button (in the overlay right click clears a slot) | **Cancel** |
 | Pin the item to its slot (overlay or PDA inventory) | **R** (Reload) | **Reload** (X / square) |
@@ -89,14 +89,13 @@ All in **Options > Mods > QuickSlots+**, in this order. Most take effect at once
 | Slot Count | 10 | 0 to 20. Restart the game after going below 5 |
 | Do Not Add New Items to Empty Slots | On | Picked-up items stay off the bar, unless `allowItems.json` reserves a slot for them |
 | **Item wheel** | | Used with Quickbar Style = Item Wheel |
-| Item Wheel (hold), Quick Slot Overlay | Middle mouse button, G | Below Zero only: in Subnautica these are in Options > Mod Input |
+| Item Wheel (Quick), Item Wheel | Middle mouse button, G | Below Zero only: in Subnautica these are in Options > Mod Input |
 | Equipped Item Position | Bottom Right | Also Bottom Center, Bottom Left, Top Left, Top Right |
 | Equipped Item Size | 88 | The previous / next popup's items scale with it |
 | Popup Time (seconds) | 2.0 | |
-| Wheel Selection | Quick Select on Release | Or Confirm with a Button: the wheel stays open until you press Select |
 | Wheel Background | Blur | Or Dark |
 | Stick Dead Zone | 40% | Raise it if the selection jumps when you let go of the stick |
-| Pause Game in Quick Slot Overlay | Same as PDA | Or Always, Never |
+| Pause Game in Item Wheel | Same as PDA | Or Always, Never. The overlay only: the quick wheel never pauses |
 | Show HotKey labels in the Item Wheel | On | |
 | **Hotkey labels** | | Labels on the classic bar's slots |
 | Show HotKey labels | On | |
@@ -113,7 +112,7 @@ All in **Options > Mods > QuickSlots+**, in this order. Most take effect at once
   durability bar. With nothing equipped, previous or next brings back the last item, or else the
   first filled slot.
 * **The wheel** lists the filled slots only. Point at one and let go to equip it. Pointing at the
-  middle and letting go changes nothing.
+  middle and letting go changes nothing. It never pauses the game.
 * **The overlay** shows every slot, empty ones included. Pick a filled slot to equip it, or an
   empty one to fill it from your inventory's tools. Its Clear button empties the slot you point at.
   It never opens together with the PDA, and it pauses the game when the PDA does.
@@ -301,6 +300,14 @@ Before a release, run `.\tools\Test-Release.ps1 -Build` and the in-game checklis
 The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ## Changes
+
+### 4.0.1
+
+* Clearer item wheel option names: **Item Wheel (Quick)** is the wheel you hold to pick an item, and **Item Wheel** shows and changes every slot. Both have short tooltips, as does Popup Time
+* The Wheel Selection option is gone: the quick wheel always equips when you let go, and the full wheel and the PDA's assign wheel always confirm with a button press
+* The quick wheel never pauses the game; Pause Game in Item Wheel applies to the full wheel only, and leaves the PDA's own pause alone
+* In an open wheel, Cycle previous / next (D-pad left / right by default) step through the slots in order; the stick still points at a slot
+* Subnautica: the Mod Input tab shows the mouse glyph for the item wheel key instead of the word "middleButton", and slots 13-20 show blank instead of "None"
 
 ### 4.0.0 (The Wheel Update)
 

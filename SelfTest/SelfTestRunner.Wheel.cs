@@ -37,8 +37,6 @@ namespace QuickSlotsPlus.SelfTest
             filled = new[] { 0, 2, 4, 7 };
             Options.slotCount = 10;
             Options.quickbarStyle = (int)Core.QuickbarStyle.ItemWheel;
-            // Tests that need the other mode set it; the player's own choice must not change the results.
-            Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
             Options.wheelBackdrop = (int)Core.WheelBackdrop.Dark;
             QuickSlotsPlus.RedrawQuickSlots();
             List<InventoryItem> tools = Inventory.main.container.Where(item => item.item != null && IsEquippable(item)).Take(4).ToList();
@@ -225,6 +223,7 @@ namespace QuickSlotsPlus.SelfTest
             }
             yield return Frames(2);
             bool pdaPause = MiscSettings.pdaPause;
+            int pauseSetting = Options.overlayPause;
             try
             {
                 foreach (var (setting, pda, paused) in new[] {
@@ -244,11 +243,22 @@ namespace QuickSlotsPlus.SelfTest
                     Wheel.Overlay.Close();
                     yield return null;
                     Check(!UWE.FreezeTime.Contains(QuickSlotOverlay.PauseId), "closing unpauses");
+
+                    // The quick wheel never pauses, whatever the setting.
+                    if (!Check(Wheel.OpenWheel(), $"wheel opens ({setting}, PDA pause {pda})"))
+                    {
+                        continue;
+                    }
+                    yield return null;
+                    Check(!UWE.FreezeTime.Contains(QuickSlotOverlay.PauseId), $"the quick wheel with {setting}, PDA pause {pda}: not paused");
+                    Wheel.CloseWheel(false);
+                    yield return null;
                 }
             }
             finally
             {
                 MiscSettings.pdaPause = pdaPause;
+                Options.overlayPause = pauseSetting;
             }
 
             // Opening the PDA closes the overlay; the overlay won't open over the PDA.
@@ -655,7 +665,6 @@ namespace QuickSlotsPlus.SelfTest
             {
                 yield break;
             }
-            Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
             QuickSlots.Select(filled[0]);
             yield return Frames(2);
             try
@@ -1765,15 +1774,19 @@ namespace QuickSlotsPlus.SelfTest
             yield return null;
             Check(QuickSlots.binding[target] == item, $"picking it binds the item to slot {target + 1}");
 
-            // Assigning always selects then confirms: with Quick Select on, letting go of the wheel button
+            // Assigning always selects then confirms: unlike on foot, letting go of the wheel button
             // leaves it open, and the inventory under it takes no click until it is closed.
-            int selectWas = Options.wheelSelect;
-            Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
+            int pauseWas = Options.overlayPause;
+            Options.overlayPause = (int)Core.OverlayPause.Always;
+            bool pdaFrozen = UWE.FreezeTime.Contains(UWE.FreezeTime.Id.PDA);
             bool clickPassed = true;
             if (Check(Wheel.OpenAssignWheel(item, false), "the wheel button opens the assign wheel"))
             {
                 yield return Frames(3); // the wheel button is not held: released at once
-                Check(Wheel.Assigning, "with Quick Select on, letting go of the wheel button leaves the assign wheel open to confirm");
+                Check(Wheel.Assigning, "as on foot, letting go of the wheel button leaves the assign wheel open to confirm");
+                // The PDA owns the pause in there: Pause Game in Item Wheel neither adds one nor ends the PDA's.
+                Check(!UWE.FreezeTime.Contains(QuickSlotOverlay.PauseId) && UWE.FreezeTime.Contains(UWE.FreezeTime.Id.PDA) == pdaFrozen,
+                    $"the assign wheel leaves the pause to the PDA (PDA pause {pdaFrozen})");
                 clickPassed = Patches.uGUI_ItemsContainer_Click_Patch.Click(ref clickPassed);
                 Check(!clickPassed && !Patches.uGUI_ItemsContainer_Click_Patch.BeginDrag(ref clickPassed),
                     "the inventory under the open assign wheel takes no click or drag (no item picked up onto the cursor)");
@@ -1788,8 +1801,9 @@ namespace QuickSlotsPlus.SelfTest
                 yield return Frames(2);
                 bool passes = false;
                 Check(Patches.uGUI_ItemsContainer_Click_Patch.Click(ref passes), "with the buttons up again, the inventory takes clicks");
+                Check(UWE.FreezeTime.Contains(UWE.FreezeTime.Id.PDA) == pdaFrozen, "closing the assign wheel leaves the PDA's pause as it was");
             }
-            Options.wheelSelect = selectWas;
+            Options.overlayPause = pauseWas;
 
             // A slot's hotkey with the assign wheel open binds to that slot, whatever is hovered.
             int keySlot = Array.FindIndex(QuickSlots.binding, b => b == null);
@@ -1850,16 +1864,6 @@ namespace QuickSlotsPlus.SelfTest
             }
             pda.Close();
             yield return Frames(40);
-        }
-
-        private IEnumerator WheelSelectOption()
-        {
-            yield return null;
-            Options.wheelSelect = (int)Core.WheelSelectMode.Confirm;
-            Check(Options.SelectMode == Core.WheelSelectMode.Confirm, "confirm mode can be chosen");
-            Options.wheelSelect = 7;
-            Check(Options.SelectMode == Core.WheelSelectMode.Confirm, "an out-of-range value is clamped");
-            Options.wheelSelect = (int)Core.WheelSelectMode.QuickRelease;
         }
 
         private IEnumerator WheelOff()

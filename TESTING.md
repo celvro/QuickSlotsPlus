@@ -182,11 +182,11 @@ Set Quickbar Style to Item Wheel. Do these with keyboard and mouse, then with a 
 - [ ] Put the item away (press its number again), then previous or next: the same item comes back.
       Unbind it in the overlay, then previous: the first filled slot is equipped.
 - [ ] Hold Item Wheel (middle mouse) / Cycle next: the wheel opens on the filled slots. Point and let go
-      to equip. Esc / Cancel closes it without changing the item. With Wheel Selection on Confirm, the
-      wheel stays open until Select or a click.
-- [ ] Quick Slot Overlay (G) / hold Cycle previous: every slot shows. Pick a slot to equip it; pick an
-      empty one, or press clear (right click / Y), to fill or empty it from the picker box. Pause Game in
-      Quick Slot Overlay: Same as PDA, Always and Never each do what they say.
+      to equip. Esc / Cancel closes it without changing the item. It never pauses the game.
+- [ ] Item Wheel (G) / hold Cycle previous: every slot shows, and it stays open after letting go. Pick
+      a slot with a click or Select to equip it; pick an empty one, or press clear (right click / Y), to
+      fill or empty it from the picker box. Cycle previous / next step round it. Pause Game in Item
+      Wheel: Same as PDA, Always and Never each do what they say.
 - [ ] Overlay with the mouse: right click clears the slot under the pointer, middle click (the wheel
       button) closes it, as its prompt says. In an empty slot's item box the cursor shows; clicking an
       item binds it, clicking between items does nothing.
@@ -206,7 +206,7 @@ Set Quickbar Style to Item Wheel. Do these with keyboard and mouse, then with a 
       around and walk to the seat) all of them work.
 - [ ] Switch back to Classic Bar: the bar returns with its labels, and no wheel icon is left on screen.
 - [ ] PDA assign with the mouse: the wheel button over an item opens the wheel; letting go leaves it open
-      even with Quick Select on; a left click binds, and the item under the wheel's middle is not picked
+      (unlike the wheel on foot); a left click binds, and the item under the wheel's middle is not picked
       up onto the cursor. A slot's hotkey (e.g. 3) with the wheel open binds there and closes it; on
       foot the same hotkey with the wheel open equips that slot.
 

@@ -313,7 +313,7 @@ namespace QuickSlotsPlus.SelfTest
             GameObject popups = uGUI_PopupNotification.main != null ? uGUI_PopupNotification.main.gameObject : null;
             bool popupsWere = popups != null && popups.activeSelf;
             var added = new List<TechType>();
-            int selectWas = Options.wheelSelect, hudWas = Options.hudPosition;
+            int hudWas = Options.hudPosition;
             double timeWas = DayNightCycle.main != null ? DayNightCycle.main.timePassedAsDouble : 0.0;
             try
             {
@@ -325,9 +325,6 @@ namespace QuickSlotsPlus.SelfTest
                 Options.slotCount = 10;
                 Options.wheelShowLabels = true;
                 Options.hudPosition = (int)Core.HudPosition.BottomCenter; // the equipped item's icon under the wheel
-                // Confirm: the prompt shows left click to select and the wheel button to close, as once the
-                // wheel button is let go (the test holds it).
-                Options.wheelSelect = (int)Core.WheelSelectMode.Confirm;
                 QuickSlotsPlus.RedrawQuickSlots();
                 QuickSlots.DeselectImmediate();
                 List<InventoryItem> Distinct() => Inventory.main.container.Where(item => item.item != null && IsEquippable(item))
@@ -504,7 +501,6 @@ namespace QuickSlotsPlus.SelfTest
             }
             finally
             {
-                Options.wheelSelect = selectWas;
                 Options.hudPosition = hudWas;
                 if (DayNightCycle.main != null)
                 {

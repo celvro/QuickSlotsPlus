@@ -521,6 +521,19 @@ namespace QuickSlotsPlus.Tests
             Assert.Equal(expected, OverlayRing.Move(0, dx, dy, count));
         }
 
+        [Theory]
+        [InlineData(0, 1, 10, 1)]
+        [InlineData(9, 1, 10, 0)]    // wraps past the last
+        [InlineData(0, -1, 10, 9)]   // and before the first
+        [InlineData(-1, 1, 10, 0)]   // no selection: right starts at the first
+        [InlineData(-1, -1, 10, 9)]  // left at the last
+        [InlineData(0, 1, 1, 0)]
+        [InlineData(0, 1, 0, -1)]
+        public void StepsInOrder(int index, int direction, int count, int expected)
+        {
+            Assert.Equal(expected, OverlayRing.Step(index, direction, count));
+        }
+
         [Fact]
         public void FollowsTheRingDownTheRightSide()
         {

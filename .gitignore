@@ -14,3 +14,6 @@ docs/item-wheel/tour/
 # ReadmeShots candidates (tools\Run-SelfTest.ps1 -Only ReadmeShots)
 docs/screenshots/candidates/
 deps/
+
+# Working screenshots (PR pictures, comparisons, anything not used by the README)
+screenshots/

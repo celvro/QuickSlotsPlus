@@ -106,6 +106,9 @@ if a self-test, unit test class or source file isn't on it), and use it for the 
 - To test a change: `Game.ps1 Stop`, build (which installs the DLL), `Game.ps1 Start`. Unsaved
   progress is lost on `Stop`, which is fine for test saves. The script starts plain BepInEx, not
   Nitrox; Nitrox runs go through its own launcher, so ask the user for those.
+- Save screenshots you take for the user (PR pictures, before and after, comparisons) in
+  `screenshots\` at the repo root, which git ignores. `docs\` is only for pictures the README or
+  Nexus page uses; an untracked file there blocks the release script.
 - **Self-test builds load the newest save by themselves** when `BepInEx\QuickSlotsPlus-selftest-load`
   exists (`tools\Run-SelfTest.ps1` writes it), in both games and with the window in the background.
   With a normal build, use the [load-save skill](.claude/skills/load-save/SKILL.md): X, X, Down, X

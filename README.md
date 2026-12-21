@@ -316,6 +316,7 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 - With the Item Wheel, equipping a different item by a hotkey or the wheel now shows the previous/next popup too, not only the previous/next keys. Putting an item away still shows nothing.
 - Subnautica: at the start of a new game, the lifepod's fire extinguisher always goes on the bar and into your hand, even when every slot is pinned to other items.
 - Fixed an error, and an item left off the bar, when picking something up after lowering the slot count in the same session: the bar from before the change still tried to place it.
+- Slot keys 6-20 no longer draw a tool during cutscenes (doors, terminals, the incubator, being grabbed), the intro or the ending, where the game's own 1-5 already did nothing.
 
 ### 4.0.2
 

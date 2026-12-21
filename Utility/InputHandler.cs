@@ -27,6 +27,14 @@ namespace QuickSlotsPlus.Utility
                 return;
             }
 
+            // The game's own checks for keys 1-5 (uGUI_QuickSlots.HandleInput), so 6-20 stay off where 1-5 are:
+            // in cutscenes (doors, terminals, the incubator, creature grabs), while frozen (Below Zero), during
+            // the intro and in the endings.
+            if (!CanUseSlotKeys())
+            {
+                return;
+            }
+
             // Never past slot 20: the slider allows no more, but a hand-edited config.json could.
             int last = Mathf.Min(quickSlots.slotCount, 20);
             for (var i = 6; i <= last; i++)
@@ -38,6 +46,20 @@ namespace QuickSlotsPlus.Utility
 
                 quickSlots.SlotKeyDown(i - 1);
             }
+        }
+
+        internal static bool CanUseSlotKeys()
+        {
+            Player player = Player.main;
+            if (player == null || !player.GetCanItemBeUsed() || uGUI.isIntro)
+            {
+                return false;
+            }
+#if SUBNAUTICA
+            return !IntroLifepodDirector.IsActive && !LaunchRocket.isLaunching;
+#else
+            return !BelowZeroEndGame.isActive;
+#endif
         }
 
 #if SUBNAUTICA

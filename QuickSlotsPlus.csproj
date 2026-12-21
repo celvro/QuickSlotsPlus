@@ -75,6 +75,8 @@
   <ItemGroup>
     <Compile Include="Patches\GameInput_Patch.cs" />
     <Compile Include="Patches\GameInputSystem_Initialize_Patch.cs" />
+    <Compile Include="Patches\GameInputSystem_SerializeSettings_Patch.cs" />
+    <Compile Include="Patches\OptionRows_Patch.cs" />
     <Compile Include="Patches\QuickSlots_BindToEmpty_Patch.cs" />
     <Compile Include="Patches\uGUI_QuickSlots_Init_Patch.cs" />
     <Compile Include="QuickSlotsPlus.cs" />
@@ -131,6 +133,7 @@
     <Compile Include="SelfTest\SelfTestRunner.Wheel.cs" />
     <Compile Include="SelfTest\SelfTestRunner.Classic.cs" />
     <Compile Include="SelfTest\SelfTestRunner.Languages.cs" />
+    <Compile Include="SelfTest\SelfTestRunner.Options.cs" />
     <Compile Include="SelfTest\SelfTestRunner.Shots.cs" />
   </ItemGroup>
   <ItemGroup>

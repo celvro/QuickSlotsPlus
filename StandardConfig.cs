@@ -14,8 +14,8 @@ namespace QuickSlotsPlus
      * the re-lookup finds nothing, and the row stays in the old language until the game restarts. Handing
      * the game the id as the label makes it do the lookup, and the live update, itself.
      *
-     * Tooltips have no such component. Nautilus resolves TooltipLanguageId each time the row is created,
-     * so they follow the language once the options panel has been closed and reopened.
+     * Tooltips have no such component, and Nautilus stores them translated; Patches/OptionRows_Patch.cs gives
+     * these rows tooltips that translate when shown, so they follow a language change too.
      */
     [Menu("QuickSlots+")]
     public class StandardConfig : ConfigFile

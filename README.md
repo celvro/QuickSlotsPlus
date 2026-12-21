@@ -28,6 +28,15 @@ The number keys and the hotkeys for slots 6-20 still equip their slots. In vehic
 bar is used, as before. The defaults of the new options are in [Settings](#settings), and the
 details in [Item Wheel](#item-wheel).
 
+**Controllers and Steam Input.** With Steam Input enabled, Steam passes the game an emulated Xbox
+pad: in Below Zero leave **Options > Controller > Layout** on **Automatic**. To get your real
+controller's button prompts, disable Steam Input for the game (in Steam: the game > Properties >
+Controller > Disable Steam Input) and set Below Zero's **Layout** to your controller, such as
+**PS5** for a DualSense. Don't leave it on Automatic then: it can read a PlayStation pad's triggers
+as the right stick held over, which turns the camera and holds the wheel on one item. Subnautica
+has no Layout option: with Steam Input disabled it reads your controller and shows its prompts by
+itself.
+
 ## Features
 
 * Up to 20 quick slots, each with its own hotkey
@@ -306,6 +315,9 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 * Controller: the stick that aims the item wheel or the overlay no longer walks or swims the player while it is open, so you no longer glide on after picking an item
 * Below Zero: letting go of the quick wheel with the stick still held no longer turns the camera or walks the player
 * Controller, in the overlay's item picker: the sticks step left and right through the items in order, like the d-pad, and wrap from the last item to the first and back, instead of pointing at the wheel's sections
+* Options: long option names (German, Russian...) wrap onto a second line instead of shrinking, and tooltips switch language without reopening the menu
+* Below Zero: an unbound slot key shows blank in the options instead of "None", and mouse and controller buttons show as the game's button icons
+* Subnautica: slots 13-20 no longer show "None" in Mod Input for players who kept their settings from before 4.0
 
 ### 4.0.1
 

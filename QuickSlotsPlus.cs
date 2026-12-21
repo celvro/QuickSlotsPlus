@@ -8,6 +8,7 @@ using QuickSlotsPlus.Patches;
 using QuickSlotsPlus.Utility;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 
 namespace QuickSlotsPlus
@@ -219,6 +220,9 @@ namespace QuickSlotsPlus
             Slot11, Slot12, Slot13, Slot14, Slot15,
             Slot16, Slot17, Slot18, Slot19, Slot20
         };
+
+        // Every button QuickSlots+ adds.
+        internal static readonly GameInput.Button[] OwnButtons = ExtraSlotButtons.Concat(new[] { ItemWheel, ItemOverlay }).ToArray();
 
 #endif
         /*

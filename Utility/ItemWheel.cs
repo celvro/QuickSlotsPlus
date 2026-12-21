@@ -85,6 +85,13 @@ namespace QuickSlotsPlus.Utility
         /// <summary>The slots on the popup arc, previous ... equipped ... next; the equipped one is not drawn.</summary>
         public List<int> PopupSlots { get; } = new();
         public bool WheelOpen { get; private set; }
+
+        /*
+         * The wheel or the overlay is open: the move input is held at zero (GameInput_GetMoveDirection_Patch).
+         * Taking the input stack stops the tool but not walking or swimming, which the game's PlayerMotor
+         * reads whatever the stack holds, so the stick aiming the wheel also moved the player.
+         */
+        internal static bool HoldsMovement => Instance != null && (Instance.WheelOpen || (Instance.overlay != null && Instance.overlay.IsOpen));
         /// <summary>The wheel is open in the PDA, binding an item to a slot.</summary>
         public bool Assigning => WheelOpen && assignItem != null;
         /// <summary>The stick (or the mouse) has aimed since the wheel opened.</summary>
@@ -952,9 +959,9 @@ namespace QuickSlotsPlus.Utility
                     HandReticle.main.UnrequestCrosshairHide();
                 }
             }
-            // Whatever was pressed to close it must not also reach the player this frame.
-            GameInput.ClearInput();
-            // Nor the stick that aimed it, while it is still held out the way it was.
+            // The stick that aimed it must not reach the player while it is still held out the way it
+            // was. Read before ClearInput: in Below Zero the sticks read 0 for the rest of the frame
+            // after it, so nothing was held back and the camera turned (or the player walked).
             if (WheelInput.Gamepad)
             {
                 var (left, right) = WheelInput.RawSticks();
@@ -962,6 +969,8 @@ namespace QuickSlotsPlus.Utility
                 Vector2 aimed = leftAimed ? left : right;
                 StickLatch.Latch(leftAimed, aimed.x, aimed.y, WheelInput.StickDeadZone);
             }
+            // Nor whatever was pressed to close it, this frame.
+            GameInput.ClearInput();
             InventoryItem item = assignItem;
             if (item != null && !wheelFromPad)
             {

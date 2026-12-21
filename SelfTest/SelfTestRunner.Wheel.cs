@@ -364,6 +364,85 @@ namespace QuickSlotsPlus.SelfTest
             Check(UWE.Utils.lockCursor, "closed, the cursor is locked to the world again");
         }
 
+        /*
+         * With a controller, either stick steps through the item picker like the d-pad: one item per
+         * push left or right, in order, wrapping at the ends, again while held; not by its direction
+         * from the middle as on the slot ring. The stick held as the picker opens steps nothing.
+         */
+        private IEnumerator WheelPickerStick()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            QuickSlots.Unbind(filled[3]);
+            QuickSlots.Unbind(filled[2]);
+            QuickSlots.Unbind(filled[0]); // frees tools to pick
+            yield return Frames(2);
+            Vector2 rightPush = new(0.95f, 0.05f), leftPush = new(-0.95f, 0.05f);
+            try
+            {
+                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                Wheel.OpenOverlay();
+                yield return null;
+                WheelInput.SticksForTest = (Vector2.zero, rightPush); // still held as the picker opens
+                Wheel.Overlay.Choose(filled[0]);
+                int count = Wheel.Overlay.PickerItems.Count;
+                if (!Check(Wheel.Overlay.PickingFor == filled[0] && count >= 3, $"the picker opens with at least 3 items ({count})"))
+                {
+                    yield break;
+                }
+                yield return Frames(3);
+                Check(Wheel.Overlay.Hovered == 0, $"a stick held as the picker opens steps nothing (hovered {Wheel.Overlay.Hovered + 1})");
+                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                yield return Frames(2);
+
+                WheelInput.SticksForTest = (Vector2.zero, rightPush);
+                yield return Frames(2);
+                Check(Wheel.Overlay.Hovered == 1, $"pushing the right stick right steps to the second item (hovered {Wheel.Overlay.Hovered + 1})");
+                yield return Frames(3);
+                Check(Wheel.Overlay.Hovered == 1, $"held, it doesn't step again at once (hovered {Wheel.Overlay.Hovered + 1})");
+                yield return new WaitForSecondsRealtime(Core.StickStepper.RepeatDelay + 0.05f);
+                Check(Wheel.Overlay.Hovered == 2, $"held past {Core.StickStepper.RepeatDelay} s, it steps again (hovered {Wheel.Overlay.Hovered + 1})");
+                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                yield return Frames(2);
+
+                // Back to the first, then left wraps to the last; right from the last wraps to the first.
+                for (int i = 0; i < 2; i++)
+                {
+                    WheelInput.SticksForTest = (leftPush, Vector2.zero);
+                    yield return Frames(2);
+                    WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                    yield return Frames(2);
+                }
+                Check(Wheel.Overlay.Hovered == 0, $"the left stick steps back left, one item a push (hovered {Wheel.Overlay.Hovered + 1})");
+                WheelInput.SticksForTest = (leftPush, Vector2.zero);
+                yield return Frames(2);
+                Check(Wheel.Overlay.Hovered == count - 1, $"left from the first item wraps to the last ({count}; hovered {Wheel.Overlay.Hovered + 1})");
+                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                yield return Frames(2);
+                WheelInput.SticksForTest = (Vector2.zero, rightPush);
+                yield return Frames(2);
+                Check(Wheel.Overlay.Hovered == 0, $"right from the last item wraps to the first (hovered {Wheel.Overlay.Hovered + 1})");
+                WheelInput.SticksForTest = (Vector2.zero, Vector2.zero);
+                yield return Frames(2);
+
+                // Pointing up-right, as on the ring, is a step along the stronger axis, not a sector.
+                WheelInput.SticksForTest = (Vector2.zero, new Vector2(0.7f, 0.6f));
+                yield return Frames(2);
+                Check(Wheel.Overlay.Hovered == 1, $"a diagonal push steps along its stronger axis (hovered {Wheel.Overlay.Hovered + 1})");
+                Check(Wheel.Overlay.PickingFor == filled[0], "stepping with the stick picks nothing by itself");
+            }
+            finally
+            {
+                WheelInput.SticksForTest = null;
+                if (Wheel.Overlay.IsOpen)
+                {
+                    Wheel.Overlay.Close();
+                }
+            }
+        }
+
         // Makes the game take device as the one last used (keyboard and mouse, or a pad); returns the one before.
         private static GameInput.Device SetDevice(GameInput.Device device)
         {
@@ -735,6 +814,192 @@ namespace QuickSlotsPlus.SelfTest
                 WheelInput.SticksForTest = null;
                 ItemWheel.StickLatch.Clear();
                 Wheel.CloseWheel(false);
+            }
+        }
+
+        /*
+         * Letting go of the quick wheel to take an item leaves the camera and the player where they
+         * were: the right stick that aimed it, still held out, doesn't turn the camera, the left one
+         * doesn't walk the player, and the mouse moved to aim doesn't turn the camera after closing.
+         * While the wheel or the overlay is open the move stick doesn't walk or swim the player either
+         * (the game's PlayerMotor reads it whatever the input stack holds).
+         * The game is fed that input through GetLookDelta / GetMoveDirection, and the mod reads the
+         * stick where it reads the pad (PadForTest, which in Below Zero reads 0 after ClearInput, as
+         * the game does: reading it after ClearInput is what let Below Zero's camera turn). So this
+         * checks the camera's look angles and the player's position, not only the latch. A control pass first
+         * feeds the same input with the wheel shut: the camera has to turn and the player move.
+         */
+        private IEnumerator WheelReleaseStill()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            yield return ToOpenWater();
+            QuickSlots.Select(filled[0]);
+            yield return Frames(3);
+            MainCameraControl camera = MainCameraControl.main;
+            Transform player = Player.main.transform;
+            float Turned(Vector2 from) => Mathf.Abs(Mathf.DeltaAngle(from.x, camera.rotationX)) + Mathf.Abs(Mathf.DeltaAngle(from.y, camera.rotationY));
+            Vector2 Look() => new(camera.rotationX, camera.rotationY);
+            const int frames = 20;
+            const float lookSpeed = 3f;
+            try
+            {
+                // Drift: what the water does to a player with no input over the same frames.
+                yield return UntilStill(player);
+                Vector3 at = player.position;
+                yield return Frames(frames);
+                float drift = Vector3.Distance(at, player.position);
+
+                // The control: the fed input reaches the camera and the player.
+                Vector2 look = Look();
+                at = player.position;
+                GameInput_GetLookDelta_Patch.LookForTest = new Vector2(lookSpeed, 0f);
+                GameInput_GetMoveDirection_Patch.MoveForTest = Vector3.forward;
+                yield return Frames(2 * frames); // the player is slow to get going under water
+                GameInput_GetLookDelta_Patch.LookForTest = null;
+                GameInput_GetMoveDirection_Patch.MoveForTest = null;
+                float controlTurn = Turned(look), controlMove = Vector3.Distance(at, player.position) - 2f * drift;
+                Log($"    control: {2 * frames} frames of fed input turn the camera {controlTurn:0.0} degrees and move the player {controlMove:0.00} m beyond a {drift:0.00} m drift");
+                bool cameraFed = controlTurn > 5f, playerFed = controlMove > 0.1f;
+                if (!cameraFed)
+                {
+                    Skip($"the fed look input turned the camera only {controlTurn:0.0} degrees, so the camera checks prove nothing");
+                }
+                if (!playerFed)
+                {
+                    Skip($"the fed move input moved the player only {controlMove:0.00} m, so the player checks prove nothing");
+                }
+                // Under water the player glides on after the control pass: wait until it rests.
+                yield return UntilStill(player);
+
+                int count = Wheel.WheelSlots.Count;
+                float item = Core.WheelGeometry.AngleOf(1, count) * Mathf.Deg2Rad;
+                Vector2 towards = new(Mathf.Cos(item), Mathf.Sin(item));
+
+                // The right stick aims, the button is let go, the stick stays out.
+                Wheel.HoldForTest = true;
+                WheelInput.PadForTest = (Vector2.zero, Vector2.zero);
+                Check(Wheel.OpenWheel(), "the wheel opens for the right stick");
+                yield return Frames(2);
+                look = Look();
+                WheelInput.PadForTest = (Vector2.zero, towards * 0.95f);
+                GameInput_GetLookDelta_Patch.LookForTest = towards * lookSpeed;
+                yield return HeldPastTap();
+                if (cameraFed)
+                {
+                    Check(Turned(look) < 0.5f, $"aiming with the right stick doesn't turn the camera while the wheel is open ({Turned(look):0.00} degrees)");
+                }
+                look = Look();
+                Wheel.HoldForTest = false;
+                yield return Frames(frames);
+                Check(!Wheel.WheelOpen && ItemWheel.CurrentSlot(QuickSlots) == Wheel.WheelSlots[1], $"letting go with the right stick out equips item 2 (slot {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+                if (cameraFed)
+                {
+                    Check(Turned(look) < 0.5f, $"the right stick still held after letting go doesn't turn the camera ({Turned(look):0.00} degrees over {frames} frames)");
+                }
+                GameInput_GetLookDelta_Patch.LookForTest = null;
+                WheelInput.PadForTest = (Vector2.zero, Vector2.zero);
+                yield return new WaitForSecondsRealtime(Core.StickLatch.RestSeconds + 0.1f);
+
+                // The left stick likewise, for walking.
+                QuickSlots.Select(filled[0]);
+                Wheel.HoldForTest = true;
+                Check(Wheel.OpenWheel(), "the wheel opens for the left stick");
+                yield return Frames(2);
+                at = player.position;
+                WheelInput.PadForTest = (towards * 0.95f, Vector2.zero);
+                GameInput_GetMoveDirection_Patch.MoveForTest = new Vector3(towards.x, 0f, towards.y);
+                yield return HeldPastTap();
+                float movedOpen = Vector3.Distance(at, player.position);
+                at = player.position;
+                Wheel.HoldForTest = false;
+                yield return Frames(frames);
+                float moved = Vector3.Distance(at, player.position);
+                Check(!Wheel.WheelOpen && ItemWheel.CurrentSlot(QuickSlots) == Wheel.WheelSlots[1], $"letting go with the left stick out equips item 2 (slot {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+                if (playerFed)
+                {
+                    Check(movedOpen <= drift * 0.3f + 0.02f, $"aiming with the left stick doesn't move the player while the wheel is open ({movedOpen:0.000} m)");
+                    Check(moved <= drift * 1.5f + 0.05f, $"the left stick still held after letting go doesn't move the player ({moved:0.000} m over {frames} frames, drift {drift:0.00} m)");
+                }
+                GameInput_GetMoveDirection_Patch.MoveForTest = null;
+                WheelInput.PadForTest = (Vector2.zero, Vector2.zero);
+                yield return new WaitForSecondsRealtime(Core.StickLatch.RestSeconds + 0.1f);
+                WheelInput.PadForTest = null;
+
+                // The mouse: moved to aim, then still once the button is let go.
+                SetDevice(GameInput.Device.Keyboard);
+                QuickSlots.Select(filled[0]);
+                Wheel.HoldForTest = true;
+                Check(Wheel.OpenWheel(), "the wheel opens for the mouse");
+                yield return Frames(2);
+                look = Look();
+                GameInput_GetLookDelta_Patch.LookForTest = towards * 40f;
+                for (int i = 0; i < 30 && Wheel.HoveredSlot != Wheel.WheelSlots[1]; i++)
+                {
+                    yield return null;
+                }
+                GameInput_GetLookDelta_Patch.LookForTest = null;
+                yield return HeldPastTap();
+                if (cameraFed)
+                {
+                    Check(Turned(look) < 0.5f, $"moving the mouse to aim doesn't turn the camera while the wheel is open ({Turned(look):0.00} degrees)");
+                }
+                Check(Wheel.HoveredSlot == Wheel.WheelSlots[1], $"moving the mouse towards item 2 hovers it (hovered slot {Wheel.HoveredSlot + 1})");
+                look = Look();
+                Wheel.HoldForTest = false;
+                yield return Frames(frames);
+                Check(!Wheel.WheelOpen && ItemWheel.CurrentSlot(QuickSlots) == Wheel.WheelSlots[1],
+                    $"letting go after aiming with the mouse equips item 2 (slot {ItemWheel.CurrentSlot(QuickSlots) + 1})");
+                if (cameraFed)
+                {
+                    Check(Turned(look) < 0.5f, $"the camera doesn't catch up on the aiming once the wheel closes ({Turned(look):0.00} degrees over {frames} frames)");
+                }
+
+                // The overlay likewise: the move stick doesn't walk the player while it is open.
+                yield return UntilStill(player);
+                at = player.position;
+                GameInput_GetMoveDirection_Patch.MoveForTest = Vector3.forward;
+                if (Check(Wheel.OpenOverlay(), "the overlay opens"))
+                {
+                    yield return HeldPastTap();
+                    float overlayMoved = Vector3.Distance(at, player.position);
+                    if (playerFed)
+                    {
+                        Check(overlayMoved <= drift * 0.3f + 0.02f, $"the move stick doesn't move the player while the overlay is open ({overlayMoved:0.000} m)");
+                    }
+                    Wheel.Overlay.Close();
+                }
+                GameInput_GetMoveDirection_Patch.MoveForTest = null;
+            }
+            finally
+            {
+                GameInput_GetLookDelta_Patch.LookForTest = null;
+                GameInput_GetMoveDirection_Patch.MoveForTest = null;
+                Wheel.HoldForTest = false;
+                WheelInput.PadForTest = null;
+                ItemWheel.StickLatch.Clear();
+                Wheel.CloseWheel(false);
+                QuickSlots.DeselectImmediate();
+            }
+        }
+
+        // Held longer than a tap, in real time: a shorter hold is a tap, which steps instead of taking
+        // the pointed item, and a frame count is a different time at every frame rate.
+        private static IEnumerator HeldPastTap() => new WaitForSecondsRealtime(ItemWheel.TapTime + 0.1f);
+
+        // Until the player moves under 2 mm a frame for 10 frames running (at most 5 s).
+        private static IEnumerator UntilStill(Transform player)
+        {
+            float until = UnityEngine.Time.realtimeSinceStartup + 5f;
+            int still = 0;
+            Vector3 last = player.position;
+            while (still < 10 && UnityEngine.Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+                still = Vector3.Distance(last, player.position) < 0.002f ? still + 1 : 0;
+                last = player.position;
             }
         }
 

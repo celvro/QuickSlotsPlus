@@ -26,6 +26,12 @@ namespace QuickSlotsPlus.Utility
          */
         private static (Vector2 left, Vector2 right) Sticks()
         {
+#if SELFTEST
+            if (PadForTest.HasValue)
+            {
+                return PadForTest.Value;
+            }
+#endif
             var pad = UnityEngine.InputSystem.Gamepad.current;
             return pad == null ? (Vector2.zero, Vector2.zero) : (pad.leftStick.ReadValue(), pad.rightStick.ReadValue());
         }
@@ -43,6 +49,13 @@ namespace QuickSlotsPlus.Utility
         // The analog values are the raw axes; Below Zero applies invert-look later, in GetLookDelta.
         private static (Vector2 left, Vector2 right) Sticks()
         {
+#if SELFTEST
+            if (PadForTest.HasValue)
+            {
+                // As GetAnalogValueForButton: nothing after GameInput.ClearInput, until its next update.
+                return GameInput.clearInput ? (Vector2.zero, Vector2.zero) : PadForTest.Value;
+            }
+#endif
             return (
                 new Vector2(Analog(GameInput.Button.MoveRight) - Analog(GameInput.Button.MoveLeft),
                     Analog(GameInput.Button.MoveForward) - Analog(GameInput.Button.MoveBackward)),
@@ -57,10 +70,23 @@ namespace QuickSlotsPlus.Utility
         public static string Format(GameInput.Button button) => Glyphs(uGUI.FormatButton(button));
 #endif
 
-        public static bool Gamepad => SticksForTest != null || GameInput.IsPrimaryDeviceGamepad();
+        public static bool Gamepad => SticksForTest != null
+#if SELFTEST
+            || PadForTest != null
+#endif
+            || GameInput.IsPrimaryDeviceGamepad();
 
         /// <summary>For the self-test: stick readings to use instead of the pad's, as if a controller were in use.</summary>
         internal static (Vector2 left, Vector2 right)? SticksForTest = null;
+
+#if SELFTEST
+        /*
+         * For the self-test: the pad's sticks, given where the mod reads the pad, so the game's own rules
+         * for that read still apply (in Below Zero, nothing after GameInput.ClearInput). SticksForTest
+         * skips that read.
+         */
+        internal static (Vector2 left, Vector2 right)? PadForTest = null;
+#endif
 
         /// <summary>The left (moving) and right (looking) sticks, raw, up as +y.</summary>
         public static (Vector2 left, Vector2 right) RawSticks() => SticksForTest ?? Sticks();

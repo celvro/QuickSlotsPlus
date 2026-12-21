@@ -571,6 +571,56 @@ namespace QuickSlotsPlus.Tests
 
     }
 
+    public class StickStepperTests
+    {
+        [Fact]
+        public void APushStepsOnceThenRepeatsWhileHeld()
+        {
+            var stepper = new StickStepper();
+            Assert.Equal((1, 0), stepper.Update(0.9f, 0.1f, 0.4f, 0f));
+            Assert.Equal((0, 0), stepper.Update(0.9f, 0.1f, 0.4f, 0.2f));
+            Assert.Equal((1, 0), stepper.Update(0.9f, 0.1f, 0.4f, StickStepper.RepeatDelay));
+            Assert.Equal((0, 0), stepper.Update(0.9f, 0.1f, 0.4f, StickStepper.RepeatDelay + 0.05f));
+            Assert.Equal((1, 0), stepper.Update(0.9f, 0.1f, 0.4f, StickStepper.RepeatDelay + StickStepper.RepeatInterval));
+        }
+
+        [Fact]
+        public void LettingGoAndPushingAgainStepsAtOnce()
+        {
+            var stepper = new StickStepper();
+            stepper.Update(-0.9f, 0f, 0.4f, 0f);
+            Assert.Equal((0, 0), stepper.Update(0.1f, 0f, 0.4f, 0.05f));
+            Assert.Equal((-1, 0), stepper.Update(-0.9f, 0f, 0.4f, 0.1f));
+        }
+
+        [Theory]
+        [InlineData(0.2f, 0.9f, 0, -1)]   // up on the stick: a row up
+        [InlineData(0.2f, -0.9f, 0, 1)]
+        [InlineData(-0.9f, 0.5f, -1, 0)]  // the stronger axis wins
+        [InlineData(0.3f, 0.2f, 0, 0)]    // inside the dead zone
+        public void TheStrongerAxisPicksTheStep(float x, float y, int dx, int dy) =>
+            Assert.Equal((dx, dy), new StickStepper().Update(x, y, 0.4f, 0f));
+
+        [Fact]
+        public void AStickHeldFromBeforeStepsOnlyOnceLetGo()
+        {
+            var stepper = new StickStepper();
+            stepper.WaitForRelease();
+            Assert.Equal((0, 0), stepper.Update(0.9f, 0f, 0.4f, 0f));
+            Assert.Equal((0, 0), stepper.Update(0.9f, 0f, 0.4f, 1f)); // no repeat either
+            stepper.Update(0f, 0f, 0.4f, 1.1f);
+            Assert.Equal((1, 0), stepper.Update(0.9f, 0f, 0.4f, 1.2f));
+        }
+
+        [Fact]
+        public void TurningToAnotherDirectionStepsAtOnce()
+        {
+            var stepper = new StickStepper();
+            stepper.Update(0.9f, 0f, 0.4f, 0f);
+            Assert.Equal((0, 1), stepper.Update(0f, -0.9f, 0.4f, 0.05f));
+        }
+    }
+
     public class StickLatchTests
     {
         [Fact]

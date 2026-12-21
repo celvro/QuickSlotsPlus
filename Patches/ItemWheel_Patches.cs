@@ -155,15 +155,27 @@ namespace QuickSlotsPlus.Patches
     }
 
     /*
-     * After the wheel closes with a stick still held out, that stick does not also walk the player
-     * or turn the camera until it is let go or turned away (StickLatch).
+     * While the wheel or the overlay is open, the player doesn't walk or swim (the stick aiming it is
+     * the move stick too). After the wheel closes with a stick still held out, that stick does not
+     * walk the player or turn the camera until it is let go or turned away (StickLatch).
      */
     [HarmonyPatch(typeof(GameInput), nameof(GameInput.GetMoveDirection))]
     internal static class GameInput_GetMoveDirection_Patch
     {
+#if SELFTEST
+        // What the game reads as the move input, as if a stick were held (both games: no real pad).
+        internal static UnityEngine.Vector3? MoveForTest = null;
+#endif
+
         public static void Postfix(ref UnityEngine.Vector3 __result)
         {
-            if (ItemWheel.StickLatch.Blocks(true))
+#if SELFTEST
+            if (MoveForTest.HasValue)
+            {
+                __result = MoveForTest.Value;
+            }
+#endif
+            if (ItemWheel.HoldsMovement || ItemWheel.StickLatch.Blocks(true))
             {
                 __result = UnityEngine.Vector3.zero;
             }
@@ -173,8 +185,19 @@ namespace QuickSlotsPlus.Patches
     [HarmonyPatch(typeof(GameInput), nameof(GameInput.GetLookDelta))]
     internal static class GameInput_GetLookDelta_Patch
     {
+#if SELFTEST
+        // What the game reads as the look input, as if a stick were held or the mouse moved.
+        internal static UnityEngine.Vector2? LookForTest = null;
+#endif
+
         public static void Postfix(ref UnityEngine.Vector2 __result)
         {
+#if SELFTEST
+            if (LookForTest.HasValue)
+            {
+                __result = LookForTest.Value;
+            }
+#endif
             if (ItemWheel.StickLatch.Blocks(false))
             {
                 __result = UnityEngine.Vector2.zero;

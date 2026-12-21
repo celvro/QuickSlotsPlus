@@ -62,7 +62,7 @@ in [SelfTestRunner.cs](SelfTest/SelfTestRunner.cs), which every run lists at the
 
 ```powershell
 .\tools\Run-SelfTest.ps1 -Only WheelVehicles
-.\tools\Run-SelfTest.ps1 -Only "WheelPadRelease,WheelOverlayPicker"
+.\tools\Run-SelfTest.ps1 -Only "WheelPadRelease,WheelReleaseStill,WheelPickerStick"
 .\tools\Run-SelfTest.ps1 -Only Wheel
 ```
 

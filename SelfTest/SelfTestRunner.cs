@@ -154,6 +154,17 @@ namespace QuickSlotsPlus.SelfTest
                 timeoutSeconds = Core.RunTimeout.For(ReadHistory());
                 runWatch = Stopwatch.StartNew();
                 Log($"Starting on {Game} {QuickSlotsPlus.Version}, language {Language.main?.GetCurrentLanguage()}");
+                // A stick that reads off-centre at rest (Below Zero's Automatic layout reads a PS5 pad's
+                // triggers as the right stick; drift) moves the wheels' pointer under the tests.
+                var (restLeft, restRight) = WheelInput.RawSticks();
+                Log($"Input: {(GameInput.IsPrimaryDeviceGamepad() ? "controller" : "keyboard and mouse")}, sticks at rest {restLeft} {restRight}");
+#if BELOWZERO
+                Log($"Controllers: {string.Join(", ", Input.GetJoystickNames().Where(n => !string.IsNullOrEmpty(n)))}; layout {GameInput.GetChosenControllerLayout()}, in use {GameInput.GetControllerLayout()}");
+#endif
+                if (restLeft.magnitude > 0.1f || restRight.magnitude > 0.1f)
+                {
+                    Warn("a controller stick reads off-centre at rest: wheel pointer tests will fail. In Below Zero set Controller Layout to your pad's (PS5), or unplug it.");
+                }
 
                 var chosen = Tests().Where(t => Picked(t.Item1, t.Item2)).ToList();
                 Log($"Tests (run one or more with tools\\Run-SelfTest.ps1 -Only <name>,<name>): {string.Join(", ", Tests().Select(t => t.Item2.Method.Name))}");
@@ -203,8 +214,10 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: wheel lists filled slots only and equips the pointed one", WheelPick);
             yield return ("Item wheel: overlay opens, pauses per setting, never with the PDA", WheelOverlay);
             yield return ("Item wheel: overlay empty slot picks an inventory item", WheelOverlayPicker);
+            yield return ("Item wheel: the sticks step through the item picker in order and wrap", WheelPickerStick);
             yield return ("Item wheel: open wheel takes the input, hides the crosshair, arrow and prompt", WheelOpenState);
             yield return ("Item wheel: controller quick select, letting the stick go, and the stick after closing", WheelPadRelease);
+            yield return ("Item wheel: letting go of the quick wheel leaves the camera and the player still", WheelReleaseStill);
             yield return ("Item wheel: Esc closes the wheel and overlay, not into the pause menu", WheelEscape);
             yield return ("Item wheel: backdrops, sorting, crowding and the glow on the overlay", WheelRingLooks);
             yield return ("Item wheel: popup next side, button prompts and hotkey labels per position", WheelPopupPrompts);
@@ -571,6 +584,9 @@ namespace QuickSlotsPlus.SelfTest
             ErrorMessage.AddMessage(summary);
             WheelCone.Rippling = true; // in case a wheel test stopped part way
             WheelInput.SticksForTest = null;
+            WheelInput.PadForTest = null;
+            Patches.GameInput_GetLookDelta_Patch.LookForTest = null;
+            Patches.GameInput_GetMoveDirection_Patch.MoveForTest = null;
             ItemWheel.StickLatch.Clear();
             Running = false;
             Destroy(gameObject);
@@ -614,6 +630,9 @@ namespace QuickSlotsPlus.SelfTest
         {
             WheelCone.Rippling = true; // in case a wheel test stopped part way
             WheelInput.SticksForTest = null;
+            WheelInput.PadForTest = null;
+            Patches.GameInput_GetLookDelta_Patch.LookForTest = null;
+            Patches.GameInput_GetMoveDirection_Patch.MoveForTest = null;
             ItemWheel.StickLatch.Clear();
             Running = false;
         }

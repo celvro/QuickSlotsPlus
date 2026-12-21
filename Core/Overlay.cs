@@ -123,15 +123,26 @@ namespace QuickSlotsPlus.Core
             return -1;
         }
 
-        /// <summary>The item a d-pad or arrow press moves to: along the row, or a row up or down, held at the ends.</summary>
+        /*
+         * The item a d-pad, arrow or stick step moves to: left and right go along the items in order,
+         * wrapping from the last to the first and back; up and down go a row, staying put on the top row.
+         */
         public static int Move(int index, int dx, int dy, int count)
         {
             if (count <= 0)
             {
                 return -1;
             }
-            int next = index < 0 ? 0 : index + dx + dy * Columns;
-            return Math.Max(0, Math.Min(next, count - 1));
+            if (index < 0 || index >= count)
+            {
+                return 0;
+            }
+            if (dx != 0)
+            {
+                return ((index + Math.Sign(dx)) % count + count) % count;
+            }
+            int next = index + dy * Columns;
+            return next < 0 ? index : Math.Min(next, count - 1); // down into a short last row: its last item
         }
     }
 }

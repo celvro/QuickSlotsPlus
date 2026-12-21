@@ -109,6 +109,13 @@ if a self-test, unit test class or source file isn't on it), and use it for the 
 - Save screenshots you take for the user (PR pictures, before and after, comparisons) in
   `screenshots\` at the repo root, which git ignores. `docs\` is only for pictures the README or
   Nexus page uses; an untracked file there blocks the release script.
+- `tools\Run-SelfTest.ps1` closes the game if it is open and installs `build\<Game>-SelfTest\`'s DLL
+  itself, so build the self-test with `-p:PostBuildEvent=` and run it; no Stop/Start around it. (A
+  game left open used to make the next run wait 5 minutes for a save load and test the old DLL.)
+  It closes the user's own game too, so ask first when the user may be playing. It also refuses to
+  run unless Steam Input is disabled for the game, and in Below Zero the Controller Layout is PS5
+  (the user's pad is a PS5 one; Automatic breaks with Steam Input disabled, reading the triggers as
+  the right stick, which holds the wheels' pointer and fails the pointing tests).
 - **Self-test builds load the newest save by themselves** when `BepInEx\QuickSlotsPlus-selftest-load`
   exists (`tools\Run-SelfTest.ps1` writes it), in both games and with the window in the background.
   With a normal build, use the [load-save skill](.claude/skills/load-save/SKILL.md): X, X, Down, X

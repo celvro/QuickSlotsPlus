@@ -89,8 +89,12 @@ namespace QuickSlotsPlus.Tests
         [Theory]
         [InlineData(-1, 1, 0, 10, 0)]  // nothing hovered: the first
         [InlineData(0, 1, 0, 10, 1)]
-        [InlineData(0, -1, 0, 10, 0)]  // held at the start
+        [InlineData(0, -1, 0, 10, 9)]  // left from the first wraps to the last
+        [InlineData(9, 1, 0, 10, 0)]   // right from the last wraps to the first
+        [InlineData(7, 1, 0, 10, 8)]   // right from a row's end goes on to the next row
+        [InlineData(0, 1, 0, 1, 0)]    // one item: stays
         [InlineData(2, 0, 1, 10, 9)]   // down from the third: past the end, held on the last
+        [InlineData(1, 0, -1, 10, 1)]  // up from the top row: held
         [InlineData(9, 0, -1, 10, 1)]  // up a row
         [InlineData(3, 0, 0, 0, -1)]   // an empty picker
         public void ArrowsMoveAlongAndBetweenRows(int index, int dx, int dy, int count, int expected) =>

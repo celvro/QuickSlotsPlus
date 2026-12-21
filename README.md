@@ -301,6 +301,12 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ## Changes
 
+### Unreleased
+
+* Controller: the stick that aims the item wheel or the overlay no longer walks or swims the player while it is open, so you no longer glide on after picking an item
+* Below Zero: letting go of the quick wheel with the stick still held no longer turns the camera or walks the player
+* Controller, in the overlay's item picker: the sticks step left and right through the items in order, like the d-pad, and wrap from the last item to the first and back, instead of pointing at the wheel's sections
+
 ### 4.0.1
 
 * Clearer item wheel option names: **Item Wheel (Quick)** is the wheel you hold to pick an item, and **Item Wheel** shows and changes every slot. Both have short tooltips, as does Popup Time

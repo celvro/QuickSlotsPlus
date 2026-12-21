@@ -139,4 +139,69 @@ namespace QuickSlotsPlus.Core
 
         public bool Blocks(bool leftStick) => Latched && LeftStick == leftStick;
     }
+
+    /*
+     * A stick used like a d-pad, for a grid such as the item picker: pushed past the dead zone it
+     * steps once towards its stronger axis, then again after RepeatDelay and every RepeatInterval
+     * while held; back inside the dead zone it is ready to step at once again. Up is +y on the
+     * stick and a row up (dy -1) on the grid.
+     */
+    public sealed class StickStepper
+    {
+        public const float RepeatDelay = 0.4f;
+        public const float RepeatInterval = 0.15f;
+
+        private int heldX, heldY;
+        private float nextAt;
+        private bool waiting;
+
+        public void Reset()
+        {
+            heldX = heldY = 0;
+            waiting = false;
+        }
+
+        /// <summary>Steps nothing until the stick is next inside the dead zone (one held from before).</summary>
+        public void WaitForRelease()
+        {
+            Reset();
+            waiting = true;
+        }
+
+        /// <summary>Feeds the stick at (x, y) at time seconds; the step to take this frame, or (0, 0).</summary>
+        public (int dx, int dy) Update(float x, float y, float deadZone, float time)
+        {
+            if (x * x + y * y <= deadZone * deadZone)
+            {
+                Reset();
+                return (0, 0);
+            }
+            if (waiting)
+            {
+                return (0, 0);
+            }
+            int dx = 0, dy = 0;
+            if (Math.Abs(x) >= Math.Abs(y))
+            {
+                dx = Math.Sign(x);
+            }
+            else
+            {
+                dy = -Math.Sign(y);
+            }
+            if (dx != heldX || dy != heldY)
+            {
+                heldX = dx;
+                heldY = dy;
+                nextAt = time + RepeatDelay;
+                return (dx, dy);
+            }
+            if (time >= nextAt)
+            {
+                nextAt = time + RepeatInterval;
+                return (dx, dy);
+            }
+            return (0, 0);
+        }
+    }
 }

@@ -42,6 +42,7 @@ namespace QuickSlotsPlus.Utility
         private bool closing;
         private bool fromPad;
         private bool padReleased;
+        private readonly StickStepper pickerStick = new();
         private float openedAt;
 
         /*
@@ -334,28 +335,20 @@ namespace QuickSlotsPlus.Utility
                 return;
             }
             ring.ShowCursor(false);
-            bool moved = ring.UpdatePointer();
             if (PickingFor < 0)
             {
+                ring.UpdatePointer();
                 Hovered = ring.Hovered;
                 return;
             }
-            Vector2 pointer = ring.Pointer;
-            if (!moved || count <= 0 || pointer.sqrMagnitude < 1f)
+            // The item grid with a controller: either stick steps along it like the d-pad (left and
+            // right in order, wrapping), not by its direction from the middle as on the ring.
+            var (left, right) = WheelInput.RawSticks();
+            Vector2 stick = left.sqrMagnitude >= right.sqrMagnitude ? left : right;
+            var (dx, dy) = pickerStick.Update(stick.x, stick.y, WheelInput.StickDeadZone, Time.unscaledTime);
+            if (dx != 0 || dy != 0)
             {
-                return;
-            }
-            Vector2 direction = pointer.normalized;
-            float best = -2f;
-            for (int i = 0; i < count && i < pickerIcons.Count; i++)
-            {
-                Vector2 position = pickerIcons[i].root.anchoredPosition;
-                float dot = position.sqrMagnitude < 1f ? 0f : Vector2.Dot(direction, position.normalized);
-                if (dot > best)
-                {
-                    best = dot;
-                    Hovered = i;
-                }
+                Hovered = PickerGrid.Move(Hovered, dx, dy, count);
             }
         }
 
@@ -552,6 +545,7 @@ namespace QuickSlotsPlus.Utility
 
             PickingFor = slot;
             Hovered = 0;
+            pickerStick.WaitForRelease(); // the stick that aimed at the slot steps nothing until let go
             ring.ShowIcons(false);
             int count = PickerItems.Count;
             int columns = Mathf.Min(PickerGrid.Columns, count);

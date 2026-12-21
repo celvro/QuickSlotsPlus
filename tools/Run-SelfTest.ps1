@@ -4,7 +4,9 @@
     in-game self-test, which a self-test build starts by itself a second after the save has loaded.
 
 .DESCRIPTION
-    Runs tools\Game.ps1 Start with a flag file that has the self-test build load the newest save from
+    Closes the game if it is open (a running game can't take a new DLL or load the save again),
+    installs build\<Game>-SelfTest\QuickSlotsPlus.dll if the game has another one, then
+    runs tools\Game.ps1 Start with a flag file that has the self-test build load the newest save from
     the main menu by itself, and waits for the load with tools\Wait-World.ps1. Then it waits for the "QuickSlots+ self-test:" summary line in Player.log and
     prints it with every [FAIL] / [SKIP] line and the slowest tests. Exit code 0 when nothing failed.
 
@@ -44,6 +46,70 @@ $info = Get-Game $Game
 $log = $info.PlayerLog
 
 $gameDir = $info.Dir
+
+# Controller setup, checked before anything starts. Through Steam Input the game gets an emulated
+# XInput pad (the PS5 layout doesn't work, and its sticks can drive the wheels' pointer under the
+# tests), so Steam Input must be disabled for the game (Steam > the game > Properties > Controller >
+# Disable Steam Input), and Below Zero's own Controller Layout set to PS5: Automatic breaks with
+# Steam Input disabled.
+$problems = @()
+$steamConfig = Get-ChildItem (Join-Path ${env:ProgramFiles(x86)} 'Steam\userdata\*\config\localconfig.vdf') -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($steamConfig) {
+    $vdf = [System.IO.File]::ReadAllText($steamConfig.FullName)
+    # The app's id heads several blocks in the file; the setting sits in one of them.
+    $steamInput = $null
+    foreach ($app in [regex]::Matches($vdf, '"' + $info.AppId + '"\s*\{')) {
+        $depth = 0; $end = $app.Index + $app.Length - 1
+        for ($i = $end; $i -lt $vdf.Length; $i++) {
+            if ($vdf[$i] -eq '{') { $depth++ } elseif ($vdf[$i] -eq '}') { $depth--; if ($depth -eq 0) { $end = $i; break } }
+        }
+        $setting = [regex]::Match($vdf.Substring($app.Index, $end - $app.Index), '"UseSteamControllerConfig"\s*"(\d+)"')
+        if ($setting.Success) { $steamInput = $setting.Groups[1].Value; break }
+    }
+    if ($steamInput -ne '0') {
+        $now = if ($steamInput) { "UseSteamControllerConfig $steamInput" } else { "Steam's default" }
+        $steamName = if ($Game -eq 'BelowZero') { 'Subnautica: Below Zero' } else { 'Subnautica' }
+        $problems += "Steam Input is not disabled for $steamName ($now). In Steam: $steamName > Properties > Controller > Disable Steam Input."
+    }
+}
+if ($Game -eq 'BelowZero') {
+    $options = Join-Path $gameDir 'SNAppData\SavedGames\options\options.bin'
+    if (Test-Path $options) {
+        $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($options))
+        $layout = [regex]::Match($text, 'Input/ControllerLayout\x12.(\w+)')
+        # With Steam Input disabled, Automatic takes the PS5 pad for an Xbox one and reads its
+        # triggers as the right stick (it rests at (-0.7, 0.7)), which holds the wheels' pointer.
+        if ($layout.Success -and $layout.Groups[1].Value -notin 'PS4', 'PS5') {
+            $problems += "Below Zero's Controller Layout is $($layout.Groups[1].Value). With Steam Input disabled it needs the PS5 layout (Options > Controller > Controller Layout)."
+        }
+    }
+}
+if ($problems) {
+    $problems | ForEach-Object { Write-Host $_ }
+    Write-Error 'Fix the controller setup above before running the self-test.'
+    exit 1
+}
+
+# A game still open from an earlier run can't take a new DLL (the build skips installing while it
+# runs) and won't load the save again, so the run would wait 5 minutes for a load that never comes
+# and then test the old code. Close it first; unsaved progress is lost, which is fine for test saves.
+if (Get-Process -Name $info.Exe -ErrorAction SilentlyContinue) {
+    Write-Host "$Game is open: closing it, so the run starts fresh with the newest self-test build."
+    & "$tools\Game.ps1" Stop -Game $Game | Out-Null
+}
+# Install the newest self-test build, which the build skipped if the game was open.
+$built = Join-Path (Split-Path $tools) "build\$Game-SelfTest\QuickSlotsPlus.dll"
+$installed = Join-Path $info.PluginDir 'QuickSlotsPlus.dll'
+if (-not (Test-Path $built)) {
+    Write-Error "No self-test build at $built. Build it first: MSBuild QuickSlotsPlus.csproj -p:Configuration=$Game -p:SelfTest=true"
+    exit 1
+}
+if (-not (Test-Path $installed) -or (Get-FileHash $built).Hash -ne (Get-FileHash $installed).Hash) {
+    Copy-Item $built $installed -Force
+    Write-Host "Installed the self-test build from $((Get-Item $built).LastWriteTime)."
+}
+
 $tourFolder = Join-Path (Split-Path $tools) 'docs\item-wheel\tour'
 $tourFile = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-tour'
 if ($Tour) { Set-Content -Path $tourFile -Value $tourFolder }

@@ -312,12 +312,10 @@ The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ### Unreleased
 
-* Controller: the stick that aims the item wheel or the overlay no longer walks or swims the player while it is open, so you no longer glide on after picking an item
-* Below Zero: letting go of the quick wheel with the stick still held no longer turns the camera or walks the player
+* Controller: the stick that aims the item wheel or the overlay no longer walks or swims the player while it is open, and in Below Zero letting go of the quick wheel with the stick still held no longer turns the camera or walks the player, so you no longer glide on after picking an item
 * Controller, in the overlay's item picker: the sticks step left and right through the items in order, like the d-pad, and wrap from the last item to the first and back, instead of pointing at the wheel's sections
 * Options: long option names (German, Russian...) wrap onto a second line instead of shrinking, and tooltips switch language without reopening the menu
-* Below Zero: an unbound slot key shows blank in the options instead of "None", and mouse and controller buttons show as the game's button icons
-* Subnautica: slots 13-20 no longer show "None" in Mod Input for players who kept their settings from before 4.0
+* Unbound slot keys show blank instead of "None": in Below Zero's options, and in Subnautica's Mod Input for players who kept their settings from before 4.0. Below Zero's options also show mouse and controller buttons as the game's button icons
 
 ### 4.0.1
 

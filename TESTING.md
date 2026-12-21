@@ -57,6 +57,17 @@ game, loads the newest save, runs every test, then saves the tour's screenshots 
 `docs\item-wheel\tour\`), and installs the normal build again. The self-test build loads the newest
 save from the main menu by itself, in both games. Look through the tour's screenshots for anything out of place.
 
+Subnautica's intro needs a new game, so it has a run of its own (about five minutes; nobody needs to watch):
+
+```powershell
+.\tools\Run-SelfTest.ps1 -NewGame
+```
+
+It starts a new Survival game, presses past "Press any button to continue", lets the cutscene play, then
+looks down at the fire extinguisher on the lifepod floor and left-clicks it with the hardest settings (the
+option on and every slot pinned), then gives it again the way the floor's prop does for the other settings
+and both styles, checking it goes on the bar and into the hand each time, and that it sprays. Nothing is saved.
+
 **While working on something, run only the tests it touches.** Each test has a name, its method name
 in [SelfTestRunner.cs](SelfTest/SelfTestRunner.cs), which every run lists at the top of the log:
 
@@ -143,7 +154,7 @@ This moves `BepInEx\config` aside for every mod. Nothing is deleted.
 - [ ] Options > Mods > QuickSlots+ shows translated labels (not field names) and the defaults: 10 slots,
       bind-to-empty disabled, labels on, piloting labels off, size 20, position 0/0.
 - [ ] `BepInEx\config\QuickSlotsPlus\config.json` is created once an option is changed.
-- [ ] New game (Subnautica: the intro lifepod still binds items you pick up during the intro) and
+- [ ] New game (Subnautica's intro is `Run-SelfTest.ps1 -NewGame`, above) and
       loading an existing save both show 10 slots with labels.
 - [ ] Afterwards: `.\tools\Reset-GameConfig.ps1 -Configuration Subnautica -Restore`
 

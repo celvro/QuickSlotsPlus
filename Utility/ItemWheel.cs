@@ -75,6 +75,8 @@ namespace QuickSlotsPlus.Utility
         private bool[] selectable = new bool[0];
         // The item equipped last, for Step to bring back once nothing is equipped.
         private InventoryItem lastEquipped;
+        private int steppedTo = -1; // the slot Step just equipped, which shows its own popup
+        private int hudFrame = -1;  // the last frame UpdateHud ran
         private readonly UseTextMover useText = new();
         // Whether the tool prompt goes under the compass this frame (UpdatePopup decides, PlaceUseText moves it).
         private bool useTextUp;
@@ -645,6 +647,7 @@ namespace QuickSlotsPlus.Utility
             if (target >= 0 && target != current)
             {
                 slots.Select(target);
+                steppedTo = target;
             }
             // Only a step that moved slides; a hotkey, a redraw or bringing an item back shows the popup in place.
             ShowPopup(target >= 0 ? target : current, !resuming && target >= 0 && target != current ? direction : 0);
@@ -665,6 +668,18 @@ namespace QuickSlotsPlus.Utility
         private void UpdateHud(QuickSlots slots)
         {
             int slot = CurrentSlot(slots);
+            // A different item out, by a hotkey, the wheel or the game, shows the popup in place; a step shows
+            // its own, sliding. Not putting it away, and not the HUD coming back (the PDA, a vehicle) with one out.
+            bool continuous = hudFrame == Time.frameCount - 1;
+            hudFrame = Time.frameCount;
+            if (slot != HudSlot)
+            {
+                if (continuous && slot >= 0 && slot != steppedTo)
+                {
+                    ShowPopup(slot);
+                }
+                steppedTo = -1;
+            }
             HudSlot = slot;
             if (slot >= 0)
             {

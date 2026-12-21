@@ -138,7 +138,7 @@ namespace QuickSlotsPlus.Utility
         /// <summary>What the pin in the top right corner shows: nothing, the grey hint that Pin would pin the item, or green, pinned.</summary>
         internal enum PinMark { None, Hint, Pinned }
 
-        private static readonly Color PinnedColor = new(0.45f, 1f, 0.42f, 1f);
+        internal static readonly Color PinnedColor = new(0.45f, 1f, 0.42f, 1f);
         private static readonly Color HintColor = new(0.82f, 0.84f, 0.86f, 0.85f);
 
         /// <summary>The pin shown now (for the self-test).</summary>

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Newtonsoft.Json;
 using QuickSlotsPlus.Core;
 using Xunit;
@@ -104,6 +104,35 @@ namespace QuickSlotsPlus.Tests
         {
             var allowed = new Dictionary<string, int> { ["Knife"] = 5 };
             Assert.Equal(4, SlotPicker.PickSlot("Knife", true, allowed, Slots(10, 4)));
+        }
+
+        [Fact]
+        public void MustBindIgnoresTheOption()
+        {
+            Assert.Equal(0, SlotPicker.PickSlot("FireExtinguisher", true, None, Slots(5), mustBind: true));
+        }
+
+        [Fact]
+        public void MustBindUsesAReservedSlotWhenEveryEmptyOneIsReserved()
+        {
+            var allowed = new Dictionary<string, int> { ["Knife"] = 1, ["Scanner"] = 2, ["Flashlight"] = 3, ["Builder"] = 4, ["Seaglide"] = 5 };
+            Assert.Equal(-1, SlotPicker.PickSlot("FireExtinguisher", false, allowed, Slots(5)));
+            Assert.Equal(0, SlotPicker.PickSlot("FireExtinguisher", true, allowed, Slots(5), mustBind: true));
+            Assert.Equal(2, SlotPicker.PickSlot("FireExtinguisher", true, allowed, Slots(5, 0, 1), mustBind: true));
+        }
+
+        [Fact]
+        public void MustBindStillPrefersAFreeSlotThatIsNotReserved()
+        {
+            var allowed = new Dictionary<string, int> { ["Knife"] = 1 };
+            Assert.Equal(1, SlotPicker.PickSlot("FireExtinguisher", true, allowed, Slots(5), mustBind: true));
+        }
+
+        [Fact]
+        public void MustBindOnAFullBarFindsNothing()
+        {
+            Assert.Equal(-1, SlotPicker.PickSlot("FireExtinguisher", true, None, Slots(3, 0, 1, 2), mustBind: true));
+            Assert.Equal(-1, SlotPicker.PickSlot("FireExtinguisher", true, None, Slots(0), mustBind: true));
         }
 
         [Fact]

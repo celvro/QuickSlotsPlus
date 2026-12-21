@@ -40,6 +40,12 @@ namespace QuickSlotsPlus.SelfTest
         // self-test build loads the newest save by itself.
         private static string LoadFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-selftest-load");
 
+        // tools\Run-SelfTest.ps1 -NewGame writes this instead: a new Survival game is started, its opening cutscene
+        // plays out, and the run starts in the lifepod's intro, without saving (the intro can't be saved).
+        private static string NewGameFlag => Path.Combine(BepInEx.Paths.BepInExRootPath, "QuickSlotsPlus-selftest-newgame");
+
+        private static bool newGame;
+
         /*
          * Loads the newest save from the main menu when LoadFlag exists, as its save button would. A virtual
          * pad (tools\Press-Pad.py) worked in Subnautica only: Below Zero reads controllers through Unity's
@@ -53,12 +59,25 @@ namespace QuickSlotsPlus.SelfTest
 
             private void Update()
             {
-                if (Time.unscaledTime < nextTry || uGUI_MainMenu.main == null || !File.Exists(LoadFlag))
+                if (Time.unscaledTime < nextTry || uGUI_MainMenu.main == null || !(File.Exists(LoadFlag) || File.Exists(NewGameFlag)))
                 {
                     panelOpened = false;
                     return;
                 }
                 nextTry = Time.unscaledTime + 1f;
+#if SUBNAUTICA
+                if (File.Exists(NewGameFlag))
+                {
+                    File.Delete(NewGameFlag);
+                    newGame = true;
+                    QuickSlotsPlus.logger.LogInfo("Self-test: starting a new Survival game; the run starts once its intro cutscene is over.");
+                    var presser = new GameObject("QuickSlotsPlus Intro Presser");
+                    Object.DontDestroyOnLoad(presser);
+                    presser.AddComponent<IntroPresser>();
+                    uGUI_MainMenu.main.OnButtonSurvival();
+                    return;
+                }
+#endif
                 // The buttons are named "Saved<date ticks>": the largest is the newest.
                 MainMenuLoadButton newest = Resources.FindObjectsOfTypeAll<MainMenuLoadButton>()
                     .Where(b => b.gameObject.scene.IsValid() && !b.IsEmpty() && b.gameObject.name.StartsWith("Saved"))
@@ -80,6 +99,35 @@ namespace QuickSlotsPlus.SelfTest
         }
 
         private static bool autoStarted;
+
+#if SUBNAUTICA
+        /*
+         * A new game stops on a black "Press any button to continue" screen before its cutscene: one key press, once
+         * that text is up, as a player gives it. The cutscene then plays out untouched.
+         */
+        private sealed class IntroPresser : MonoBehaviour
+        {
+            private float startedAt;
+
+            private void Start() => startedAt = Time.unscaledTime;
+
+            private void Update()
+            {
+                uGUI_SceneIntro intro = Object.FindObjectOfType<uGUI_SceneIntro>();
+                string waiting = Language.main != null ? Language.main.Get("PressAnyButton") : null;
+                if (intro != null && intro.mainText != null && intro.mainText.text != null && intro.mainText.text.text == waiting)
+                {
+                    QuickSlotsPlus.logger.LogInfo("Self-test: pressing a key at \"Press any button to continue\".");
+                    Patches.FakeButtons.AnyKey();
+                    Destroy(gameObject);
+                }
+                else if (Time.unscaledTime - startedAt > 600f)
+                {
+                    Destroy(gameObject);
+                }
+            }
+        }
+#endif
 
         /// <summary>For WheelReload: run only these tests once the next save has loaded (the autostart is armed again).</summary>
         internal static void RunAfterNextLoad(string only)
@@ -128,6 +176,10 @@ namespace QuickSlotsPlus.SelfTest
                 Player player = Player.main;
                 bool loaded = player != null && Inventory.main != null && !WaitScreen.IsWaiting
                     && player.GetMode() == Player.Mode.Normal && !player.cinematicModeActive;
+#if SUBNAUTICA
+                // A new game: in the lifepod, once the opening cutscene has handed over to the intro.
+                loaded &= !newGame || (IntroLifepodDirector.IsActive && !uGUI.isIntro);
+#endif
                 if (!loaded)
                 {
                     readyAt = -1f;
@@ -149,7 +201,7 @@ namespace QuickSlotsPlus.SelfTest
                         File.Delete(OnlyFlag);
                     }
                     // Started by itself (tools\Run-SelfTest.ps1): save first, so the next run loads the same.
-                    QuickSlotsPlus.logger.LogInfo(StartSelfTest(only, saveFirst: true));
+                    QuickSlotsPlus.logger.LogInfo(StartSelfTest(only, saveFirst: !newGame));
                     if (File.Exists(TourFlag))
                     {
                         string folder = File.ReadAllText(TourFlag).Trim();

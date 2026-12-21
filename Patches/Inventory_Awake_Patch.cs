@@ -14,6 +14,16 @@ namespace QuickSlotsPlus.Patches
             int slotCount = UnityEngine.Mathf.Clamp(QuickSlotsPlus.Options.slotCount, 0, QuickSlots_SlotNames_Patch.SlotNames.Length);
             Player player = __instance.GetComponent<Player>();
 
+            // The bar being replaced (the game's own, or ours from before an option changed) still listens to the
+            // inventory, as its constructor subscribed it: every pickup would also bind on it, and its binds reach the
+            // HUD, which throws for a slot past its own count. Unsubscribed, it is done with.
+            QuickSlots old = __instance.quickSlots;
+            if (old != null && old.container != null)
+            {
+                old.container.onAddItem -= old.OnAddItem;
+                old.container.onRemoveItem -= old.OnRemoveItem;
+            }
+
             __instance.quickSlots = new QuickSlots(__instance.gameObject, __instance.toolSocket, __instance.cameraSocket, __instance, player.rightHandSlot, slotCount);
 
             // Both games poll the extra slot hotkeys from here, because the BepInEx plugin component is

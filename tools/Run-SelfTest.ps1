@@ -25,20 +25,36 @@
     log lists every test's name at the start of a run. Use it while working on something; the full
     run (no -Only) and -Tour are release checks (TESTING.md).
 
+    -NewGame (Subnautica): starts a new Survival game instead of loading a save, lets its opening cutscene
+    play (a few minutes; nobody needs to watch), and runs the intro test in the lifepod (IntroExtinguisher)
+    unless -Only names others. Nothing is saved: the game can't save during the intro.
+
+    The game is closed when the run ends, passed or failed, so nothing is left running. -KeepOpen
+    leaves it open, in the world, to look at what a test left behind.
+
 .EXAMPLE
     .\tools\Run-SelfTest.ps1
     .\tools\Run-SelfTest.ps1 -Tour
     .\tools\Run-SelfTest.ps1 -Only WheelVehicles
     .\tools\Run-SelfTest.ps1 -Only "WheelPadRelease,WheelOverlayPicker"
     .\tools\Run-SelfTest.ps1 -Game BelowZero
+    .\tools\Run-SelfTest.ps1 -Only VehicleModules -KeepOpen
 #>
 param(
     [ValidateSet('Subnautica', 'BelowZero')]
     [string]$Game = 'Subnautica',
     [int]$TimeoutSeconds = 300,
     [switch]$Tour,
-    [string]$Only
+    [string]$Only,
+    [switch]$KeepOpen,
+    [switch]$NewGame
 )
+if ($NewGame) {
+    if ($Game -ne 'Subnautica') { Write-Error '-NewGame is for Subnautica, whose intro has the fire extinguisher.'; exit 1 }
+    if (-not $Only) { $Only = 'IntroExtinguisher' }
+    # The cutscene plays out in full before the test can start.
+    $TimeoutSeconds = [Math]::Max($TimeoutSeconds, 600)
+}
 
 $tools = $PSScriptRoot
 . "$tools\GamePaths.ps1"
@@ -125,14 +141,24 @@ $heroViews = Join-Path $tools 'hero-views.txt'
 $gameViews = Join-Path $gameDir 'BepInEx\QuickSlotsPlus-hero-views.txt'
 if (Test-Path $heroViews) { Copy-Item $heroViews $gameViews -Force }
 # The self-test build loads the newest save at the main menu while this file exists.
-Set-Content -Path (Join-Path $gameDir 'BepInEx\QuickSlotsPlus-selftest-load') -Value ''
+$startFlag = if ($NewGame) { 'QuickSlotsPlus-selftest-newgame' } else { 'QuickSlotsPlus-selftest-load' }
+Set-Content -Path (Join-Path $gameDir "BepInEx\$startFlag") -Value ''
 & "$tools\Game.ps1" Start -Game $Game | Select-Object -Last 1
+
+# Every way out from here closes the game, unless -KeepOpen.
+function Exit-Run([int]$code) {
+    if (-not $KeepOpen) {
+        & "$tools\Game.ps1" Stop -Game $Game | Out-Null
+        Write-Host "$Game closed (-KeepOpen leaves it open)."
+    }
+    exit $code
+}
 $start = if (Test-Path $log) { (Get-Item $log).Length } else { 0 }
 & "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 120
 if ($LASTEXITCODE -ne 0) {
     Write-Host 'The save did not load by itself. Load the newest save now (X, X, Down, X on your controller).'
     & "$tools\Wait-World.ps1" -Game $Game -TimeoutSeconds 180
-    if ($LASTEXITCODE -ne 0) { exit 1 }
+    if ($LASTEXITCODE -ne 0) { Exit-Run 1 }
 }
 
 function Read-NewLog { Read-LogText $log $start }
@@ -148,7 +174,7 @@ $lines = $text -split "`r?`n"
 $summary = $lines | Where-Object { $_ -match 'QuickSlots\+ self-test: \d+ passed' } | Select-Object -Last 1
 if (-not $summary) {
     Write-Error "No self-test summary within $TimeoutSeconds s of the load. Is the self-test build installed?"
-    exit 1
+    Exit-Run 1
 }
 $lines | Where-Object { $_ -match 'Self-test: world loaded' } | Select-Object -Last 1
 $lines | Where-Object { $_ -match '\[(FAIL|SKIP)\]' }
@@ -203,4 +229,4 @@ if (Test-Path $shots) {
         "shot docs\$folder\$name"
     }
 }
-if ($ok) { exit 0 } else { exit 1 }
+if ($ok) { Exit-Run 0 } else { Exit-Run 1 }

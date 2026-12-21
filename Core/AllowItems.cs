@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
@@ -130,21 +130,33 @@ namespace QuickSlotsPlus.Core
          * - With bind-to-empty disabled, only items listed in allowItems.json are bound.
          * - A listed item with a slot number inside the bar goes to that slot, even if it is occupied.
          * - Anything else goes to the first empty slot that is not reserved by allowItems.json.
+         * - mustBind (Subnautica's intro, where the fire extinguisher has to come out to go on) ignores both
+         *   the option and the reservations: the item goes to the first empty slot, reserved or not.
          */
-        public static int PickSlot(string techType, bool bindToEmptyDisabled, IReadOnlyDictionary<string, int> allowed, IReadOnlyList<bool> occupied)
+        public static int PickSlot(string techType, bool bindToEmptyDisabled, IReadOnlyDictionary<string, int> allowed, IReadOnlyList<bool> occupied, bool mustBind = false)
         {
             bool listed = allowed.TryGetValue(techType, out int reservedSlot);
-            if (bindToEmptyDisabled && !listed)
-            {
-                return -1;
-            }
-
             if (listed && reservedSlot > 0 && reservedSlot <= occupied.Count)
             {
                 return reservedSlot - 1;
             }
+            if (bindToEmptyDisabled && !listed && !mustBind)
+            {
+                return -1;
+            }
 
-            return FirstEmpty(allowed, occupied);
+            int slot = FirstEmpty(allowed, occupied);
+            if (slot < 0 && mustBind)
+            {
+                for (int i = 0; i < occupied.Count; i++)
+                {
+                    if (!occupied[i])
+                    {
+                        return i;
+                    }
+                }
+            }
+            return slot;
         }
 
         public static int FirstEmpty(IReadOnlyDictionary<string, int> allowed, IReadOnlyList<bool> occupied)

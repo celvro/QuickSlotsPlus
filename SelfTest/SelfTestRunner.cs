@@ -203,6 +203,9 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Hotkeys 6-20 select their slot", ExtraSlotHotkeys);
             yield return ("Do Not Add New Items to Empty Slots on/off", BindToEmptyToggle);
             yield return ("allowItems.json: reserved, first-empty, comments, empty, malformed, deleted", AllowItemsFile);
+#if SUBNAUTICA
+            yield return ("Run by name (tools\\Run-SelfTest.ps1 -NewGame): the intro's fire extinguisher goes on the bar and in hand whatever the options and pins", IntroExtinguisher);
+#endif
             yield return ("customLabels.json: override, malformed", CustomLabelsFile);
             yield return ("Translations for the current language", CurrentLanguage);
             yield return ("Performance", Performance);
@@ -224,12 +227,14 @@ namespace QuickSlotsPlus.SelfTest
             yield return ("Item wheel: previous/next slide briefly, hotkeys do not", WheelSwipe);
             yield return ("Item wheel: bottom-centre HUD moves the game's tool prompt under the compass", WheelUseText);
             yield return ("Item wheel: a hotkey on an empty slot does not flash its label", WheelEmptyHotkey);
+            yield return ("Item wheel: equipping a different item shows the popup; putting it away does not", WheelEquipPopup);
             yield return ("Item wheel: the overlay's clear button empties the hovered slot", WheelClear);
             yield return ("Item wheel: controller tap steps, hold opens the wheel or overlay", WheelPadHold);
             yield return ("Item wheel: PDA hides the bar and binds through the wheel", WheelPdaAssign);
             yield return ("Item wheel: edge cases: no slots, nothing bound, one item, slots removed while open", WheelEdgeCases);
             yield return ("Item wheel: vehicles: in and out of a Seamoth, a Prawn Suit and the Snowfox", WheelVehicles);
             yield return ("Vehicles: the Slot 1 key selects a Seamoth's sonar and a click fires it, with the classic bar and the wheel", VehicleUpgrades);
+            yield return ("Vehicles: every usable module's key and every Prawn arm's mouse button work in each vehicle, with the classic bar and the wheel", VehicleModules);
             yield return ("Item wheel: teleporting (Below Zero's Seatruck teleportation tool) and the hotkeys the game turns off", WheelTeleport);
             yield return ("Languages: German (long words), Japanese, then English: every string, the wheel, overlay and options fit", Languages);
             yield return ("Options rows: long captions wrap, tooltips follow the language, Below Zero keys show blank or the game's glyph", OptionRows);
@@ -448,6 +453,12 @@ namespace QuickSlotsPlus.SelfTest
             if ((type == LogType.Exception || type == LogType.Error) && !condition.Contains(Tag)
                 && !condition.Contains("allowItems.json") && !condition.Contains("customLabels.json"))
             {
+                // The game's own error reporting failing to reach its server (no network, or a gateway timeout).
+                if (condition.StartsWith("HTTP/1.1 ") || condition.Contains("sending request to sentry"))
+                {
+                    Log($"    (not ours, ignored: {condition}, the game's error reporting)");
+                    return;
+                }
                 if (KnownNoise(stackTrace))
                 {
                     Log($"    (not ours, ignored: {condition} in {KnownNoiseIn(stackTrace)})");
@@ -586,6 +597,7 @@ namespace QuickSlotsPlus.SelfTest
             WheelCone.Rippling = true; // in case a wheel test stopped part way
             WheelInput.SticksForTest = null;
             WheelInput.PadForTest = null;
+            Patches.FakeButtons.Clear();
             Patches.GameInput_GetLookDelta_Patch.LookForTest = null;
             Patches.GameInput_GetMoveDirection_Patch.MoveForTest = null;
             ItemWheel.StickLatch.Clear();

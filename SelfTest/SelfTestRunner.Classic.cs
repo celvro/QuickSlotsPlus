@@ -32,6 +32,14 @@ namespace QuickSlotsPlus.SelfTest
                 yield return Redraw();
                 CheckBar(count, $"slotCount={count}");
             }
+            // Every rebuild replaces the bar; only the current one may still listen to the inventory, or a pickup binds
+            // on the old ones too, and the HUD throws for a slot past its own count.
+            foreach (string name in new[] { "onAddItem", "onRemoveItem" })
+            {
+                var handlers = (AccessTools.Field(typeof(ItemsContainer), name)?.GetValue(Inventory.main.container) as Delegate)?.GetInvocationList() ?? new Delegate[0];
+                var bars = handlers.Select(h => h.Target).OfType<QuickSlots>().ToList();
+                Check(bars.Count == 1 && ReferenceEquals(bars[0], QuickSlots), $"after 21 rebuilds, only the current bar listens to the inventory's {name} ({bars.Count} bars)");
+            }
         }
 
         private IEnumerator SlotCountClamped()

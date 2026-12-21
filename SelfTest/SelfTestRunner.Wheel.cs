@@ -1872,6 +1872,43 @@ namespace QuickSlotsPlus.SelfTest
             Check(Wheel.PopupAlpha == 0f, $"the popup goes with the HUD icon at once, not after its fade (alpha {Wheel.PopupAlpha:0.00})");
         }
 
+        // A different item out by any means (a hotkey here) shows the popup in place; putting it away does not.
+        private IEnumerator WheelEquipPopup()
+        {
+            if (!SetUpWheelBar(out int[] filled))
+            {
+                yield break;
+            }
+            QuickSlots.DeselectImmediate();
+            yield return WaitSeconds(QuickSlotsPlus.Options.hudPopupSeconds + PopupGoneAfter);
+            Check(Wheel.PopupAlpha == 0f, $"no popup with nothing out (alpha {Wheel.PopupAlpha:0.00})");
+            QuickSlots.Select(filled[0]);
+            yield return Frames(3);
+            Check(Wheel.HudSlot == filled[0] && Wheel.PopupAlpha == 1f, $"equipping slot {filled[0] + 1} by its hotkey shows the popup (alpha {Wheel.PopupAlpha:0.00})");
+            yield return WaitSeconds(QuickSlotsPlus.Options.hudPopupSeconds + PopupGoneAfter);
+            QuickSlots.Select(filled[2]);
+            yield return Frames(3);
+            Check(Wheel.HudSlot == filled[2] && Wheel.PopupAlpha == 1f, $"switching to slot {filled[2] + 1} shows it again (alpha {Wheel.PopupAlpha:0.00})");
+            yield return WaitSeconds(QuickSlotsPlus.Options.hudPopupSeconds + PopupGoneAfter);
+            QuickSlots.Deselect();
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+            }
+            Check(Wheel.HudSlot == -1 && Wheel.PopupAlpha == 0f, $"putting it away shows no popup (alpha {Wheel.PopupAlpha:0.00})");
+        }
+
+        private const float PopupGoneAfter = 0.6f;
+
+        private static IEnumerator WaitSeconds(float seconds)
+        {
+            float until = UnityEngine.Time.unscaledTime + seconds;
+            while (UnityEngine.Time.unscaledTime < until)
+            {
+                yield return null;
+            }
+        }
+
         private IEnumerator WheelClear()
         {
             if (!SetUpWheelBar(out int[] filled))
@@ -2558,13 +2595,19 @@ namespace QuickSlotsPlus.SelfTest
                 Check(mark != null && mark.Active && mark.Pinned && !mark.Faint, "with the PDA inventory open, the pinned slot shows the green pin");
                 WheelIcon other = marks.MarkAt(filled[0]);
                 Check(other != null && other.Pin == WheelIcon.PinMark.Hint, "and the hovered slot with an unpinned item shows the grey hint");
+                uGUI_ItemIcon pinnedIcon = PinnedItems.IconOf(QuickSlots.binding[slot]);
+                uGUI_ItemIcon otherIcon = PinnedItems.IconOf(QuickSlots.binding[filled[0]]);
+                Check(pinnedIcon != null && PinnedItems.Shown(pinnedIcon), $"the PDA inventory shows the green pin on the pinned {name} too (icon {pinnedIcon != null})");
+                Check(otherIcon != null && !PinnedItems.Shown(otherIcon), "and none on an item that is not pinned");
                 string otherName = QuickSlots.binding[filled[0]].techType.ToString();
                 WheelInput.PinForTest = true;
                 yield return Frames(2);
                 Check(Table().TryGetValue(otherName, out int otherAt) && otherAt == filled[0] + 1 && other.Pinned, $"Pin on the hovered bar slot pins {otherName} there");
+                Check(PinnedItems.Shown(otherIcon), $"and its inventory item gets the pin at once");
                 WheelInput.PinForTest = true;
                 yield return Frames(2);
                 Check(!Table().ContainsKey(otherName), "and Pin again unpins it");
+                Check(!PinnedItems.Shown(otherIcon), "and its inventory item loses the pin");
                 ReservedSlots.PdaForTest = false;
                 ReservedSlots.HoverForTest = null;
                 QuickSlots.Unbind(slot);

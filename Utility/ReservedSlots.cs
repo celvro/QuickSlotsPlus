@@ -10,7 +10,8 @@ namespace QuickSlotsPlus.Utility
      * empty and none of its item is carried, the item shows in it faint and grey, so you can see what
      * goes there. While the PDA inventory is open the bar shows pins too, as the overlay does: green on a
      * slot pinned to its item, the grey hint on the hovered slot holding an unpinned item, and Pin
-     * (Reload) on the hovered slot pins or unpins it. That is how Classic Bar players pin.
+     * (Reload) on the hovered slot pins or unpins it. That is how Classic Bar players pin. The inventory's
+     * own items of a pinned kind get the green pin too (PinnedItems).
      *
      * Lives on the uGUI_QuickSlots object, next to ItemWheel. In play it looks at the slots four times a
      * second and at the file once a second (or at once after a pin); with the PDA open every frame, for
@@ -169,6 +170,10 @@ namespace QuickSlotsPlus.Utility
                 mark.Active = faint || pin != WheelIcon.PinMark.None;
                 mark.SetItem(null, faint ? techType : TechType.None);
                 mark.SetPin(pin);
+            }
+            if (pda)
+            {
+                PinnedItems.Refresh(reserved);
             }
         }
 

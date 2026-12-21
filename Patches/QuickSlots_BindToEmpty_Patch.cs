@@ -29,10 +29,12 @@ namespace QuickSlotsPlus.Patches
         // Kept apart from the patch so the in-game self-test can time and check it.
         internal static int PickSlot(InventoryItem item, QuickSlots quickSlots)
         {
-#if SUBNAUTICA
-            bool disabled = QuickSlotsPlus.Options.disableBindToEmpty && !IntroLifepodDirector.IsActive;
-#else
             bool disabled = QuickSlotsPlus.Options.disableBindToEmpty;
+#if SUBNAUTICA
+            // The intro's fire needs the extinguisher in hand, so it is bound whatever the options and pins say.
+            bool mustBind = IntroLifepodDirector.IsActive;
+#else
+            bool mustBind = false;
 #endif
             string techType = item.techType.ToString();
             InventoryItem[] binding = quickSlots.binding;
@@ -42,7 +44,7 @@ namespace QuickSlotsPlus.Patches
                 occupied[i] = binding[i] != null;
             }
 
-            return SlotPicker.PickSlot(techType, disabled, ItemHelper.Allowed, occupied);
+            return SlotPicker.PickSlot(techType, disabled, ItemHelper.Allowed, occupied, mustBind);
         }
     }
 

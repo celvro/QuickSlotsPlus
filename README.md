@@ -159,7 +159,7 @@ unpins the first.
 
 Pins show only where you set them: in the PDA inventory and in the overlay, a pinned slot has a
 green pin in its top right corner, and the slot you point at shows a grey one if pinning would pin
-its item. During play the bar shows no pins, but a pinned slot that is empty while you carry none of
+its item. The inventory's own items of a pinned kind carry the green pin too. During play the bar shows no pins, but a pinned slot that is empty while you carry none of
 its item shows the item faint and grey, so you can see what goes there.
 
 To find an item's TechType, go to Options > Mods > Nautilus and set **Extra item info** to
@@ -309,6 +309,13 @@ Before a release, run `.\tools\Test-Release.ps1 -Build` and the in-game checklis
 The unit tests alone: `dotnet test Tests\QuickSlotsPlus.Tests`.
 
 ## Changes
+
+### Unreleased
+
+- The PDA inventory shows a green pin on items that are pinned to a quick slot, and on those in a storage opened beside it.
+- With the Item Wheel, equipping a different item by a hotkey or the wheel now shows the previous/next popup too, not only the previous/next keys. Putting an item away still shows nothing.
+- Subnautica: at the start of a new game, the lifepod's fire extinguisher always goes on the bar and into your hand, even when every slot is pinned to other items.
+- Fixed an error, and an item left off the bar, when picking something up after lowering the slot count in the same session: the bar from before the change still tried to place it.
 
 ### 4.0.2
 

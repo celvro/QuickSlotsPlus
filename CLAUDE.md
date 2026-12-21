@@ -79,8 +79,9 @@ if a self-test, unit test class or source file isn't on it), and use it for the 
 
 ## Editing source files
 
-- The `.cs` and `.csproj` files start with a UTF-8 BOM, and `core.autocrlf=true` checks them out
-  with CRLF, though a file in the working tree can be either. Edit them with the Edit tool, not
+- The `.cs` and `.csproj` files start with a UTF-8 BOM. Git stores every text file with LF, and the
+  user's global `core.autocrlf=input` checks them out with LF too, so write LF: a CRLF line makes
+  the file mixed and git warns about it. Edit them with the Edit tool, not
   `sed`/`perl` one-liners: past sessions repeatedly broke on `\r`, backslashes in
   `<Compile Include>` paths and quoting, then fell back to Edit anyway.
 - The csproj is legacy-style, so a new `.cs` file compiles only once it has a
